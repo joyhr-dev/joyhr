@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,12 +10,14 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe, LogOut } from "lucide-react";
+import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe, LogOut, Settings as SettingsIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { HelpGuide } from "@/components/help/HelpGuide";
+import { Settings } from "./Settings";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 interface User {
   id: string;
@@ -38,6 +39,7 @@ export const Header = ({ user }: HeaderProps) => {
   const { signOut } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -208,6 +210,11 @@ export const Header = ({ user }: HeaderProps) => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setShowSettings(true)}>
+                    <SettingsIcon className="mr-2 h-4 w-4" />
+                    <span>{t('nav.settings')}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Sign out</span>
@@ -230,6 +237,15 @@ export const Header = ({ user }: HeaderProps) => {
         isOpen={showHelp} 
         onClose={() => setShowHelp(false)} 
       />
+
+      {/* Settings Modal */}
+      <Dialog open={showSettings} onOpenChange={setShowSettings}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0">
+          <div className="h-full overflow-y-auto">
+            <Settings user={user} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

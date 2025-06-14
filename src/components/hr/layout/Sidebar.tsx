@@ -1,21 +1,17 @@
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { 
   LayoutDashboard, 
   Users, 
   DollarSign, 
-  Clock, 
-  Calendar,
-  Settings,
-  Building,
-  UserCog,
-  ChevronRight,
-  ChevronDown
+  Calendar, 
+  ClipboardList,
+  Building2,
+  UserCheck
 } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface User {
   id: string;
@@ -31,201 +27,169 @@ interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   peopleSubTab?: string;
-  onPeopleSubTabChange?: (tab: string) => void;
+  onPeopleSubTabChange?: (subTab: string) => void;
   companySettingsSubTab?: string;
-  onCompanySettingsSubTabChange?: (tab: string) => void;
+  onCompanySettingsSubTabChange?: (subTab: string) => void;
 }
 
 export const Sidebar = ({ 
   user, 
   activeTab, 
   onTabChange, 
-  peopleSubTab = "dashboard",
+  peopleSubTab, 
   onPeopleSubTabChange,
-  companySettingsSubTab = "company-info",
-  onCompanySettingsSubTabChange
+  companySettingsSubTab,
+  onCompanySettingsSubTabChange 
 }: SidebarProps) => {
-  const [isPeopleExpanded, setIsPeopleExpanded] = useState(activeTab === "people");
-  const [isCompanySettingsExpanded, setIsCompanySettingsExpanded] = useState(activeTab === "company-settings");
+  const { t } = useLanguage();
 
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
 
-  const menuItems = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { 
-      id: "people", 
-      label: "People", 
-      icon: Users, 
-      hasSubmenu: true,
-      submenuItems: [
-        { id: "dashboard", label: "Employee Directory" },
-        { id: "onboarding", label: "Add Employee" }
-      ]
-    },
-    { id: "payroll", label: "Payroll", icon: DollarSign },
-    { id: "attendance", label: "Attendance", icon: Clock },
-    { id: "leave", label: "Leave", icon: Calendar },
-    ...(isAdmin ? [
-      { id: "users", label: "User Management", icon: UserCog },
-      { 
-        id: "company-settings", 
-        label: "Company Settings", 
-        icon: Building,
-        hasSubmenu: true,
-        submenuItems: [
-          { id: "company-info", label: "Company Information" },
-          { id: "departments", label: "Departments" },
-          { id: "employee-types", label: "Employee Types" },
-          { id: "grade-levels", label: "Grade Levels" },
-          { id: "working-hours", label: "Working Hours" },
-          { id: "leave-types", label: "Leave Types" },
-          { id: "policies", label: "Policies" },
-          { id: "system-settings", label: "System Settings" }
-        ]
-      }
-    ] : []),
-    { id: "settings", label: "Settings", icon: Settings }
+  const navItems = [
+    { id: "dashboard", label: t('nav.dashboard'), icon: LayoutDashboard, color: "text-blue-600" },
+    { id: "people", label: t('nav.people'), icon: Users, color: "text-green-600" },
+    { id: "payroll", label: t('nav.payroll'), icon: DollarSign, color: "text-purple-600" },
+    { id: "attendance", label: t('nav.attendance'), icon: Calendar, color: "text-orange-600" },
+    { id: "leave", label: t('nav.leave'), icon: ClipboardList, color: "text-red-600" }
   ];
 
-  const handleMenuClick = (itemId: string) => {
-    if (itemId === "people") {
-      setIsPeopleExpanded(!isPeopleExpanded);
-      if (!isPeopleExpanded) {
-        onTabChange(itemId);
-      }
-    } else if (itemId === "company-settings") {
-      setIsCompanySettingsExpanded(!isCompanySettingsExpanded);
-      if (!isCompanySettingsExpanded) {
-        onTabChange(itemId);
-      }
-    } else {
-      onTabChange(itemId);
-      if (itemId !== "people") {
-        setIsPeopleExpanded(false);
-      }
-      if (itemId !== "company-settings") {
-        setIsCompanySettingsExpanded(false);
-      }
-    }
-  };
+  const adminItems = [
+    { id: "users", label: t('nav.users'), icon: UserCheck, color: "text-indigo-600" },
+    { id: "company-settings", label: t('nav.company.settings'), icon: Building2, color: "text-gray-600" }
+  ];
 
-  const handleSubmenuClick = (parentId: string, submenuId: string) => {
-    if (parentId === "people") {
-      onPeopleSubTabChange?.(submenuId);
-      onTabChange("people");
-    } else if (parentId === "company-settings") {
-      onCompanySettingsSubTabChange?.(submenuId);
-      onTabChange("company-settings");
+  const handleNavClick = (itemId: string) => {
+    onTabChange(itemId);
+    
+    // Reset sub-tabs when switching main tabs
+    if (itemId === "people" && onPeopleSubTabChange) {
+      onPeopleSubTabChange("dashboard");
+    }
+    if (itemId === "company-settings" && onCompanySettingsSubTabChange) {
+      onCompanySettingsSubTabChange("company-info");
     }
   };
 
   return (
-    <div className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 h-screen">
-      <ScrollArea className="h-full">
-        <div className="p-4">
-          <div className="mb-6">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">HR</span>
-              </div>
-              <div>
-                <h2 className="font-semibold text-gray-900 dark:text-gray-100">HR Manager</h2>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Management System</p>
-              </div>
-            </div>
-          </div>
-
-          <nav className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const isExpanded = (item.id === "people" && isPeopleExpanded) || 
-                               (item.id === "company-settings" && isCompanySettingsExpanded);
-              
-              return (
-                <div key={item.id}>
-                  <Button
-                    variant="ghost"
-                    className={cn(
-                      "w-full justify-start group",
-                      isActive
-                        ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                        : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                    )}
-                    onClick={() => handleMenuClick(item.id)}
-                  >
-                    <Icon className="w-4 h-4 mr-3" />
-                    <span className="flex-1 text-left">{item.label}</span>
-                    {item.hasSubmenu && (
-                      <div className="ml-auto">
-                        {isExpanded && activeTab === item.id ? (
-                          <ChevronDown className="w-4 h-4" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4" />
-                        )}
-                      </div>
-                    )}
-                  </Button>
-
-                  {/* Submenu for People */}
-                  {item.id === "people" && item.hasSubmenu && isPeopleExpanded && activeTab === "people" && (
-                    <div className="ml-7 mt-1 space-y-1">
-                      {item.submenuItems?.map((submenu) => (
-                        <Button
-                          key={submenu.id}
-                          variant="ghost"
-                          size="sm"
-                          className={cn(
-                            "w-full justify-start text-sm",
-                            peopleSubTab === submenu.id
-                              ? "bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
-                              : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
-                          )}
-                          onClick={() => handleSubmenuClick("people", submenu.id)}
-                        >
-                          {submenu.label}
-                        </Button>
-                      ))}
-                    </div>
+    <aside className="w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 h-screen overflow-y-auto">
+      <div className="p-6">
+        <div className="space-y-2">
+          {/* Main Navigation */}
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            
+            return (
+              <div key={item.id}>
+                <Button
+                  variant={isActive ? "secondary" : "ghost"}
+                  className={cn(
+                    "w-full justify-start space-x-3",
+                    isActive && "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
                   )}
+                  onClick={() => handleNavClick(item.id)}
+                >
+                  <Icon className={cn("w-5 h-5", isActive ? "text-blue-600 dark:text-blue-400" : item.color)} />
+                  <span>{item.label}</span>
+                </Button>
 
-                  {/* Submenu for Company Settings */}
-                  {item.id === "company-settings" && item.hasSubmenu && isCompanySettingsExpanded && activeTab === "company-settings" && (
-                    <div className="ml-7 mt-1 space-y-1">
-                      {item.submenuItems?.map((submenu) => (
-                        <Button
-                          key={submenu.id}
-                          variant="ghost"
-                          size="sm"
-                          className={cn(
-                            "w-full justify-start text-sm",
-                            companySettingsSubTab === submenu.id
-                              ? "bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
-                              : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
-                          )}
-                          onClick={() => handleSubmenuClick("company-settings", submenu.id)}
-                        >
-                          {submenu.label}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                {/* People Submenu */}
+                {item.id === "people" && isActive && (
+                  <div className="ml-8 mt-2 space-y-1">
+                    <Button
+                      variant={peopleSubTab === "dashboard" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onPeopleSubTabChange?.("dashboard")}
+                    >
+                      Employee Directory
+                    </Button>
+                    <Button
+                      variant={peopleSubTab === "onboarding" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onPeopleSubTabChange?.("onboarding")}
+                    >
+                      Add Employee
+                    </Button>
+                  </div>
+                )}
+
+                {/* Company Settings Submenu */}
+                {item.id === "company-settings" && isActive && isAdmin && (
+                  <div className="ml-8 mt-2 space-y-1">
+                    <Button
+                      variant={companySettingsSubTab === "company-info" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onCompanySettingsSubTabChange?.("company-info")}
+                    >
+                      Company Info
+                    </Button>
+                    <Button
+                      variant={companySettingsSubTab === "departments" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onCompanySettingsSubTabChange?.("departments")}
+                    >
+                      Departments
+                    </Button>
+                    <Button
+                      variant={companySettingsSubTab === "working-hours" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onCompanySettingsSubTabChange?.("working-hours")}
+                    >
+                      Working Hours
+                    </Button>
+                    <Button
+                      variant={companySettingsSubTab === "manageable-lists" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onCompanySettingsSubTabChange?.("manageable-lists")}
+                    >
+                      Lists & Options
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Admin Section */}
+          {isAdmin && (
+            <>
+              <div className="pt-4">
+                <div className="flex items-center space-x-2 px-3 py-2">
+                  <Badge variant="outline" className="text-xs">
+                    {t('admin.access')}
+                  </Badge>
                 </div>
-              );
-            })}
-          </nav>
+              </div>
 
-          {/* User Role Badge */}
-          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Role</span>
-              <Badge variant="secondary" className="text-xs">
-                {user.role.replace('_', ' ').toUpperCase()}
-              </Badge>
-            </div>
-          </div>
+              {adminItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                
+                return (
+                  <Button
+                    key={item.id}
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full justify-start space-x-3",
+                      isActive && "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
+                    )}
+                    onClick={() => handleNavClick(item.id)}
+                  >
+                    <Icon className={cn("w-5 h-5", isActive ? "text-blue-600 dark:text-blue-400" : item.color)} />
+                    <span>{item.label}</span>
+                  </Button>
+                );
+              })}
+            </>
+          )}
         </div>
-      </ScrollArea>
-    </div>
+      </div>
+    </aside>
   );
 };

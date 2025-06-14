@@ -5,7 +5,6 @@ import { UserManagement } from "@/components/hr/UserManagement";
 import { Header } from "@/components/hr/layout/Header";
 import { AdminSidebar } from "@/components/hr/layout/AdminSidebar";
 import { AdminDashboard } from "@/components/hr/layout/AdminDashboard";
-import { Settings } from "@/components/hr/layout/Settings";
 import { useAuth } from "@/contexts/AuthContext";
 
 const AdminApp = () => {
@@ -52,10 +51,6 @@ const AdminApp = () => {
 
             <TabsContent value="users" className="mt-0">
               <UserManagement user={user} />
-            </TabsContent>
-
-            <TabsContent value="settings" className="mt-0">
-              <Settings user={user} />
             </TabsContent>
           </Tabs>
         </main>

@@ -9,7 +9,6 @@ import { AttendanceManagement } from "@/components/hr/AttendanceManagement";
 import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
-import { Settings } from "@/components/hr/layout/Settings";
 import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 import { FloatingActionButtons } from "@/components/hr/layout/FloatingActionButtons";
 import { useAuth } from "@/contexts/AuthContext";
@@ -129,10 +128,6 @@ const HRApp = () => {
                 />
               </TabsContent>
             )}
-
-            <TabsContent value="settings" className="mt-0">
-              <Settings user={user} />
-            </TabsContent>
           </Tabs>
         </main>
       </div>
