@@ -1,7 +1,6 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PeopleDashboard } from "./people/PeopleDashboard";
 import { EmployeeOnboarding } from "./people/EmployeeOnboarding";
 
@@ -44,40 +43,49 @@ export const PeopleManagement = ({
     handleSubTabChange("dashboard");
   };
 
+  const getPageTitle = () => {
+    switch (activeSubTab) {
+      case "onboarding":
+        return "Add New Employee";
+      case "dashboard":
+      default:
+        return "Employee Directory";
+    }
+  };
+
+  const getPageDescription = () => {
+    switch (activeSubTab) {
+      case "onboarding":
+        return "Complete the onboarding process for new team members";
+      case "dashboard":
+      default:
+        return "Manage your workforce with comprehensive employee tools";
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">People Management</h2>
-        <p className="text-gray-600">Manage your workforce with comprehensive employee tools</p>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">{getPageTitle()}</h2>
+        <p className="text-gray-600">{getPageDescription()}</p>
       </div>
 
       <Card>
-        <CardHeader>
-          <Tabs value={activeSubTab} onValueChange={handleSubTabChange}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-              <TabsTrigger value="onboarding">Add Employee</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </CardHeader>
+        <CardContent className="p-6">
+          {activeSubTab === "dashboard" && (
+            <PeopleDashboard 
+              key={refreshKey} 
+              user={user} 
+              onAddEmployee={() => handleSubTabChange("onboarding")} 
+            />
+          )}
 
-        <CardContent>
-          <Tabs value={activeSubTab} onValueChange={handleSubTabChange}>
-            <TabsContent value="dashboard" className="mt-0">
-              <PeopleDashboard 
-                key={refreshKey} 
-                user={user} 
-                onAddEmployee={() => handleSubTabChange("onboarding")} 
-              />
-            </TabsContent>
-
-            <TabsContent value="onboarding" className="mt-0">
-              <EmployeeOnboarding 
-                user={user} 
-                onEmployeeAdded={handleEmployeeAdded}
-              />
-            </TabsContent>
-          </Tabs>
+          {activeSubTab === "onboarding" && (
+            <EmployeeOnboarding 
+              user={user} 
+              onEmployeeAdded={handleEmployeeAdded}
+            />
+          )}
         </CardContent>
       </Card>
     </div>

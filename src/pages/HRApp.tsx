@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
@@ -70,7 +71,13 @@ const HRApp = () => {
       <Header user={user} />
 
       <div className="flex">
-        <Sidebar user={user} activeTab={activeTab} onTabChange={setActiveTab} />
+        <Sidebar 
+          user={user} 
+          activeTab={activeTab} 
+          onTabChange={setActiveTab}
+          peopleSubTab={peopleSubTab}
+          onPeopleSubTabChange={setPeopleSubTab}
+        />
 
         {/* Main Content */}
         <main className="flex-1 p-6">
