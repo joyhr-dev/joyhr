@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,10 +7,12 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { Building2, Lock, Mail, User } from 'lucide-react';
+import { AdminUtility } from "@/components/AdminUtility";
 
 const Auth = () => {
   const { user, signIn, signUp, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('signin');
 
   // Redirect if already authenticated
   if (user && !loading) {
@@ -53,38 +54,30 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
-        {/* Header */}
         <div className="text-center space-y-2">
-          <div className="flex justify-center">
-            <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-              <Building2 className="w-6 h-6 text-white" />
-            </div>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            HR Portal
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Welcome Back
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Sign in to access your HR dashboard
+            Sign in to your account or create a new one
           </p>
         </div>
 
-        {/* Auth Form */}
         <Card>
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-xl text-center">Welcome</CardTitle>
-            <CardDescription className="text-center">
-              Choose an option below to continue
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="signin" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-2">
+          <CardHeader>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsTrigger value="admin">Admin</TabsTrigger>
               </TabsList>
+            </Tabs>
+          </CardHeader>
 
+          <CardContent>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsContent value="signin" className="space-y-4">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
@@ -180,6 +173,10 @@ const Auth = () => {
                     {isLoading ? 'Creating account...' : 'Create Account'}
                   </Button>
                 </form>
+              </TabsContent>
+
+              <TabsContent value="admin">
+                <AdminUtility />
               </TabsContent>
             </Tabs>
           </CardContent>
