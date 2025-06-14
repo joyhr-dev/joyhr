@@ -2,16 +2,18 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-  FileText, 
   Download, 
-  Calendar,
+  Calendar, 
+  FileText,
   BarChart3,
   Users,
-  Calculator
+  Calculator,
+  TrendingUp,
+  Filter
 } from "lucide-react";
 
 interface User {
@@ -28,244 +30,244 @@ interface PayrollReportsProps {
 }
 
 export const PayrollReports = ({ user }: PayrollReportsProps) => {
-  const [selectedPeriod, setSelectedPeriod] = useState("2024-12");
-  const [selectedReports, setSelectedReports] = useState<string[]>([]);
-  const { toast } = useToast();
+  const [selectedYear, setSelectedYear] = useState("2024");
+  const [selectedMonth, setSelectedMonth] = useState("12");
+  const [selectedDepartment, setSelectedDepartment] = useState("all");
 
-  const standardReports = [
-    {
-      id: "payroll_summary",
-      name: "Payroll Summary Report",
-      description: "Overall payroll summary with totals and breakdowns",
-      icon: BarChart3,
-      category: "Summary"
-    },
-    {
-      id: "employee_payslips",
-      name: "Employee Pay Slips",
-      description: "Individual pay slips for all employees",
-      icon: FileText,
-      category: "Employee"
-    },
-    {
-      id: "department_breakdown",
-      name: "Department Breakdown",
-      description: "Payroll costs by department",
-      icon: Users,
-      category: "Analysis"
-    },
-    {
-      id: "statutory_report",
-      name: "Statutory Deductions Report",
-      description: "EPF, SOCSO, EIS, and tax deductions",
-      icon: Calculator,
-      category: "Statutory"
-    },
-    {
-      id: "overtime_report",
-      name: "Overtime Analysis",
-      description: "Overtime hours and payments analysis",
-      icon: Calendar,
-      category: "Analysis"
-    },
-    {
-      id: "leave_impact",
-      name: "Leave Impact Report",
-      description: "Impact of leave on payroll calculations",
-      icon: Calendar,
-      category: "Analysis"
-    },
-    {
-      id: "cost_center",
-      name: "Cost Center Report",
-      description: "Payroll costs allocated by cost centers",
-      icon: BarChart3,
-      category: "Financial"
-    },
-    {
-      id: "tax_summary",
-      name: "Tax Summary Report",
-      description: "Tax deductions and employer contributions",
-      icon: Calculator,
-      category: "Statutory"
-    },
-    {
-      id: "bank_transfer",
-      name: "Bank Transfer Summary",
-      description: "Summary of bank transfers for verification",
-      icon: Download,
-      category: "Financial"
-    }
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
+  const months = [
+    { value: "1", label: "January" },
+    { value: "2", label: "February" },
+    { value: "3", label: "March" },
+    { value: "4", label: "April" },
+    { value: "5", label: "May" },
+    { value: "6", label: "June" },
+    { value: "7", label: "July" },
+    { value: "8", label: "August" },
+    { value: "9", label: "September" },
+    { value: "10", label: "October" },
+    { value: "11", label: "November" },
+    { value: "12", label: "December" }
   ];
 
-  const reportCategories = [...new Set(standardReports.map(report => report.category))];
+  const departments = [
+    { value: "all", label: "All Departments" },
+    { value: "engineering", label: "Engineering" },
+    { value: "sales", label: "Sales" },
+    { value: "marketing", label: "Marketing" },
+    { value: "hr", label: "Human Resources" },
+    { value: "finance", label: "Finance" }
+  ];
 
-  const handleReportSelection = (reportId: string, checked: boolean) => {
-    if (checked) {
-      setSelectedReports(prev => [...prev, reportId]);
-    } else {
-      setSelectedReports(prev => prev.filter(id => id !== reportId));
-    }
-  };
-
-  const selectAllReports = () => {
-    setSelectedReports(standardReports.map(report => report.id));
-  };
-
-  const clearSelection = () => {
-    setSelectedReports([]);
-  };
-
-  const generateSelectedReports = () => {
-    if (selectedReports.length === 0) {
-      toast({
-        title: "No Reports Selected",
-        description: "Please select at least one report to generate.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    toast({
-      title: "Reports Generated",
-      description: `${selectedReports.length} report(s) have been generated successfully.`,
-    });
+  const handleGenerateReport = () => {
+    console.log("Generating report for:", { selectedYear, selectedMonth, selectedDepartment });
   };
 
   return (
     <div className="space-y-6">
-      {/* Report Generation Controls */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Payroll Reports</h2>
+          <p className="text-gray-600">Generate and view payroll reports and analytics</p>
+        </div>
+        <Badge variant="outline" className="flex items-center space-x-1">
+          <FileText className="w-4 h-4" />
+          <span>Reports</span>
+        </Badge>
+      </div>
+
+      {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <FileText className="w-5 h-5" />
-            <span>Standard Payroll Reports</span>
-          </CardTitle>
-          <CardDescription>Select and generate comprehensive payroll reports</CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center space-x-2">
+                <Filter className="w-5 h-5" />
+                <span>Report Filters</span>
+              </CardTitle>
+              <CardDescription>Select parameters for your reports</CardDescription>
+            </div>
+            <Button onClick={handleGenerateReport}>
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Generate Report
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-4">
-              <label className="text-sm font-medium">Report Period:</label>
-              <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                <SelectTrigger className="w-48">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Year</label>
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="2024-12">December 2024</SelectItem>
-                  <SelectItem value="2024-11">November 2024</SelectItem>
-                  <SelectItem value="2024-10">October 2024</SelectItem>
-                  <SelectItem value="2024-q4">Q4 2024</SelectItem>
-                  <SelectItem value="2024-ytd">Year to Date 2024</SelectItem>
+                  {years.map((year) => (
+                    <SelectItem key={year} value={year.toString()}>
+                      {year}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex space-x-2">
-              <Button variant="outline" onClick={selectAllReports}>
-                Select All
-              </Button>
-              <Button variant="outline" onClick={clearSelection}>
-                Clear Selection
-              </Button>
-              <Button onClick={generateSelectedReports} disabled={selectedReports.length === 0}>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Month</label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {months.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Department</label>
+              <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((dept) => (
+                    <SelectItem key={dept.value} value={dept.value}>
+                      {dept.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <Button variant="outline" className="w-full">
                 <Download className="w-4 h-4 mr-2" />
-                Generate Reports ({selectedReports.length})
+                Export
               </Button>
             </div>
           </div>
+        </CardContent>
+      </Card>
 
-          {/* Reports by Category */}
-          <div className="space-y-6">
-            {reportCategories.map(category => (
-              <div key={category}>
-                <h3 className="text-lg font-medium mb-3 text-gray-900">{category} Reports</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {standardReports
-                    .filter(report => report.category === category)
-                    .map(report => {
-                      const IconComponent = report.icon;
-                      return (
-                        <div 
-                          key={report.id} 
-                          className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                            selectedReports.includes(report.id) 
-                              ? 'border-blue-500 bg-blue-50' 
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                          onClick={() => handleReportSelection(report.id, !selectedReports.includes(report.id))}
-                        >
-                          <div className="flex items-start space-x-3">
-                            <Checkbox 
-                              checked={selectedReports.includes(report.id)}
-                              onChange={(checked) => handleReportSelection(report.id, checked)}
-                            />
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-2 mb-2">
-                                <IconComponent className="w-4 h-4 text-gray-600" />
-                                <h4 className="font-medium text-sm">{report.name}</h4>
-                              </div>
-                              <p className="text-xs text-gray-500">{report.description}</p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+      {/* Report Tabs */}
+      <Tabs defaultValue="summary" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="summary">Summary</TabsTrigger>
+          <TabsTrigger value="detailed">Detailed</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="compliance">Compliance</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="summary" className="mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Payroll</CardTitle>
+                <Calculator className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">RM 204,500</div>
+                <p className="text-xs text-muted-foreground">
+                  December 2024
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Employees Paid</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">245</div>
+                <p className="text-xs text-muted-foreground">
+                  Active employees
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Average Salary</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">RM 8,347</div>
+                <p className="text-xs text-muted-foreground">
+                  +2.5% from last month
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Department Breakdown</CardTitle>
+                <CardDescription>Payroll distribution by department</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span>Engineering</span>
+                    <span className="font-medium">RM 95,000</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Sales</span>
+                    <span className="font-medium">RM 65,000</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Marketing</span>
+                    <span className="font-medium">RM 28,500</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>HR</span>
+                    <span className="font-medium">RM 16,000</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              </CardContent>
+            </Card>
           </div>
-        </CardContent>
-      </Card>
+        </TabsContent>
 
-      {/* Quick Report Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Generate commonly used report combinations</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Button 
-              variant="outline" 
-              className="h-20 flex flex-col"
-              onClick={() => {
-                setSelectedReports(['payroll_summary', 'employee_payslips', 'statutory_report']);
-                generateSelectedReports();
-              }}
-            >
-              <FileText className="w-6 h-6 mb-2" />
-              <span className="text-center">Monthly Package</span>
-              <span className="text-xs text-gray-500">Summary + Pay Slips + Statutory</span>
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="h-20 flex flex-col"
-              onClick={() => {
-                setSelectedReports(['statutory_report', 'tax_summary', 'bank_transfer']);
-                generateSelectedReports();
-              }}
-            >
-              <Calculator className="w-6 h-6 mb-2" />
-              <span className="text-center">Compliance Package</span>
-              <span className="text-xs text-gray-500">All statutory reports</span>
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="h-20 flex flex-col"
-              onClick={() => {
-                setSelectedReports(['department_breakdown', 'cost_center', 'overtime_report']);
-                generateSelectedReports();
-              }}
-            >
-              <BarChart3 className="w-6 h-6 mb-2" />
-              <span className="text-center">Analysis Package</span>
-              <span className="text-xs text-gray-500">Department + Cost + Overtime</span>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <TabsContent value="detailed" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Detailed Employee Report</CardTitle>
+              <CardDescription>Individual employee payroll details</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-600">Detailed report functionality coming soon...</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Payroll Analytics</CardTitle>
+              <CardDescription>Trends and insights</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-600">Analytics dashboard coming soon...</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="compliance" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Compliance Reports</CardTitle>
+              <CardDescription>Statutory and regulatory compliance</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-600">Compliance reporting coming soon...</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
