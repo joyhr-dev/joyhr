@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,7 @@ export const Sidebar = ({
 
   const adminItems = [
     { id: "users", label: t('nav.users'), icon: UserCheck, color: "text-indigo-600" },
-    { id: "company-settings", label: t('nav.company.settings'), icon: Building2, color: "text-gray-600" }
+    { id: "company-settings", label: t('nav.company-settings'), icon: Building2, color: "text-gray-600" }
   ];
 
   const handleNavClick = (itemId: string) => {
