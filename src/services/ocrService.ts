@@ -18,9 +18,6 @@ export class OCRService {
       // Enhanced OCR configuration for Malaysian documents
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
         logger: m => console.log(m),
-        // Enhanced OCR settings for better accuracy on Malaysian ICs
-        tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
-        preserve_interword_spaces: '1',
       });
       
       return {
