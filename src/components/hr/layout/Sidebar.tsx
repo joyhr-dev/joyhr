@@ -9,7 +9,8 @@ import {
   Calculator,
   Clock,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Building
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useState } from "react";
@@ -137,13 +138,22 @@ export const Sidebar = ({ user, activeTab, onTabChange, peopleSubTab = "dashboar
               {t('nav.leave')}
             </TabsTrigger>
             {(user.role === 'company_admin' || user.role === 'hr_admin') && (
-              <TabsTrigger 
-                value="users" 
-                className="w-full justify-start data-[state=active]:bg-indigo-100 data-[state=active]:text-indigo-700 dark:data-[state=active]:bg-indigo-900 dark:data-[state=active]:text-indigo-300"
-              >
-                <Users className="w-4 h-4 mr-2" />
-                {t('nav.users')}
-              </TabsTrigger>
+              <>
+                <TabsTrigger 
+                  value="users" 
+                  className="w-full justify-start data-[state=active]:bg-indigo-100 data-[state=active]:text-indigo-700 dark:data-[state=active]:bg-indigo-900 dark:data-[state=active]:text-indigo-300"
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  {t('nav.users')}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="company-settings" 
+                  className="w-full justify-start data-[state=active]:bg-amber-100 data-[state=active]:text-amber-700 dark:data-[state=active]:bg-amber-900 dark:data-[state=active]:text-amber-300"
+                >
+                  <Building className="w-4 h-4 mr-2" />
+                  Company Settings
+                </TabsTrigger>
+              </>
             )}
             <TabsTrigger 
               value="settings" 

@@ -10,6 +10,7 @@ import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
 import { Settings } from "@/components/hr/layout/Settings";
+import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 import { FloatingActionButtons } from "@/components/hr/layout/FloatingActionButtons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -106,11 +107,17 @@ const HRApp = () => {
               <LeaveManagement user={user} />
             </TabsContent>
 
-            {/* Only show User Management for HR/Company admins but in limited form */}
+            {/* Only show User Management for HR/Company admins */}
             {(user.role === 'company_admin' || user.role === 'hr_admin') && (
-              <TabsContent value="users" className="mt-0">
-                <UserManagement user={user} />
-              </TabsContent>
+              <>
+                <TabsContent value="users" className="mt-0">
+                  <UserManagement user={user} />
+                </TabsContent>
+
+                <TabsContent value="company-settings" className="mt-0">
+                  <CompanySettings user={user} />
+                </TabsContent>
+              </>
             )}
 
             <TabsContent value="settings" className="mt-0">

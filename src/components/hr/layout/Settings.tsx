@@ -14,13 +14,11 @@ import {
   Palette, 
   Globe,
   Save,
-  Camera,
-  Building
+  Camera
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useToast } from "@/hooks/use-toast";
-import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 
 interface User {
   id: string;
@@ -79,14 +77,11 @@ export const Settings = ({ user }: SettingsProps) => {
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
-          {(user.role === 'company_admin' || user.role === 'hr_admin') && (
-            <TabsTrigger value="company">Company</TabsTrigger>
-          )}
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6">
@@ -390,12 +385,6 @@ export const Settings = ({ user }: SettingsProps) => {
             </CardContent>
           </Card>
         </TabsContent>
-
-        {(user.role === 'company_admin' || user.role === 'hr_admin') && (
-          <TabsContent value="company" className="space-y-6">
-            <CompanySettings user={user} />
-          </TabsContent>
-        )}
       </Tabs>
     </div>
   );
