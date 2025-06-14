@@ -21,7 +21,9 @@ const AdminApp = () => {
     role: userRole?.role || "employee",
     avatar: profile?.avatar_url || "",
     department: profile?.department || "General",
-    position: profile?.position || "Employee"
+    position: profile?.position || "Employee",
+    status: profile?.status || "active",
+    lastLogin: "Recently"
   } : {
     id: "mock-admin",
     name: "Admin User",
@@ -29,7 +31,9 @@ const AdminApp = () => {
     role: "company_admin",
     avatar: "",
     department: "Administration",
-    position: "Administrator"
+    position: "Administrator",
+    status: "active",
+    lastLogin: "Recently"
   };
 
   return (

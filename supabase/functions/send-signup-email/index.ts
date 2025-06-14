@@ -1,0 +1,90 @@
+
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { Resend } from "npm:resend@2.0.0";
+
+const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface SignupEmailRequest {
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+const handler = async (req: Request): Promise<Response> => {
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { email, firstName, lastName }: SignupEmailRequest = await req.json();
+
+    // Create the signup link - pointing to your auth page
+    const signupLink = `${Deno.env.get("SITE_URL") || "https://npwflwnbpfctwjtuwzek.supabase.co"}/auth`;
+
+    const emailResponse = await resend.emails.send({
+      from: "HR Portal <onboarding@resend.dev>",
+      to: [email],
+      subject: "Welcome to HR Portal - Complete Your Registration",
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h1 style="color: #333; text-align: center;">Welcome to HR Portal!</h1>
+          
+          <p>Hello ${firstName} ${lastName},</p>
+          
+          <p>You have been invited to join our HR Portal. To complete your registration and set up your account, please click the link below:</p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${signupLink}" 
+               style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              Complete Your Registration
+            </a>
+          </div>
+          
+          <p>Or copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; color: #666;">${signupLink}</p>
+          
+          <p>Your email address for login is: <strong>${email}</strong></p>
+          
+          <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
+          
+          <p style="color: #666; font-size: 14px;">
+            If you did not expect this invitation, please contact your HR administrator.
+          </p>
+          
+          <p style="color: #666; font-size: 14px;">
+            Best regards,<br>
+            The HR Portal Team
+          </p>
+        </div>
+      `,
+    });
+
+    console.log("Signup email sent successfully:", emailResponse);
+
+    return new Response(JSON.stringify(emailResponse), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        ...corsHeaders,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error in send-signup-email function:", error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      }
+    );
+  }
+};
+
+serve(handler);

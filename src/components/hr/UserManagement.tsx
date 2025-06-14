@@ -25,7 +25,8 @@ import {
   Eye,
   CheckCircle,
   XCircle,
-  Save
+  Save,
+  Mail
 } from "lucide-react";
 
 interface User {
@@ -223,6 +224,43 @@ export const UserManagement = ({ user }: UserManagementProps) => {
     }
   };
 
+  const sendSignupEmail = async (email: string, firstName: string, lastName: string) => {
+    try {
+      // Call the edge function to send signup email
+      const { data, error } = await supabase.functions.invoke('send-signup-email', {
+        body: {
+          email: email,
+          firstName: firstName,
+          lastName: lastName
+        }
+      });
+
+      if (error) {
+        console.error('Error sending signup email:', error);
+        toast({
+          title: "Email Error",
+          description: "Failed to send signup email",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      toast({
+        title: "Email Sent",
+        description: `Signup link has been sent to ${email}`,
+      });
+      return true;
+    } catch (error) {
+      console.error('Error in sendSignupEmail:', error);
+      toast({
+        title: "Email Error",
+        description: "Failed to send signup email",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
   const handleAddUser = async () => {
     if (!newUser.first_name || !newUser.email || !newUser.department || !newUser.position) {
       toast({
@@ -234,10 +272,14 @@ export const UserManagement = ({ user }: UserManagementProps) => {
     }
 
     try {
-      // Create the profile
+      // Generate a UUID for the new user
+      const userId = crypto.randomUUID();
+
+      // Create the profile with the generated ID
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .insert({
+          id: userId,
           first_name: newUser.first_name,
           last_name: newUser.last_name,
           email: newUser.email,
@@ -271,6 +313,9 @@ export const UserManagement = ({ user }: UserManagementProps) => {
         // Continue even if role creation fails - we can fix it later
       }
 
+      // Send signup email
+      const emailSent = await sendSignupEmail(newUser.email, newUser.first_name, newUser.last_name);
+
       setNewUser({
         first_name: "",
         last_name: "",
@@ -283,7 +328,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
       
       toast({
         title: "User Added",
-        description: `${newUser.first_name} ${newUser.last_name} has been successfully added to the system`,
+        description: `${newUser.first_name} ${newUser.last_name} has been successfully added to the system${emailSent ? ' and a signup link has been sent' : ''}`,
       });
 
       // Refresh the users list
@@ -334,7 +379,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
               <DialogDescription>
-                Enter the details for the new user. They will be added to the system with employee role by default.
+                Enter the details for the new user. They will be added to the system and receive a signup link via email.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
@@ -422,8 +467,8 @@ export const UserManagement = ({ user }: UserManagementProps) => {
                 Cancel
               </Button>
               <Button onClick={handleAddUser}>
-                <UserPlus className="w-4 h-4 mr-2" />
-                Add User
+                <Mail className="w-4 h-4 mr-2" />
+                Add User & Send Invite
               </Button>
             </DialogFooter>
           </DialogContent>
