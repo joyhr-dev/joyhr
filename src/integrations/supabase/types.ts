@@ -60,6 +60,291 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_activity_log: {
+        Row: {
+          action_type: string
+          description: string
+          employee_id: string
+          field_name: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+          performed_at: string | null
+          performed_by: string
+          table_name: string
+        }
+        Insert: {
+          action_type: string
+          description: string
+          employee_id: string
+          field_name?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          performed_at?: string | null
+          performed_by: string
+          table_name: string
+        }
+        Update: {
+          action_type?: string
+          description?: string
+          employee_id?: string
+          field_name?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          performed_at?: string | null
+          performed_by?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_activity_log_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_credentials: {
+        Row: {
+          auth_user_id: string | null
+          created_at: string | null
+          employee_id: string
+          id: string
+          is_active: boolean | null
+          last_login: string | null
+          password_changed_at: string | null
+          requires_password_change: boolean | null
+          updated_at: string | null
+          username: string | null
+        }
+        Insert: {
+          auth_user_id?: string | null
+          created_at?: string | null
+          employee_id: string
+          id?: string
+          is_active?: boolean | null
+          last_login?: string | null
+          password_changed_at?: string | null
+          requires_password_change?: boolean | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Update: {
+          auth_user_id?: string | null
+          created_at?: string | null
+          employee_id?: string
+          id?: string
+          is_active?: boolean | null
+          last_login?: string | null
+          password_changed_at?: string | null
+          requires_password_change?: boolean | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_credentials_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_notes: {
+        Row: {
+          category: string
+          content: string
+          created_at: string | null
+          created_by: string
+          employee_id: string
+          id: string
+          is_confidential: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          content: string
+          created_at?: string | null
+          created_by: string
+          employee_id: string
+          id?: string
+          is_confidential?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string | null
+          created_by?: string
+          employee_id?: string
+          id?: string
+          is_confidential?: boolean | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_notes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_skills: {
+        Row: {
+          certification_details: string | null
+          created_at: string | null
+          employee_id: string
+          id: string
+          is_certified: boolean | null
+          proficiency_level: string | null
+          skill_name: string
+          updated_at: string | null
+          years_of_experience: number | null
+        }
+        Insert: {
+          certification_details?: string | null
+          created_at?: string | null
+          employee_id: string
+          id?: string
+          is_certified?: boolean | null
+          proficiency_level?: string | null
+          skill_name: string
+          updated_at?: string | null
+          years_of_experience?: number | null
+        }
+        Update: {
+          certification_details?: string | null
+          created_at?: string | null
+          employee_id?: string
+          id?: string
+          is_certified?: boolean | null
+          proficiency_level?: string | null
+          skill_name?: string
+          updated_at?: string | null
+          years_of_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_skills_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_training: {
+        Row: {
+          certificate_number: string | null
+          completion_date: string | null
+          created_at: string | null
+          employee_id: string
+          expiry_date: string | null
+          id: string
+          notes: string | null
+          provider: string | null
+          status: string | null
+          training_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          certificate_number?: string | null
+          completion_date?: string | null
+          created_at?: string | null
+          employee_id: string
+          expiry_date?: string | null
+          id?: string
+          notes?: string | null
+          provider?: string | null
+          status?: string | null
+          training_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          certificate_number?: string | null
+          completion_date?: string | null
+          created_at?: string | null
+          employee_id?: string
+          expiry_date?: string | null
+          id?: string
+          notes?: string | null
+          provider?: string | null
+          status?: string | null
+          training_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_training_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_work_experience: {
+        Row: {
+          achievements: string | null
+          company_name: string
+          created_at: string | null
+          employee_id: string
+          end_date: string | null
+          id: string
+          is_current_position: boolean | null
+          position: string
+          reason_for_leaving: string | null
+          responsibilities: string | null
+          start_date: string
+          updated_at: string | null
+        }
+        Insert: {
+          achievements?: string | null
+          company_name: string
+          created_at?: string | null
+          employee_id: string
+          end_date?: string | null
+          id?: string
+          is_current_position?: boolean | null
+          position: string
+          reason_for_leaving?: string | null
+          responsibilities?: string | null
+          start_date: string
+          updated_at?: string | null
+        }
+        Update: {
+          achievements?: string | null
+          company_name?: string
+          created_at?: string | null
+          employee_id?: string
+          end_date?: string | null
+          id?: string
+          is_current_position?: boolean | null
+          position?: string
+          reason_for_leaving?: string | null
+          responsibilities?: string | null
+          start_date?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_work_experience_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           account_number: string | null
