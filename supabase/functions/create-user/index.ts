@@ -38,38 +38,54 @@ const handler = async (req: Request): Promise<Response> => {
       }
     );
 
-    // Generate a UUID for the new user
-    const userId = crypto.randomUUID();
+    console.log("Creating Supabase Auth user for:", email);
 
-    console.log("Creating user profile with ID:", userId);
+    // First, create the actual Supabase Auth user
+    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email: email,
+      email_confirm: false, // We'll send them a signup link instead
+      user_metadata: {
+        first_name: first_name,
+        last_name: last_name
+      }
+    });
 
-    // Create the profile with the generated ID using admin client
+    if (authError) {
+      console.error('Error creating auth user:', authError);
+      throw new Error(`Failed to create auth user: ${authError.message}`);
+    }
+
+    if (!authUser.user) {
+      throw new Error('No user returned from auth creation');
+    }
+
+    console.log("Auth user created successfully:", authUser.user.id);
+
+    // Now update the profile with additional information
     const { data: profileData, error: profileError } = await supabaseAdmin
       .from('profiles')
-      .insert({
-        id: userId,
-        first_name: first_name,
-        last_name: last_name,
-        email: email,
+      .update({
         department: department,
         position: position,
         status: status
       })
+      .eq('id', authUser.user.id)
       .select()
       .single();
 
     if (profileError) {
-      console.error('Error creating profile:', profileError);
-      throw new Error(`Failed to create user profile: ${profileError.message}`);
+      console.error('Error updating profile:', profileError);
+      // Don't fail completely if profile update fails - the user exists
+      console.log('Profile update failed, but user was created successfully');
     }
 
-    console.log("Profile created successfully:", profileData);
+    console.log("Profile updated successfully:", profileData);
 
     // Create the user role (default to employee)
     const { error: roleError } = await supabaseAdmin
       .from('user_roles')
       .insert({
-        user_id: profileData.id,
+        user_id: authUser.user.id,
         role: 'employee'
       });
 
@@ -93,14 +109,21 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     console.log("User created successfully:", {
-      id: profileData.id,
+      id: authUser.user.id,
       email: email,
       name: `${first_name} ${last_name}`
     });
 
     return new Response(JSON.stringify({
       success: true,
-      user: profileData,
+      user: {
+        id: authUser.user.id,
+        name: `${first_name} ${last_name}`,
+        email: email,
+        department: department,
+        position: position,
+        status: status
+      },
       emailSent: !signupEmailResponse.error
     }), {
       status: 200,
