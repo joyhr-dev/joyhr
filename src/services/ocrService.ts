@@ -18,10 +18,6 @@ export class OCRService {
       // Enhanced OCR configuration specifically for Malaysian MyKad
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
         logger: m => console.log(m),
-        // Optimized settings for Malaysian IC cards
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@/- ',
-        tessedit_pageseg_mode: '6', // Assume a single uniform block of vertically aligned text
-        tessedit_ocr_engine_mode: '1', // Neural nets LSTM engine only
       });
       
       console.log('Raw OCR text:', result.data.text);
@@ -35,6 +31,85 @@ export class OCRService {
       console.error('OCR extraction failed:', error);
       throw new Error('Failed to extract text from image');
     }
+  }
+
+  private static async extractTextFromRegion(imageFile: File, region: { left: number, top: number, width: number, height: number }): Promise<OCRResult> {
+    try {
+      // Create canvas to extract region
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = URL.createObjectURL(imageFile);
+      });
+
+      // Set canvas size to region dimensions
+      canvas.width = region.width;
+      canvas.height = region.height;
+      
+      // Draw the specific region
+      ctx.drawImage(
+        img, 
+        region.left, region.top, region.width, region.height,
+        0, 0, region.width, region.height
+      );
+
+      // Preprocess the region for better OCR
+      this.preprocessRegionForName(canvas);
+
+      // Convert canvas to blob
+      const blob = await new Promise<Blob>((resolve) => {
+        canvas.toBlob((blob) => resolve(blob!), 'image/png');
+      });
+
+      const regionFile = new File([blob], 'region.png', { type: 'image/png' });
+
+      // Enhanced OCR for name region
+      const result = await Tesseract.recognize(regionFile, 'eng', {
+        logger: m => console.log('Region OCR:', m),
+      });
+      
+      console.log('Region OCR text:', result.data.text);
+      console.log('Region OCR confidence:', result.data.confidence);
+      
+      return {
+        text: result.data.text,
+        confidence: result.data.confidence
+      };
+    } catch (error) {
+      console.error('Region OCR extraction failed:', error);
+      throw new Error('Failed to extract text from region');
+    }
+  }
+
+  private static preprocessRegionForName(canvas: HTMLCanvasElement): HTMLCanvasElement {
+    const ctx = canvas.getContext('2d')!;
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+
+    // Enhanced preprocessing specifically for name recognition
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      
+      // Convert to grayscale
+      const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      
+      // Apply stronger contrast for text clarity
+      const enhanced = gray > 140 ? 255 : gray < 60 ? 0 : gray;
+      
+      data[i] = enhanced;     // Red
+      data[i + 1] = enhanced; // Green
+      data[i + 2] = enhanced; // Blue
+      // Alpha channel remains unchanged
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
   }
 
   private static preprocessImage(canvas: HTMLCanvasElement): HTMLCanvasElement {
@@ -139,6 +214,79 @@ export class OCRService {
     
     console.log('Derived gender from IC last digit:', lastDigit, '→', gender);
     return gender;
+  }
+
+  private static async extractFullNameWithRegion(imageFile: File, fullText: string): Promise<string | undefined> {
+    console.log('Starting enhanced name extraction with region detection');
+    
+    // Try to extract from specific name region first
+    try {
+      // Define name region based on typical MyKad layout
+      // Name is typically in the upper portion, below the photo
+      const nameRegion = {
+        left: Math.floor(0.1 * 500), // Assuming typical card width
+        top: Math.floor(0.3 * 300),  // Start below photo area
+        width: Math.floor(0.8 * 500), // Most of card width
+        height: Math.floor(0.2 * 300) // Height for name area
+      };
+
+      const regionResult = await this.extractTextFromRegion(imageFile, nameRegion);
+      const regionName = this.extractNameFromText(regionResult.text);
+      
+      if (regionName && this.isValidMalaysianName(regionName)) {
+        console.log('Successfully extracted name from region:', regionName);
+        return this.formatMalaysianName(regionName);
+      }
+    } catch (error) {
+      console.log('Region extraction failed, falling back to full text:', error);
+    }
+
+    // Fallback to full text extraction
+    return this.extractFullName(fullText);
+  }
+
+  private static extractNameFromText(text: string): string | undefined {
+    console.log('Extracting name from text:', text);
+    
+    // Clean and split text into lines
+    const lines = text.split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+    
+    // Clean each line and look for name patterns
+    for (const line of lines) {
+      const cleanedLine = line
+        .replace(/[|_=~`@#$%^&*()+=\[\]{}\\:";'<>?,./]/g, ' ') // Remove special chars
+        .replace(/\s+/g, ' ') // Normalize spaces
+        .trim()
+        .toUpperCase();
+      
+      console.log('Processing line for name:', cleanedLine);
+      
+      // Look for Malaysian name patterns
+      if (this.couldBeMalaysianName(cleanedLine)) {
+        // Additional validation for common OCR mistakes
+        const correctedName = this.correctCommonOCRErrors(cleanedLine);
+        if (this.isValidMalaysianName(correctedName)) {
+          console.log('Found valid name:', correctedName);
+          return correctedName;
+        }
+      }
+    }
+    
+    return undefined;
+  }
+
+  private static correctCommonOCRErrors(text: string): string {
+    // Fix common OCR errors for Malaysian names
+    return text
+      .replace(/\b0\b/g, 'O') // Replace standalone 0 with O
+      .replace(/\bl\b/g, 'I') // Replace standalone l with I
+      .replace(/\b1\b/g, 'I') // Replace standalone 1 with I
+      .replace(/KETUA PENGARAH/gi, '') // Remove system text
+      .replace(/\bJ\b$/g, '') // Remove trailing J
+      .replace(/\s+/g, ' ') // Normalize spaces
+      .trim();
   }
 
   private static extractFullName(text: string): string | undefined {
@@ -252,7 +400,7 @@ export class OCRService {
       'MALAYSIA', 'IDENTITY', 'CARD', 'MYKAD', 'PENDAFTARAN', 'NEGARA',
       'ALAMAT', 'ADDRESS', 'WARGANEGARA', 'CITIZENSHIP', 'JANTINA', 'SEX',
       'TARIKH', 'LAHIR', 'DATE', 'BIRTH', 'TEMPAT', 'PLACE', 'KAD', 'PENGENALAN',
-      'NATIONALITY', 'RELIGION', 'AGAMA', 'RACE', 'BANGSA'
+      'NATIONALITY', 'RELIGION', 'AGAMA', 'RACE', 'BANGSA', 'KETUA', 'PENGARAH'
     ];
     
     // Check for system keywords
@@ -299,8 +447,11 @@ export class OCRService {
     // Extract IC number first as it's needed for deriving other data
     const icNumber = this.extractICNumber(ocrResult.text);
     
+    // Use enhanced name extraction with region detection
+    const fullName = await this.extractFullNameWithRegion(imageFile, ocrResult.text);
+    
     const extractedData: ExtractedData = {
-      fullName: this.extractFullName(ocrResult.text),
+      fullName: fullName,
       icNumber: icNumber,
       dateOfBirth: this.deriveDateOfBirthFromIC(icNumber || ''),
       gender: this.deriveGenderFromIC(icNumber || ''),
