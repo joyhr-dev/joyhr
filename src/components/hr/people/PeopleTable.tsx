@@ -97,21 +97,15 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
     return matchesSearch && matchesDepartment && matchesStatus;
   });
 
-  // Calculate stats for the current filtered view
-  const stats = {
-    total: filteredEmployees.length,
-    active: filteredEmployees.filter(emp => getEmployeeStatus(emp) === 'active').length,
-    probation: filteredEmployees.filter(emp => getEmployeeStatus(emp) === 'probation').length,
-    departments: new Set(filteredEmployees.map(emp => emp.department)).size
-  };
-
   return (
     <div className="space-y-6">
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Team Directory</h2>
-          <p className="text-gray-600 mt-1">Manage your team members and their information</p>
+          <h3 className="text-xl font-semibold text-gray-900">Employee Directory</h3>
+          <p className="text-gray-600 mt-1">
+            Showing {filteredEmployees.length} of {employees.length} employees
+          </p>
         </div>
         <Button onClick={onAddEmployee} className="bg-blue-600 hover:bg-blue-700 text-white px-6">
           <Plus className="w-4 h-4 mr-2" />
@@ -119,72 +113,9 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
         </Button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-blue-500">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <Users className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
-                <p className="text-sm text-gray-600">Total Employees</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-green-500">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <UserCheck className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{stats.active}</p>
-                <p className="text-sm text-gray-600">Active</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-amber-500">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-amber-100 rounded-lg">
-                <AlertCircle className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{stats.probation}</p>
-                <p className="text-sm text-gray-600">On Probation</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-purple-500">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Building className="w-5 h-5 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-gray-900">{stats.departments}</p>
-                <p className="text-sm text-gray-600">Departments</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Search and Filter Section */}
       <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="text-lg">Find Employees</CardTitle>
-          <CardDescription>Search and filter your team members</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-4">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -192,28 +123,25 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                 placeholder="Search by name, position, department, or ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 h-11"
+                className="pl-10"
               />
             </div>
             
             <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex items-center space-x-2">
-                <Filter className="w-4 h-4 text-gray-500" />
-                <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                  <SelectTrigger className="w-48 h-11">
-                    <SelectValue placeholder="All Departments" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Departments</SelectItem>
-                    {departments.map(dept => (
-                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="All Departments" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Departments</SelectItem>
+                  {departments.map(dept => (
+                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-40 h-11">
+                <SelectTrigger className="w-40">
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -228,9 +156,10 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
             </div>
           </div>
 
+          {/* Active Filters Display */}
           {(searchTerm || departmentFilter !== "all" || statusFilter !== "all") && (
             <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t">
-              <span className="text-sm text-gray-600">Active filters:</span>
+              <span className="text-sm text-gray-600">Filters:</span>
               {searchTerm && (
                 <Badge variant="secondary" className="px-2 py-1">
                   Search: "{searchTerm}"
@@ -244,7 +173,7 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
               )}
               {departmentFilter !== "all" && (
                 <Badge variant="secondary" className="px-2 py-1">
-                  Department: {departmentFilter}
+                  {departmentFilter}
                   <button 
                     onClick={() => setDepartmentFilter("all")}
                     className="ml-2 text-gray-500 hover:text-gray-700"
@@ -255,7 +184,7 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
               )}
               {statusFilter !== "all" && (
                 <Badge variant="secondary" className="px-2 py-1">
-                  Status: {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+                  {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
                   <button 
                     onClick={() => setStatusFilter("all")}
                     className="ml-2 text-gray-500 hover:text-gray-700"
@@ -272,7 +201,7 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                   setDepartmentFilter("all");
                   setStatusFilter("all");
                 }}
-                className="text-xs"
+                className="text-xs h-6"
               >
                 Clear all
               </Button>
@@ -280,13 +209,6 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
           )}
         </CardContent>
       </Card>
-
-      {/* Results Summary */}
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-gray-600">
-          Showing <span className="font-medium">{filteredEmployees.length}</span> of <span className="font-medium">{employees.length}</span> employees
-        </p>
-      </div>
 
       {/* Employee Table */}
       <Card>
