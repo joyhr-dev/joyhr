@@ -2,9 +2,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Scan } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { OCRFileUpload } from "../OCRFileUpload";
 
 interface PersonalInformationStepProps {
   formData: {
@@ -21,12 +19,12 @@ interface PersonalInformationStepProps {
 }
 
 export const PersonalInformationStep = ({ formData, handleInputChange }: PersonalInformationStepProps) => {
-  const { toast } = useToast();
-
-  const handlePdfScan = () => {
-    toast({
-      title: "PDF Scan Feature",
-      description: "PDF scanning functionality would be implemented here to auto-fill employee data.",
+  const handleOCRDataExtracted = (extractedData: any) => {
+    // Auto-fill the form with extracted data
+    Object.entries(extractedData).forEach(([key, value]) => {
+      if (value && formData.hasOwnProperty(key)) {
+        handleInputChange(key, value as string);
+      }
     });
   };
 
@@ -34,10 +32,7 @@ export const PersonalInformationStep = ({ formData, handleInputChange }: Persona
     <div className="space-y-4">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-semibold">Personal Information</h3>
-        <Button variant="outline" onClick={handlePdfScan}>
-          <Scan className="w-4 h-4 mr-2" />
-          Scan PDF to Auto-fill
-        </Button>
+        <OCRFileUpload onDataExtracted={handleOCRDataExtracted} />
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div>
