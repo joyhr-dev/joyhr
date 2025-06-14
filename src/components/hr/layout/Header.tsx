@@ -1,7 +1,21 @@
 
+import { useState } from 'react';
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Building, Shield, User } from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { HelpGuide } from "@/components/help/HelpGuide";
 
 interface User {
   id: string;
@@ -18,6 +32,11 @@ interface HeaderProps {
 }
 
 export const Header = ({ user }: HeaderProps) => {
+  const { language, setLanguage, t } = useLanguage();
+  const { theme, setTheme } = useTheme();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'company_admin':
@@ -32,40 +51,158 @@ export const Header = ({ user }: HeaderProps) => {
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'company_admin':
-        return 'bg-purple-100 text-purple-800';
+        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
       case 'hr_admin':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
+    }
+  };
+
+  const getLanguageLabel = (lang: string) => {
+    switch (lang) {
+      case 'en': return 'English';
+      case 'ms': return 'Bahasa Malaysia';
+      case 'zh': return '中文';
+      default: return 'English';
+    }
+  };
+
+  const getThemeIcon = () => {
+    switch (theme) {
+      case 'light': return <Sun className="w-4 h-4" />;
+      case 'dark': return <Moon className="w-4 h-4" />;
+      default: return <Monitor className="w-4 h-4" />;
     }
   };
 
   return (
-    <header className="bg-white border-b border-gray-200">
-      <div className="px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">JH</span>
+    <>
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 transition-colors">
+        <div className="px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">JH</span>
+              </div>
+              <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                {t('portal.title')}
+              </h1>
             </div>
-            <h1 className="text-xl font-semibold text-gray-900">JOY HR Portal</h1>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Badge className={getRoleBadgeColor(user.role)}>
-              {getRoleIcon(user.role)}
-              <span className="ml-1 capitalize">{user.role.replace('_', ' ')}</span>
-            </Badge>
-            <Avatar className="w-8 h-8">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-            </Avatar>
-            <div className="text-sm">
-              <div className="font-medium text-gray-900">{user.name}</div>
-              <div className="text-gray-500">{user.position}</div>
+
+            <div className="flex items-center space-x-3">
+              {/* Language Selector */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="relative">
+                    <Globe className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>{t('language')}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => setLanguage('en')}
+                    className={language === 'en' ? 'bg-blue-50 dark:bg-blue-950' : ''}
+                  >
+                    English
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setLanguage('ms')}
+                    className={language === 'ms' ? 'bg-blue-50 dark:bg-blue-950' : ''}
+                  >
+                    Bahasa Malaysia
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setLanguage('zh')}
+                    className={language === 'zh' ? 'bg-blue-50 dark:bg-blue-950' : ''}
+                  >
+                    中文
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Theme Selector */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    {getThemeIcon()}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>{t('theme')}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setTheme('light')}>
+                    <Sun className="w-4 h-4 mr-2" />
+                    {t('light')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setTheme('dark')}>
+                    <Moon className="w-4 h-4 mr-2" />
+                    {t('dark')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setTheme('system')}>
+                    <Monitor className="w-4 h-4 mr-2" />
+                    {t('system')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Help Button */}
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setShowHelp(true)}
+                className="relative"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </Button>
+
+              {/* Notifications */}
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setShowNotifications(true)}
+                className="relative"
+              >
+                <Bell className="w-4 h-4" />
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
+                  2
+                </span>
+              </Button>
+
+              {/* User Role Badge */}
+              <Badge className={getRoleBadgeColor(user.role)}>
+                {getRoleIcon(user.role)}
+                <span className="ml-1 capitalize">{t(user.role.replace('_', '.'))}</span>
+              </Badge>
+
+              {/* User Avatar and Info */}
+              <div className="flex items-center space-x-3">
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src={user.avatar} />
+                  <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                </Avatar>
+                <div className="text-sm">
+                  <div className="font-medium text-gray-900 dark:text-gray-100">{user.name}</div>
+                  <div className="text-gray-500 dark:text-gray-400">{user.position}</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Notification Center */}
+      <NotificationCenter 
+        isOpen={showNotifications} 
+        onClose={() => setShowNotifications(false)} 
+      />
+
+      {/* Help Guide */}
+      <HelpGuide 
+        isOpen={showHelp} 
+        onClose={() => setShowHelp(false)} 
+      />
+    </>
   );
 };
