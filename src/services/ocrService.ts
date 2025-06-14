@@ -1,4 +1,3 @@
-
 import Tesseract from 'tesseract.js';
 
 interface ExtractedData {
@@ -60,13 +59,6 @@ export class OCRService {
           // Apply processed image data
           ctx.putImageData(imageData, 0, 0);
           
-          // Apply sharpening filter
-          const sharpenFilter = [
-            0, -1, 0,
-            -1, 5, -1,
-            0, -1, 0
-          ];
-          
           resolve(canvas.toDataURL());
         } else {
           reject(new Error('Canvas context not available'));
@@ -79,40 +71,55 @@ export class OCRService {
   }
 
   private static extractMalaysianName(text: string): string | undefined {
-    console.log('=== NAME EXTRACTION DEBUG ===');
+    console.log('=== ENHANCED NAME EXTRACTION DEBUG ===');
     console.log('Full OCR text:', text);
     
     const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
-    console.log('Processed lines:', lines);
+    console.log('All lines:', lines);
     
-    // Enhanced name patterns for Malaysian MyKads
+    // Enhanced name patterns specifically for Malaysian MyKads
     const namePatterns = [
-      // Direct name field patterns
+      // Pattern 1: Direct name field with "Nama" or "Name"
       /(?:nama|name)\s*:?\s*([A-Z][A-Za-z\s]{3,50})/i,
-      // Lines with Malaysian name characteristics
-      /^([A-Z][A-Z\s]{2,}[A-Z])$/,  // All caps names like "YEO YEONG NIAN"
-      /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,4})$/,  // Title case names
-      // Names with common Malaysian patterns
-      /^([A-Z]{2,}\s+[A-Z]{2,}(?:\s+[A-Z]{2,})?)$/,  // Multi-word caps
-      // Look for name-like strings after certain keywords
-      /(?:holder|pemegang)\s*:?\s*([A-Z][A-Za-z\s]{3,40})/i
+      
+      // Pattern 2: All caps Malaysian names (most common format)
+      /^([A-Z]{2,}\s+[A-Z]{2,}(?:\s+[A-Z]{2,})?)$/,
+      
+      // Pattern 3: Title case names
+      /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,4})$/,
+      
+      // Pattern 4: Mixed case with common Malaysian name patterns
+      /^([A-Z][A-Za-z]*\s+[A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)?)$/,
+      
+      // Pattern 5: Names that appear after certain keywords
+      /(?:holder|pemegang|nama)\s*:?\s*([A-Z][A-Za-z\s]{3,40})/i,
+      
+      // Pattern 6: Names with common Malaysian surname patterns
+      /^((?:MOHD|AHMAD|SITI|NUR|ABD|ABDUL)\s+[A-Z\s]+)$/i,
+      
+      // Pattern 7: Chinese Malaysian names (often 2-3 words, all caps)
+      /^([A-Z]{2,4}\s+[A-Z]{2,6}(?:\s+[A-Z]{2,6})?)$/
     ];
     
-    // Exclusion patterns - things that are NOT names
+    // Enhanced exclusion patterns
     const excludePatterns = [
       /MALAYSIA/i,
       /MYKAD/i,
       /WARGANEGARA/i,
-      /IDENTITY|CARD/i,
-      /\d{6}-\d{2}-\d{4}/,  // IC numbers
+      /IDENTITY|CARD|KADPENGENALAN/i,
+      /\d{6}[-\s]?\d{2}[-\s]?\d{4}/,  // IC numbers
       /^\d+$/,  // Pure numbers
       /^[A-Z]$/,  // Single letters
-      /LELAKI|PEREMPUAN/i,  // Gender
-      /ISLAM|BUDDHA|CHRISTIAN|HINDU/i,  // Religion
-      /SELANGOR|JOHOR|PENANG|PERAK/i,  // States
-      /BIN|BINTI/i,  // These might be part of names but often OCR artifacts
-      /JALAN|LORONG|TAMAN/i,  // Address terms
-      /MALAYSIA/i
+      /LELAKI|PEREMPUAN|MALE|FEMALE/i,  // Gender
+      /ISLAM|BUDDHA|CHRISTIAN|HINDU|KRISTIAN/i,  // Religion
+      /SELANGOR|JOHOR|PENANG|PERAK|KEDAH|KELANTAN|TERENGGANU/i,  // States
+      /JALAN|LORONG|TAMAN|NO\.|LOT\s/i,  // Address terms
+      /TINGKAT|BLOK|APARTMENT/i,  // More address terms
+      /\d{5}/,  // Postcodes
+      /^(BIN|BINTI)$/i,  // Standalone bin/binti (artifacts)
+      /EXPIRES|EXPIRY|TAMAT/i,
+      /BIRTH|LAHIR/i,
+      /PLACE|TEMPAT/i
     ];
     
     const candidates = [];
@@ -121,6 +128,12 @@ export class OCRService {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       console.log(`Processing line ${i}: "${line}"`);
+      
+      // Skip very short or very long lines
+      if (line.length < 3 || line.length > 50) {
+        console.log(`Line skipped (length): ${line}`);
+        continue;
+      }
       
       // Skip if line matches exclusion patterns
       const isExcluded = excludePatterns.some(pattern => pattern.test(line));
@@ -136,43 +149,50 @@ export class OCRService {
           const candidateName = match[1] || match[0];
           console.log(`Pattern match found: "${candidateName}"`);
           
-          // Additional validation
-          if (candidateName.length >= 3 && candidateName.length <= 50) {
-            const wordCount = candidateName.trim().split(/\s+/).length;
-            if (wordCount >= 2 && wordCount <= 5) {  // Malaysian names typically 2-4 words
-              candidates.push({
-                name: candidateName,
-                line: i,
-                confidence: this.calculateNameConfidence(candidateName, line)
-              });
-            }
+          // Additional validation for Malaysian names
+          if (this.isValidMalaysianName(candidateName)) {
+            candidates.push({
+              name: candidateName,
+              line: i,
+              confidence: this.calculateNameConfidence(candidateName, line, i)
+            });
           }
         }
       }
       
-      // Also check for names that appear to be in the right position (usually early in the document)
-      if (i < 10 && line.length >= 8 && line.length <= 40) {
+      // Special handling for names in typical positions (usually in first 15 lines)
+      if (i < 15 && line.length >= 6 && line.length <= 40) {
         const words = line.split(/\s+/);
         if (words.length >= 2 && words.length <= 4) {
-          const allWordsCapitalized = words.every(word => /^[A-Z][a-zA-Z]*$/.test(word));
-          if (allWordsCapitalized && !excludePatterns.some(p => p.test(line))) {
+          // Check if it looks like a name without common exclusions
+          const hasNameCharacteristics = (
+            /^[A-Z]/.test(line) && // Starts with capital
+            !excludePatterns.some(p => p.test(line)) && // Not excluded
+            !line.includes('/') && // No slashes
+            !line.includes('@') && // No email symbols
+            !/^\d/.test(line) // Doesn't start with number
+          );
+          
+          if (hasNameCharacteristics && this.isValidMalaysianName(line)) {
             candidates.push({
               name: line,
               line: i,
-              confidence: this.calculateNameConfidence(line, line) + (i < 5 ? 0.2 : 0)  // Bonus for early position
+              confidence: this.calculateNameConfidence(line, line, i) + (i < 8 ? 0.3 : 0.1) // Bonus for early position
             });
           }
         }
       }
     }
     
-    console.log('Name candidates:', candidates);
+    console.log('Name candidates found:', candidates);
     
     if (candidates.length > 0) {
       // Sort by confidence and return the best candidate
       candidates.sort((a, b) => b.confidence - a.confidence);
       const bestCandidate = candidates[0];
       console.log('Selected best candidate:', bestCandidate);
+      
+      // Final cleaning and formatting
       return this.formatMalaysianName(bestCandidate.name);
     }
     
@@ -180,14 +200,53 @@ export class OCRService {
     return undefined;
   }
 
-  private static calculateNameConfidence(name: string, context: string): number {
+  private static isValidMalaysianName(name: string): boolean {
+    const trimmedName = name.trim();
+    
+    // Basic length check
+    if (trimmedName.length < 3 || trimmedName.length > 50) return false;
+    
+    // Word count check (Malaysian names typically 2-4 words)
+    const words = trimmedName.split(/\s+/);
+    if (words.length < 2 || words.length > 5) return false;
+    
+    // Each word should start with a letter
+    const validWords = words.every(word => /^[A-Za-z]/.test(word) && word.length >= 2);
+    if (!validWords) return false;
+    
+    // Should not contain special characters (except spaces)
+    if (!/^[A-Za-z\s]+$/.test(trimmedName)) return false;
+    
+    // Should not be all the same character
+    if (/^(.)\1+$/.test(trimmedName.replace(/\s/g, ''))) return false;
+    
+    return true;
+  }
+
+  private static calculateNameConfidence(name: string, context: string, lineIndex: number): number {
     let confidence = 0.5;  // Base confidence
     
-    // Boost confidence for certain characteristics
-    if (/^[A-Z\s]+$/.test(name)) confidence += 0.3;  // All caps
-    if (name.split(/\s+/).length === 3) confidence += 0.2;  // Three words is common
-    if (/YEO|LEE|TAN|LIM|WONG|CHAN|ONG/i.test(name)) confidence += 0.2;  // Common Malaysian surnames
+    // Position-based confidence (names usually appear early)
+    if (lineIndex < 5) confidence += 0.3;
+    else if (lineIndex < 10) confidence += 0.2;
+    else if (lineIndex < 15) confidence += 0.1;
+    
+    // Format-based confidence
+    if (/^[A-Z\s]+$/.test(name)) confidence += 0.25;  // All caps (common in MyKad)
+    if (name.split(/\s+/).length === 3) confidence += 0.2;  // Three words is very common
+    if (name.split(/\s+/).length === 2) confidence += 0.15;  // Two words also common
+    
+    // Common Malaysian name patterns
+    if (/^(MOHD|MOHAMMAD|MUHAMMAD|AHMAD|SITI|NUR)\s/i.test(name)) confidence += 0.2;
+    if (/(YEO|LEE|TAN|LIM|WONG|CHAN|ONG|CHONG|TEOH|GOH)(\s|$)/i.test(name)) confidence += 0.2;
+    if (/(KUMAR|DEVI|RAJ|MUTHU|BALA)(\s|$)/i.test(name)) confidence += 0.15;
+    
+    // Context-based confidence
     if (context.toLowerCase().includes('name') || context.toLowerCase().includes('nama')) confidence += 0.3;
+    
+    // Length-based confidence (optimal Malaysian name length)
+    const nameLength = name.length;
+    if (nameLength >= 8 && nameLength <= 25) confidence += 0.1;
     
     return Math.min(confidence, 1.0);
   }
@@ -349,7 +408,10 @@ export class OCRService {
   private static formatMalaysianName(name: string): string {
     if (!name) return name;
     
+    // Clean up extra spaces and format properly
     return name
+      .trim()
+      .replace(/\s+/g, ' ')  // Replace multiple spaces with single space
       .split(/\s+/)
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ');
@@ -366,15 +428,12 @@ export class OCRService {
       // Enhanced preprocessing
       const processedImageUrl = await this.preprocessImage(file);
       
-      // Use Tesseract.js with enhanced configuration
+      // Use Tesseract.js with corrected configuration
       const { data: { text } } = await Tesseract.recognize(
         processedImageUrl,
         'eng',
         {
-          logger: m => console.log('Tesseract:', m),
-          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/.,() ',
-          tessedit_pageseg_mode: Tesseract.PSM.AUTO,
-          preserve_interword_spaces: '1'
+          logger: m => console.log('Tesseract:', m)
         }
       );
       
