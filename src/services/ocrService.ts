@@ -1,4 +1,3 @@
-
 import Tesseract from 'tesseract.js';
 
 interface OCRResult {
@@ -16,11 +15,10 @@ interface ExtractedData {
 export class OCRService {
   private static async extractTextFromImage(imageFile: File): Promise<OCRResult> {
     try {
-      // Enhanced OCR configuration for Malaysian documents with better preprocessing
+      // Enhanced OCR configuration for Malaysian documents
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
         logger: m => console.log(m),
         // Enhanced OCR settings for better accuracy on Malaysian ICs
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@/- ',
         tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
         preserve_interword_spaces: '1',
       });
