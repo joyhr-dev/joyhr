@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { 
   Users, 
   UserPlus, 
@@ -35,55 +35,13 @@ interface User {
   role: string;
   department: string;
   position: string;
+  status: string;
+  lastLogin: string;
 }
 
 interface UserManagementProps {
   user: User;
 }
-
-// Mock user data
-const mockUsers = [
-  { 
-    id: "1", 
-    name: "John Doe", 
-    email: "john.doe@company.com", 
-    role: "company_admin", 
-    department: "Engineering", 
-    position: "Senior Developer",
-    status: "active",
-    lastLogin: "2024-06-14 09:30"
-  },
-  { 
-    id: "2", 
-    name: "Jane Smith", 
-    email: "jane.smith@company.com", 
-    role: "hr_admin", 
-    department: "Human Resources", 
-    position: "HR Manager",
-    status: "active",
-    lastLogin: "2024-06-14 08:15"
-  },
-  { 
-    id: "3", 
-    name: "Mike Chen", 
-    email: "mike.chen@company.com", 
-    role: "employee", 
-    department: "Engineering", 
-    position: "Frontend Developer",
-    status: "active",
-    lastLogin: "2024-06-13 17:45"
-  },
-  { 
-    id: "4", 
-    name: "Sarah Johnson", 
-    email: "sarah.johnson@company.com", 
-    role: "employee", 
-    department: "Marketing", 
-    position: "Marketing Specialist",
-    status: "inactive",
-    lastLogin: "2024-06-10 14:20"
-  }
-];
 
 const permissions = [
   { id: "leave_view", name: "View Leave Requests", category: "Leave Management" },
@@ -101,19 +59,79 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   const [activeTab, setActiveTab] = useState("users");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
-  const [users, setUsers] = useState(mockUsers);
+  const [users, setUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [newUser, setNewUser] = useState({
-    name: "",
+    first_name: "",
+    last_name: "",
     email: "",
-    role: "employee",
     department: "",
     position: "",
     status: "active"
   });
   const { toast } = useToast();
+
+  // Fetch users from Supabase
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*');
+
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        toast({
+          title: "Error",
+          description: "Failed to fetch users",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Get user roles
+      const { data: rolesData, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('*');
+
+      if (rolesError) {
+        console.error('Error fetching roles:', rolesError);
+      }
+
+      // Combine profiles with roles
+      const usersWithRoles = profilesData?.map(profile => {
+        const userRole = rolesData?.find(role => role.user_id === profile.id);
+        return {
+          id: profile.id,
+          name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'No Name',
+          email: profile.email,
+          role: userRole?.role || 'employee',
+          department: profile.department || 'General',
+          position: profile.position || 'Employee',
+          status: profile.status || 'active',
+          lastLogin: 'Recently' // You might want to track this separately
+        };
+      }) || [];
+
+      setUsers(usersWithRoles);
+    } catch (error) {
+      console.error('Error in fetchUsers:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch users",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -148,18 +166,65 @@ export const UserManagement = ({ user }: UserManagementProps) => {
     setIsEditDialogOpen(true);
   };
 
-  const handleSaveUser = () => {
-    setUsers(users.map(u => u.id === editingUser.id ? editingUser : u));
-    setIsEditDialogOpen(false);
-    setEditingUser(null);
-    toast({
-      title: "User Updated",
-      description: `${editingUser.name}'s role has been updated to ${editingUser.role.replace('_', ' ')}`,
-    });
+  const handleSaveUser = async () => {
+    try {
+      // Update profile
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({
+          status: editingUser.status,
+          department: editingUser.department,
+          position: editingUser.position
+        })
+        .eq('id', editingUser.id);
+
+      if (profileError) {
+        console.error('Error updating profile:', profileError);
+        toast({
+          title: "Error",
+          description: "Failed to update user profile",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Update role
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .update({ role: editingUser.role })
+        .eq('user_id', editingUser.id);
+
+      if (roleError) {
+        console.error('Error updating role:', roleError);
+        toast({
+          title: "Error",
+          description: "Failed to update user role",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setIsEditDialogOpen(false);
+      setEditingUser(null);
+      toast({
+        title: "User Updated",
+        description: `${editingUser.name}'s information has been updated`,
+      });
+
+      // Refresh the users list
+      fetchUsers();
+    } catch (error) {
+      console.error('Error in handleSaveUser:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update user",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleAddUser = () => {
-    if (!newUser.name || !newUser.email || !newUser.department || !newUser.position) {
+  const handleAddUser = async () => {
+    if (!newUser.first_name || !newUser.email || !newUser.department || !newUser.position) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields",
@@ -168,28 +233,69 @@ export const UserManagement = ({ user }: UserManagementProps) => {
       return;
     }
 
-    const userId = (users.length + 1).toString();
-    const userToAdd = {
-      ...newUser,
-      id: userId,
-      lastLogin: "Never"
-    };
+    try {
+      // Create the profile
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          first_name: newUser.first_name,
+          last_name: newUser.last_name,
+          email: newUser.email,
+          department: newUser.department,
+          position: newUser.position,
+          status: newUser.status
+        })
+        .select()
+        .single();
 
-    setUsers([...users, userToAdd]);
-    setNewUser({
-      name: "",
-      email: "",
-      role: "employee",
-      department: "",
-      position: "",
-      status: "active"
-    });
-    setIsAddDialogOpen(false);
-    
-    toast({
-      title: "User Added",
-      description: `${newUser.name} has been successfully added to the system`,
-    });
+      if (profileError) {
+        console.error('Error creating profile:', profileError);
+        toast({
+          title: "Error",
+          description: "Failed to create user profile",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Create the user role (default to employee)
+      const { error: roleError } = await supabase
+        .from('user_roles')
+        .insert({
+          user_id: profileData.id,
+          role: 'employee'
+        });
+
+      if (roleError) {
+        console.error('Error creating user role:', roleError);
+        // Continue even if role creation fails - we can fix it later
+      }
+
+      setNewUser({
+        first_name: "",
+        last_name: "",
+        email: "",
+        department: "",
+        position: "",
+        status: "active"
+      });
+      setIsAddDialogOpen(false);
+      
+      toast({
+        title: "User Added",
+        description: `${newUser.first_name} ${newUser.last_name} has been successfully added to the system`,
+      });
+
+      // Refresh the users list
+      fetchUsers();
+    } catch (error) {
+      console.error('Error in handleAddUser:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add user",
+        variant: "destructive",
+      });
+    }
   };
 
   const filteredUsers = users.filter(u => 
@@ -198,6 +304,16 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   );
 
   const departments = Array.from(new Set(users.map(u => u.department)));
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-center items-center py-8">
+          <div className="text-lg">Loading users...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -218,20 +334,32 @@ export const UserManagement = ({ user }: UserManagementProps) => {
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
               <DialogDescription>
-                Enter the details for the new user. They will receive an email invitation to set up their account.
+                Enter the details for the new user. They will be added to the system with employee role by default.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="new-name" className="text-right">
-                  Full Name *
+                <Label htmlFor="new-first-name" className="text-right">
+                  First Name *
                 </Label>
                 <Input
-                  id="new-name"
-                  value={newUser.name}
-                  onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                  id="new-first-name"
+                  value={newUser.first_name}
+                  onChange={(e) => setNewUser({...newUser, first_name: e.target.value})}
                   className="col-span-3"
-                  placeholder="John Doe"
+                  placeholder="John"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-last-name" className="text-right">
+                  Last Name
+                </Label>
+                <Input
+                  id="new-last-name"
+                  value={newUser.last_name}
+                  onChange={(e) => setNewUser({...newUser, last_name: e.target.value})}
+                  className="col-span-3"
+                  placeholder="Doe"
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
@@ -270,24 +398,6 @@ export const UserManagement = ({ user }: UserManagementProps) => {
                   className="col-span-3"
                   placeholder="Software Developer"
                 />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="new-role" className="text-right">
-                  Role
-                </Label>
-                <Select
-                  value={newUser.role}
-                  onValueChange={(value) => setNewUser({...newUser, role: value})}
-                >
-                  <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="hr_admin">HR Admin</SelectItem>
-                    <SelectItem value="company_admin">Company Admin</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="new-status" className="text-right">
