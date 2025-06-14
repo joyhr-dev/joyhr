@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import HRApp from "./pages/HRApp";
+import AdminApp from "./pages/AdminApp";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,14 @@ const App = () => (
                   element={
                     <ProtectedRoute>
                       <HRApp />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/admin" 
+                  element={
+                    <ProtectedRoute requiredRole="hr_admin">
+                      <AdminApp />
                     </ProtectedRoute>
                   } 
                 />

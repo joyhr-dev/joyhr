@@ -1,0 +1,60 @@
+
+import { useState } from "react";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { UserManagement } from "@/components/hr/UserManagement";
+import { Header } from "@/components/hr/layout/Header";
+import { AdminSidebar } from "@/components/hr/layout/AdminSidebar";
+import { AdminDashboard } from "@/components/hr/layout/AdminDashboard";
+import { Settings } from "@/components/hr/layout/Settings";
+import { useAuth } from "@/contexts/AuthContext";
+import { Navigate } from "react-router-dom";
+
+const AdminApp = () => {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const { profile, userRole } = useAuth();
+
+  // Create user object compatible with existing components
+  const user = {
+    id: profile?.id || "",
+    name: `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim() || "User",
+    email: profile?.email || "",
+    role: userRole?.role || "employee",
+    avatar: profile?.avatar_url || "",
+    department: profile?.department || "General",
+    position: profile?.position || "Employee"
+  };
+
+  // Redirect non-admin users to regular app
+  if (user.role !== 'company_admin' && user.role !== 'hr_admin') {
+    return <Navigate to="/app" replace />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <Header user={user} />
+
+      <div className="flex">
+        <AdminSidebar user={user} activeTab={activeTab} onTabChange={setActiveTab} />
+
+        {/* Main Content */}
+        <main className="flex-1 p-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsContent value="dashboard" className="mt-0">
+              <AdminDashboard user={user} />
+            </TabsContent>
+
+            <TabsContent value="users" className="mt-0">
+              <UserManagement user={user} />
+            </TabsContent>
+
+            <TabsContent value="settings" className="mt-0">
+              <Settings user={user} />
+            </TabsContent>
+          </Tabs>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default AdminApp;

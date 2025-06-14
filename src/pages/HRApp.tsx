@@ -98,6 +98,7 @@ const HRApp = () => {
               <LeaveManagement user={user} />
             </TabsContent>
 
+            {/* Only show User Management for HR/Company admins but in limited form */}
             {(user.role === 'company_admin' || user.role === 'hr_admin') && (
               <TabsContent value="users" className="mt-0">
                 <UserManagement user={user} />
