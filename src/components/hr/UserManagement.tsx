@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Users, 
   UserPlus, 
@@ -22,7 +23,8 @@ import {
   Settings,
   Eye,
   CheckCircle,
-  XCircle
+  XCircle,
+  Save
 } from "lucide-react";
 
 interface User {
@@ -98,6 +100,10 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   const [activeTab, setActiveTab] = useState("users");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
+  const [users, setUsers] = useState(mockUsers);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { toast } = useToast();
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -127,12 +133,27 @@ export const UserManagement = ({ user }: UserManagementProps) => {
       : 'bg-red-100 text-red-800';
   };
 
-  const filteredUsers = mockUsers.filter(u => 
+  const handleEditUser = (userToEdit: any) => {
+    setEditingUser({ ...userToEdit });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveUser = () => {
+    setUsers(users.map(u => u.id === editingUser.id ? editingUser : u));
+    setIsEditDialogOpen(false);
+    setEditingUser(null);
+    toast({
+      title: "User Updated",
+      description: `${editingUser.name}'s role has been updated to ${editingUser.role.replace('_', ' ')}`,
+    });
+  };
+
+  const filteredUsers = users.filter(u => 
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
     (selectedDepartment === "all" || u.department === selectedDepartment)
   );
 
-  const departments = Array.from(new Set(mockUsers.map(u => u.department)));
+  const departments = Array.from(new Set(users.map(u => u.department)));
 
   return (
     <div className="space-y-6">
@@ -158,7 +179,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-xl font-bold text-gray-900">{mockUsers.length}</p>
+                <p className="text-xl font-bold text-gray-900">{users.length}</p>
               </div>
             </div>
           </CardContent>
@@ -173,7 +194,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
               <div>
                 <p className="text-sm font-medium text-gray-600">Active Users</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {mockUsers.filter(u => u.status === 'active').length}
+                  {users.filter(u => u.status === 'active').length}
                 </p>
               </div>
             </div>
@@ -189,7 +210,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
               <div>
                 <p className="text-sm font-medium text-gray-600">Admins</p>
                 <p className="text-xl font-bold text-gray-900">
-                  {mockUsers.filter(u => u.role.includes('admin')).length}
+                  {users.filter(u => u.role.includes('admin')).length}
                 </p>
               </div>
             </div>
@@ -303,7 +324,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
                           <Button variant="ghost" size="sm">
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" onClick={() => handleEditUser(u)}>
                             <Edit className="w-4 h-4" />
                           </Button>
                           <Button variant="ghost" size="sm">
@@ -429,7 +450,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
                             <div>
                               <p className="font-medium">{dept}</p>
                               <p className="text-sm text-gray-600">
-                                {mockUsers.filter(u => u.department === dept).length} members
+                                {users.filter(u => u.department === dept).length} members
                               </p>
                             </div>
                             <div className="flex space-x-1">
@@ -491,6 +512,85 @@ export const UserManagement = ({ user }: UserManagementProps) => {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Edit User Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit User Role</DialogTitle>
+            <DialogDescription>
+              Change the role and permissions for {editingUser?.name}
+            </DialogDescription>
+          </DialogHeader>
+          {editingUser && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="name" className="text-right">
+                  Name
+                </Label>
+                <Input
+                  id="name"
+                  value={editingUser.name}
+                  className="col-span-3"
+                  disabled
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="email" className="text-right">
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  value={editingUser.email}
+                  className="col-span-3"
+                  disabled
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="role" className="text-right">
+                  Role
+                </Label>
+                <Select
+                  value={editingUser.role}
+                  onValueChange={(value) => setEditingUser({...editingUser, role: value})}
+                >
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="employee">Employee</SelectItem>
+                    <SelectItem value="hr_admin">HR Admin</SelectItem>
+                    <SelectItem value="company_admin">Company Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="status" className="text-right">
+                  Status
+                </Label>
+                <Select
+                  value={editingUser.status}
+                  onValueChange={(value) => setEditingUser({...editingUser, status: value})}
+                >
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="submit" onClick={handleSaveUser}>
+              <Save className="w-4 h-4 mr-2" />
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
