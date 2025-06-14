@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
 import { 
   Users, 
   UserPlus, 
@@ -12,10 +13,11 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Eye
+  Eye,
+  BarChart3
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, AreaChart, Area } from "recharts";
 
 interface User {
   id: string;
@@ -80,6 +82,30 @@ const recentActivities = [
   { action: "Probation review", employee: "Ahmad Rahman", date: "2024-03-08", type: "review" },
   { action: "Contract renewal", employee: "Siti Nurhaliza", date: "2024-03-05", type: "contract" },
   { action: "Department transfer", employee: "Lim Wei Ming", date: "2024-03-02", type: "transfer" }
+];
+
+// Enhanced chart data
+const hiringTrendData = [
+  { month: 'Jan', hires: 3, departures: 1, net: 2 },
+  { month: 'Feb', hires: 2, departures: 0, net: 2 },
+  { month: 'Mar', hires: 4, departures: 1, net: 3 },
+  { month: 'Apr', hires: 1, departures: 2, net: -1 },
+  { month: 'May', hires: 3, departures: 0, net: 3 },
+  { month: 'Jun', hires: 2, departures: 1, net: 1 }
+];
+
+const skillsDistributionData = [
+  { skill: 'Technical', count: 12, color: '#3b82f6' },
+  { skill: 'Management', count: 8, color: '#8b5cf6' },
+  { skill: 'Creative', count: 6, color: '#f59e0b' },
+  { skill: 'Sales', count: 4, color: '#22c55e' }
+];
+
+const departmentGrowthData = [
+  { department: 'Engineering', Q1: 8, Q2: 10, growth: 25 },
+  { department: 'Marketing', Q1: 5, Q2: 6, growth: 20 },
+  { department: 'HR', Q1: 3, Q2: 4, growth: 33 },
+  { department: 'Finance', Q1: 4, Q2: 4, growth: 0 }
 ];
 
 const CircularMetric = ({ value, total, label, color }: { value: number; total: number; label: string; color: string }) => {
@@ -159,12 +185,6 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
     { name: 'Finance', value: 1, color: '#ef4444' }
   ];
 
-  const statusData = [
-    { name: 'Active', value: mockEmployees.filter(emp => emp.status === 'active').length, color: '#22c55e' },
-    { name: 'Probation', value: mockEmployees.filter(emp => emp.status === 'probation').length, color: '#eab308' },
-    { name: 'Inactive', value: 0, color: '#ef4444' }
-  ];
-
   return (
     <div className="space-y-6">
       {/* Quick Actions */}
@@ -219,40 +239,108 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
         </Card>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        {/* Department Distribution Chart */}
+      {/* Enhanced Charts Grid */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Hiring Trends - Line Chart */}
         <Card>
           <CardHeader>
-            <CardTitle>Department Distribution</CardTitle>
-            <CardDescription>Employees by department</CardDescription>
+            <CardTitle className="flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-blue-600" />
+              <span>Hiring Trends</span>
+            </CardTitle>
+            <CardDescription>Monthly hiring vs departures</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
-                engineering: { label: "Engineering", color: "#8b5cf6" },
-                hr: { label: "HR", color: "#06b6d4" },
-                marketing: { label: "Marketing", color: "#f59e0b" },
-                finance: { label: "Finance", color: "#ef4444" }
+                hires: { label: "Hires", color: "#22c55e" },
+                departures: { label: "Departures", color: "#ef4444" },
+                net: { label: "Net Growth", color: "#3b82f6" }
               }}
-              className="h-48"
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={hiringTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="hires" stroke="#22c55e" strokeWidth={2} />
+                  <Line type="monotone" dataKey="departures" stroke="#ef4444" strokeWidth={2} />
+                  <Line type="monotone" dataKey="net" stroke="#3b82f6" strokeWidth={3} strokeDasharray="5 5" />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        {/* Skills Distribution - Donut Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <BarChart3 className="w-5 h-5 text-purple-600" />
+              <span>Skills Distribution</span>
+            </CardTitle>
+            <CardDescription>Employee expertise areas</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                technical: { label: "Technical", color: "#3b82f6" },
+                management: { label: "Management", color: "#8b5cf6" },
+                creative: { label: "Creative", color: "#f59e0b" },
+                sales: { label: "Sales", color: "#22c55e" }
+              }}
+              className="h-64"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={departmentData}
+                    data={skillsDistributionData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={30}
-                    outerRadius={60}
+                    innerRadius={40}
+                    outerRadius={80}
                     paddingAngle={5}
-                    dataKey="value"
+                    dataKey="count"
                   >
-                    {departmentData.map((entry, index) => (
+                    {skillsDistributionData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
                 </PieChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        {/* Department Growth - Bar Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Building className="w-5 h-5 text-orange-600" />
+              <span>Department Growth</span>
+            </CardTitle>
+            <CardDescription>Quarterly growth by department</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                Q1: { label: "Q1", color: "#e5e7eb" },
+                Q2: { label: "Q2", color: "#3b82f6" }
+              }}
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={departmentGrowthData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="department" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="Q1" fill="#e5e7eb" />
+                  <Bar dataKey="Q2" fill="#3b82f6" />
+                </BarChart>
               </ResponsiveContainer>
             </ChartContainer>
           </CardContent>
@@ -293,31 +381,54 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
             </div>
           </CardContent>
         </Card>
-
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest people management activities</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentActivities.map((activity, index) => (
-                <div key={index} className="flex items-center space-x-3">
-                  <div className="p-2 bg-gray-100 rounded-lg">
-                    {getActivityIcon(activity.type)}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{activity.action}</p>
-                    <p className="text-xs text-gray-500">{activity.employee}</p>
-                  </div>
-                  <span className="text-xs text-gray-500">{activity.date}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
       </div>
+
+      {/* Department Growth Progress */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Department Growth Progress</CardTitle>
+          <CardDescription>Year-over-year growth by department</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {departmentGrowthData.map((dept, index) => (
+              <div key={index}>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-medium">{dept.department}</span>
+                  <span className="text-sm text-gray-600">
+                    {dept.Q1} → {dept.Q2} (+{dept.growth}%)
+                  </span>
+                </div>
+                <Progress value={dept.growth} className="h-3" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Activity</CardTitle>
+          <CardDescription>Latest people management activities</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {recentActivities.map((activity, index) => (
+              <div key={index} className="flex items-center space-x-3">
+                <div className="p-2 bg-gray-100 rounded-lg">
+                  {getActivityIcon(activity.type)}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{activity.action}</p>
+                  <p className="text-xs text-gray-500">{activity.employee}</p>
+                </div>
+                <span className="text-xs text-gray-500">{activity.date}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

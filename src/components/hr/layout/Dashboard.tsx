@@ -1,4 +1,6 @@
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { 
   Users, 
   Calendar, 
@@ -6,11 +8,13 @@ import {
   CheckCircle, 
   XCircle,
   TrendingUp,
-  Activity
+  TrendingDown,
+  Activity,
+  BarChart3
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, AreaChart, Area, BarChart, Bar } from "recharts";
 
 interface User {
   id: string;
@@ -82,6 +86,31 @@ export const Dashboard = ({ user }: DashboardProps) => {
     { name: 'Finance', value: 6, color: '#ef4444' }
   ];
 
+  // New chart data for enhanced visualization
+  const weeklyAttendanceData = [
+    { day: 'Mon', present: 22, absent: 2, late: 1 },
+    { day: 'Tue', present: 24, absent: 1, late: 0 },
+    { day: 'Wed', present: 23, absent: 1, late: 1 },
+    { day: 'Thu', present: 24, absent: 1, late: 0 },
+    { day: 'Fri', present: 21, absent: 3, late: 1 },
+  ];
+
+  const monthlyMetricsData = [
+    { month: 'Jan', productivity: 85, satisfaction: 78, retention: 92 },
+    { month: 'Feb', productivity: 87, satisfaction: 82, retention: 94 },
+    { month: 'Mar', productivity: 89, satisfaction: 85, retention: 91 },
+    { month: 'Apr', productivity: 92, satisfaction: 88, retention: 96 },
+    { month: 'May', productivity: 88, satisfaction: 86, retention: 93 },
+    { month: 'Jun', productivity: 91, satisfaction: 89, retention: 95 }
+  ];
+
+  const payrollDistributionData = [
+    { range: '< 3k', count: 4, color: '#ef4444' },
+    { range: '3k-5k', count: 8, color: '#f59e0b' },
+    { range: '5k-8k', count: 10, color: '#22c55e' },
+    { range: '8k+', count: 6, color: '#3b82f6' }
+  ];
+
   return (
     <div className="space-y-6">
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800 rounded-lg p-6 text-white">
@@ -149,8 +178,9 @@ export const Dashboard = ({ user }: DashboardProps) => {
         </Card>
       </div>
 
-      {/* Charts Section */}
+      {/* Enhanced Charts Grid */}
       <div className="grid md:grid-cols-2 gap-6">
+        {/* Leave Status - Donut Chart */}
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
@@ -191,6 +221,40 @@ export const Dashboard = ({ user }: DashboardProps) => {
           </CardContent>
         </Card>
 
+        {/* Weekly Attendance - Stacked Bar Chart */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Calendar className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <span>Weekly Attendance</span>
+            </CardTitle>
+            <CardDescription>Daily attendance breakdown</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                present: { label: "Present", color: "#22c55e" },
+                absent: { label: "Absent", color: "#ef4444" },
+                late: { label: "Late", color: "#eab308" }
+              }}
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={weeklyAttendanceData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="day" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="present" stackId="a" fill="#22c55e" />
+                  <Bar dataKey="late" stackId="a" fill="#eab308" />
+                  <Bar dataKey="absent" stackId="a" fill="#ef4444" />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        {/* Department Distribution - Regular Pie Chart */}
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
@@ -228,7 +292,72 @@ export const Dashboard = ({ user }: DashboardProps) => {
             </ChartContainer>
           </CardContent>
         </Card>
+
+        {/* Monthly Metrics - Area Chart */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <span>Monthly Performance Metrics</span>
+            </CardTitle>
+            <CardDescription>Productivity, satisfaction, and retention trends</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                productivity: { label: "Productivity", color: "#3b82f6" },
+                satisfaction: { label: "Satisfaction", color: "#22c55e" },
+                retention: { label: "Retention", color: "#8b5cf6" }
+              }}
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={monthlyMetricsData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Area type="monotone" dataKey="productivity" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
+                  <Area type="monotone" dataKey="satisfaction" stackId="2" stroke="#22c55e" fill="#22c55e" fillOpacity={0.6} />
+                  <Area type="monotone" dataKey="retention" stackId="3" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Payroll Distribution - Horizontal Progress */}
+      <Card className="hover:shadow-lg transition-shadow">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <BarChart3 className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <span>Payroll Distribution by Salary Range</span>
+          </CardTitle>
+          <CardDescription>Employee distribution across salary brackets</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {payrollDistributionData.map((range, index) => {
+              const total = payrollDistributionData.reduce((sum, item) => sum + item.count, 0);
+              const percentage = (range.count / total) * 100;
+              return (
+                <div key={index}>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium">{range.range}</span>
+                    <span className="text-sm text-gray-600">
+                      {range.count} employees ({percentage.toFixed(1)}%)
+                    </span>
+                  </div>
+                  <Progress value={percentage} className="h-3" style={{
+                    ['--progress-background' as any]: range.color
+                  }} />
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Recent Activity */}
       <Card className="hover:shadow-lg transition-shadow">

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { 
   Calendar as CalendarIcon, 
   Users, 
@@ -19,9 +19,12 @@ import {
   Filter,
   Download,
   Eye,
-  BarChart3
+  BarChart3,
+  TrendingUp,
+  TrendingDown
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from "recharts";
 
 interface User {
   id: string;
@@ -43,6 +46,79 @@ const mockLeaves = [
   { id: "3", employee: "Mike Chen", type: "Annual", startDate: "2024-06-25", endDate: "2024-06-30", days: 6, status: "rejected", reason: "Holiday trip" },
   { id: "4", employee: "Sarah Johnson", type: "Maternity", startDate: "2024-07-01", endDate: "2024-09-30", days: 90, status: "approved", reason: "Maternity leave" },
 ];
+
+// Chart data
+const leaveTypeData = [
+  { name: 'Annual', value: 45, color: '#3b82f6' },
+  { name: 'Sick', value: 18, color: '#ef4444' },
+  { name: 'Personal', value: 12, color: '#f59e0b' },
+  { name: 'Maternity', value: 8, color: '#8b5cf6' },
+  { name: 'Emergency', value: 5, color: '#06b6d4' }
+];
+
+const monthlyTrendData = [
+  { month: 'Jan', requests: 12, approved: 10, rejected: 2 },
+  { month: 'Feb', requests: 15, approved: 13, rejected: 2 },
+  { month: 'Mar', requests: 18, approved: 16, rejected: 2 },
+  { month: 'Apr', requests: 22, approved: 20, rejected: 2 },
+  { month: 'May', requests: 25, approved: 22, rejected: 3 },
+  { month: 'Jun', requests: 28, approved: 24, rejected: 4 }
+];
+
+const departmentLeaveData = [
+  { department: 'Engineering', total: 45, used: 32, remaining: 13 },
+  { department: 'Marketing', total: 35, used: 28, remaining: 7 },
+  { department: 'HR', total: 25, used: 18, remaining: 7 },
+  { department: 'Finance', total: 30, used: 22, remaining: 8 }
+];
+
+const CircularProgress = ({ value, max, color, label, subLabel }: { 
+  value: number; 
+  max: number; 
+  color: string; 
+  label: string;
+  subLabel?: string;
+}) => {
+  const percentage = (value / max) * 100;
+  const circumference = 2 * Math.PI * 35;
+  const strokeDasharray = circumference;
+  const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative w-20 h-20">
+        <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 80 80">
+          <circle
+            cx="40"
+            cy="40"
+            r="35"
+            stroke="currentColor"
+            strokeWidth="6"
+            fill="transparent"
+            className="text-gray-200 dark:text-gray-700"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r="35"
+            stroke={color}
+            strokeWidth="6"
+            fill="transparent"
+            strokeDasharray={strokeDasharray}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            className="transition-all duration-300 ease-in-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{value}</span>
+          {subLabel && <span className="text-xs text-gray-500">{subLabel}</span>}
+        </div>
+      </div>
+      <p className="text-xs text-center mt-2 text-gray-600 dark:text-gray-400">{label}</p>
+    </div>
+  );
+};
 
 export const LeaveManagement = ({ user }: LeaveManagementProps) => {
   const [viewMode, setViewMode] = useState<"self" | "company">("self");
@@ -84,8 +160,8 @@ export const LeaveManagement = ({ user }: LeaveManagementProps) => {
       {/* Header with View Toggle */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
-          <p className="text-gray-600">Manage and track leave requests</p>
+          <h2 className="text-2xl font-bold text-gray-900">Leave Management Dashboard</h2>
+          <p className="text-gray-600">Comprehensive leave analytics and management</p>
         </div>
         
         {canViewCompany && (
@@ -104,77 +180,207 @@ export const LeaveManagement = ({ user }: LeaveManagementProps) => {
         )}
       </div>
 
-      {/* Quick Stats Dashboard */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      {/* Circular Metrics Dashboard */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <Card className="p-6">
+          <CircularProgress 
+            value={18} 
+            max={25} 
+            color="#3b82f6" 
+            label="Leave Balance"
+            subLabel="days"
+          />
+          <div className="flex items-center justify-center mt-2">
+            <TrendingUp className="w-3 h-3 text-green-500 mr-1" />
+            <span className="text-xs text-green-600">+2 from last month</span>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <CircularProgress 
+            value={12} 
+            max={15} 
+            color="#22c55e" 
+            label="Approved This Month"
+            subLabel="requests"
+          />
+          <div className="flex items-center justify-center mt-2">
+            <span className="text-xs text-gray-600">80% approval rate</span>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <CircularProgress 
+            value={3} 
+            max={10} 
+            color="#eab308" 
+            label="Pending Approval"
+            subLabel="requests"
+          />
+          <div className="flex items-center justify-center mt-2">
+            <Clock className="w-3 h-3 text-yellow-500 mr-1" />
+            <span className="text-xs text-yellow-600">Avg 2 days</span>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <CircularProgress 
+            value={85} 
+            max={100} 
+            color="#8b5cf6" 
+            label="Team Utilization"
+            subLabel="%"
+          />
+          <div className="flex items-center justify-center mt-2">
+            <TrendingDown className="w-3 h-3 text-red-500 mr-1" />
+            <span className="text-xs text-red-600">-5% this week</span>
+          </div>
+        </Card>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Leave Type Distribution - Donut Chart */}
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <CalendarIcon className="w-4 h-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Leave Balance</p>
-                <p className="text-xl font-bold text-gray-900">18 days</p>
-              </div>
-            </div>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <PieChart className="w-5 h-5 text-blue-600" />
+              <span>Leave Type Distribution</span>
+            </CardTitle>
+            <CardDescription>Breakdown of leave requests by type</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                annual: { label: "Annual", color: "#3b82f6" },
+                sick: { label: "Sick", color: "#ef4444" },
+                personal: { label: "Personal", color: "#f59e0b" },
+                maternity: { label: "Maternity", color: "#8b5cf6" },
+                emergency: { label: "Emergency", color: "#06b6d4" }
+              }}
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={leaveTypeData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={40}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {leaveTypeData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
 
+        {/* Monthly Trend - Line Chart */}
         <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <CheckCircle className="w-4 h-4 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Approved</p>
-                <p className="text-xl font-bold text-gray-900">
-                  {viewMode === "self" ? "2" : "12"}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <div className="p-2 bg-yellow-100 rounded-lg">
-                <Clock className="w-4 h-4 text-yellow-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">Pending</p>
-                <p className="text-xl font-bold text-gray-900">
-                  {viewMode === "self" ? "1" : "3"}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-2">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Users className="w-4 h-4 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">This Month</p>
-                <p className="text-xl font-bold text-gray-900">
-                  {viewMode === "self" ? "5 days" : "24 requests"}
-                </p>
-              </div>
-            </div>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <TrendingUp className="w-5 h-5 text-green-600" />
+              <span>Monthly Leave Trends</span>
+            </CardTitle>
+            <CardDescription>Leave request patterns over time</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                requests: { label: "Requests", color: "#3b82f6" },
+                approved: { label: "Approved", color: "#22c55e" },
+                rejected: { label: "Rejected", color: "#ef4444" }
+              }}
+              className="h-64"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={monthlyTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line type="monotone" dataKey="requests" stroke="#3b82f6" strokeWidth={2} />
+                  <Line type="monotone" dataKey="approved" stroke="#22c55e" strokeWidth={2} />
+                  <Line type="monotone" dataKey="rejected" stroke="#ef4444" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
       </div>
+
+      {/* Department Analytics - Bar Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <BarChart3 className="w-5 h-5 text-purple-600" />
+            <span>Department Leave Analytics</span>
+          </CardTitle>
+          <CardDescription>Leave utilization across departments</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer
+            config={{
+              total: { label: "Total Allocation", color: "#e5e7eb" },
+              used: { label: "Used", color: "#3b82f6" },
+              remaining: { label: "Remaining", color: "#22c55e" }
+            }}
+            className="h-80"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={departmentLeaveData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="department" />
+                <YAxis />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="total" fill="#e5e7eb" />
+                <Bar dataKey="used" fill="#3b82f6" />
+                <Bar dataKey="remaining" fill="#22c55e" />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+
+      {/* Department Progress Bars */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Department Leave Utilization</CardTitle>
+          <CardDescription>Visual progress of leave usage by department</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {departmentLeaveData.map((dept, index) => {
+              const utilizationPercent = (dept.used / dept.total) * 100;
+              return (
+                <div key={index}>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium">{dept.department}</span>
+                    <span className="text-sm text-gray-600">
+                      {dept.used}/{dept.total} days ({utilizationPercent.toFixed(0)}%)
+                    </span>
+                  </div>
+                  <Progress value={utilizationPercent} className="h-3" />
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Leave Management Tabs */}
       <Card>
         <CardHeader>
           <Tabs value={activeSubTab} onValueChange={setActiveSubTab}>
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+              <TabsTrigger value="dashboard">Overview</TabsTrigger>
               <TabsTrigger value="administration">Administration</TabsTrigger>
               <TabsTrigger value="configuration">Configuration</TabsTrigger>
               <TabsTrigger value="reports">Reports</TabsTrigger>
