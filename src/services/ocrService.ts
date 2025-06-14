@@ -20,8 +20,12 @@ interface ExtractedData {
 export class OCRService {
   private static async extractTextFromImage(imageFile: File): Promise<OCRResult> {
     try {
+      // Enhanced OCR configuration for Malaysian documents
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
-        logger: m => console.log(m)
+        logger: m => console.log(m),
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/.,: ',
+        tessedit_pageseg_mode: Tesseract.PSM.AUTO,
+        preserve_interword_spaces: '1'
       });
       
       return {
@@ -35,25 +39,52 @@ export class OCRService {
   }
 
   private static extractICNumber(text: string): string | undefined {
-    // Malaysian IC format: XXXXXX-XX-XXXX
-    const icPattern = /\b\d{6}-\d{2}-\d{4}\b/g;
-    const matches = text.match(icPattern);
-    return matches ? matches[0] : undefined;
+    // Malaysian IC format: XXXXXX-XX-XXXX (with possible OCR variations)
+    const icPatterns = [
+      /\b\d{6}-\d{2}-\d{4}\b/g,           // Standard format
+      /\b\d{6}\s*-\s*\d{2}\s*-\s*\d{4}\b/g, // With spaces
+      /\b\d{12}\b/g,                       // Without dashes (12 consecutive digits)
+      /\b\d{6}\s+\d{2}\s+\d{4}\b/g        // Space separated
+    ];
+    
+    for (const pattern of icPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        let icNumber = matches[0].replace(/\s/g, ''); // Remove spaces
+        // Format to standard XXXXXX-XX-XXXX if needed
+        if (icNumber.length === 12 && !icNumber.includes('-')) {
+          icNumber = `${icNumber.substring(0, 6)}-${icNumber.substring(6, 8)}-${icNumber.substring(8, 12)}`;
+        }
+        return icNumber;
+      }
+    }
+    return undefined;
   }
 
   private static extractPassportNumber(text: string): string | undefined {
-    // Common passport patterns
-    const passportPattern = /\b[A-Z]\d{8}\b|\b[A-Z]{1,2}\d{6,8}\b/g;
-    const matches = text.match(passportPattern);
-    return matches ? matches[0] : undefined;
+    // Malaysian passport patterns: A12345678 or K12345678 etc.
+    const passportPatterns = [
+      /\b[A-Z]\d{8}\b/g,
+      /\b[A-Z]{1,2}\d{6,8}\b/g,
+      /\bpassport\s*(?:no\.?|number)?\s*:?\s*([A-Z]\d{8})\b/gi
+    ];
+    
+    for (const pattern of passportPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        return matches[0].replace(/passport\s*(?:no\.?|number)?\s*:?\s*/gi, '').trim();
+      }
+    }
+    return undefined;
   }
 
   private static extractDateOfBirth(text: string): string | undefined {
-    // Various date formats
+    // Enhanced date extraction including Malaysian formats
     const datePatterns = [
-      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, // DD/MM/YYYY
-      /\b\d{1,2}-\d{1,2}-\d{4}\b/g,   // DD-MM-YYYY
-      /\b\d{4}-\d{1,2}-\d{1,2}\b/g,   // YYYY-MM-DD
+      /\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4}\b/g,  // DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY
+      /\b\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2}\b/g,  // YYYY/MM/DD, YYYY-MM-DD
+      /\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\b/gi, // DD MMM YYYY
+      /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}\b/gi, // MMM DD, YYYY
     ];
     
     for (const pattern of datePatterns) {
@@ -61,16 +92,23 @@ export class OCRService {
       if (matches) {
         const date = matches[0];
         // Convert to YYYY-MM-DD format for input
-        if (date.includes('/')) {
-          const [day, month, year] = date.split('/');
-          return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-        } else if (date.includes('-') && date.length === 10) {
-          const parts = date.split('-');
-          if (parts[0].length === 4) {
-            return date; // Already in YYYY-MM-DD format
-          } else {
-            const [day, month, year] = parts;
-            return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        if (date.includes('/') || date.includes('-') || date.includes('.')) {
+          const separators = ['.', '/', '-'];
+          let parts;
+          for (const sep of separators) {
+            if (date.includes(sep)) {
+              parts = date.split(sep);
+              break;
+            }
+          }
+          if (parts && parts.length === 3) {
+            if (parts[0].length === 4) {
+              // YYYY-MM-DD format
+              return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+            } else {
+              // DD-MM-YYYY format
+              return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            }
           }
         }
       }
@@ -80,21 +118,39 @@ export class OCRService {
 
   private static extractGender(text: string): string | undefined {
     const lowerText = text.toLowerCase();
-    if (lowerText.includes('male') && !lowerText.includes('female')) {
-      return 'male';
-    } else if (lowerText.includes('female')) {
-      return 'female';
+    // Malaysian IC gender indicators and common terms
+    const malePatterns = ['male', 'lelaki', 'l'];
+    const femalePatterns = ['female', 'perempuan', 'p'];
+    
+    for (const pattern of femalePatterns) {
+      if (lowerText.includes(pattern) && !malePatterns.some(m => lowerText.includes(m))) {
+        return 'female';
+      }
     }
+    
+    for (const pattern of malePatterns) {
+      if (lowerText.includes(pattern)) {
+        return 'male';
+      }
+    }
+    
     return undefined;
   }
 
   private static extractRace(text: string): string | undefined {
     const lowerText = text.toLowerCase();
-    const races = ['malay', 'chinese', 'indian'];
+    // Malaysian race categories with Malay terms
+    const raceMap = {
+      'malay': ['malay', 'melayu'],
+      'chinese': ['chinese', 'cina'],
+      'indian': ['indian', 'india', 'tamil']
+    };
     
-    for (const race of races) {
-      if (lowerText.includes(race)) {
-        return race;
+    for (const [race, terms] of Object.entries(raceMap)) {
+      for (const term of terms) {
+        if (lowerText.includes(term)) {
+          return race;
+        }
       }
     }
     return undefined;
@@ -102,11 +158,19 @@ export class OCRService {
 
   private static extractReligion(text: string): string | undefined {
     const lowerText = text.toLowerCase();
-    const religions = ['islam', 'buddhism', 'christianity', 'hinduism'];
+    // Malaysian religions with Malay terms
+    const religionMap = {
+      'islam': ['islam'],
+      'buddhism': ['buddha', 'buddhism'],
+      'christianity': ['christian', 'kristian'],
+      'hinduism': ['hindu', 'hinduism']
+    };
     
-    for (const religion of religions) {
-      if (lowerText.includes(religion)) {
-        return religion;
+    for (const [religion, terms] of Object.entries(religionMap)) {
+      for (const term of terms) {
+        if (lowerText.includes(term)) {
+          return religion;
+        }
       }
     }
     return undefined;
@@ -114,35 +178,57 @@ export class OCRService {
 
   private static extractMaritalStatus(text: string): string | undefined {
     const lowerText = text.toLowerCase();
-    const statuses = ['single', 'married', 'divorced', 'widowed'];
+    // Malaysian marital status terms
+    const statusMap = {
+      'single': ['single', 'bujang'],
+      'married': ['married', 'berkahwin'],
+      'divorced': ['divorced', 'bercerai'],
+      'widowed': ['widowed', 'balu']
+    };
     
-    for (const status of statuses) {
-      if (lowerText.includes(status)) {
-        return status;
+    for (const [status, terms] of Object.entries(statusMap)) {
+      for (const term of terms) {
+        if (lowerText.includes(term)) {
+          return status;
+        }
       }
     }
     return undefined;
   }
 
   private static extractFullName(text: string): string | undefined {
-    // Look for patterns that might indicate a name
     const lines = text.split('\n').filter(line => line.trim().length > 0);
     
-    // Look for "Name:" or similar patterns
-    for (const line of lines) {
-      const nameMatch = line.match(/(?:name|nama):\s*(.+)/i);
-      if (nameMatch) {
-        return nameMatch[1].trim();
+    // Look for Malaysian IC name patterns
+    const namePatterns = [
+      /(?:name|nama)\s*:?\s*(.+)/gi,
+      /^([A-Z][A-Z\s]+[A-Z])$/gm  // All caps names (common in MyKad)
+    ];
+    
+    for (const pattern of namePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        let name = matches[0].replace(/(?:name|nama)\s*:?\s*/gi, '').trim();
+        // Clean up extra spaces and formatting
+        name = name.replace(/\s+/g, ' ').trim();
+        if (name.length > 2 && name.length < 100) {
+          return name;
+        }
       }
     }
     
-    // If no explicit name field, look for capitalized words that might be names
-    const namePattern = /\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b/g;
-    const nameMatches = text.match(namePattern);
-    
-    if (nameMatches && nameMatches.length > 0) {
-      // Return the longest match as it's likely to be the full name
-      return nameMatches.reduce((a, b) => a.length > b.length ? a : b);
+    // Look for capitalized names in individual lines
+    for (const line of lines) {
+      const trimmedLine = line.trim();
+      // Check if line contains a name (all caps, proper length)
+      if (/^[A-Z][A-Z\s]+[A-Z]$/.test(trimmedLine) && 
+          trimmedLine.length > 5 && 
+          trimmedLine.length < 50 &&
+          !trimmedLine.includes('MALAYSIA') &&
+          !trimmedLine.includes('IDENTITY') &&
+          !trimmedLine.includes('CARD')) {
+        return trimmedLine;
+      }
     }
     
     return undefined;
@@ -165,10 +251,10 @@ export class OCRService {
     }
 
     const ocrResult = await this.extractTextFromImage(imageFile);
-    console.log('Extracted text:', ocrResult.text);
+    console.log('Extracted text from Malaysian IC:', ocrResult.text);
     
     if (ocrResult.confidence < 60) {
-      console.warn('Low OCR confidence:', ocrResult.confidence);
+      console.warn('Low OCR confidence for Malaysian IC:', ocrResult.confidence);
     }
 
     const extractedData: ExtractedData = {
@@ -182,7 +268,7 @@ export class OCRService {
       maritalStatus: this.extractMaritalStatus(ocrResult.text),
     };
 
-    console.log('Extracted data:', extractedData);
+    console.log('Extracted data from Malaysian IC:', extractedData);
     return extractedData;
   }
 }
