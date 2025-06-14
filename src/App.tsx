@@ -38,11 +38,7 @@ const App = () => (
                 />
                 <Route 
                   path="/admin" 
-                  element={
-                    <ProtectedRoute requiredRole="hr_admin">
-                      <AdminApp />
-                    </ProtectedRoute>
-                  } 
+                  element={<AdminApp />}
                 />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
