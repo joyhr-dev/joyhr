@@ -14,6 +14,8 @@ import {
   AlertCircle,
   Eye
 } from "lucide-react";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 interface User {
   id: string;
@@ -80,6 +82,47 @@ const recentActivities = [
   { action: "Department transfer", employee: "Lim Wei Ming", date: "2024-03-02", type: "transfer" }
 ];
 
+const CircularMetric = ({ value, total, label, color }: { value: number; total: number; label: string; color: string }) => {
+  const percentage = (value / total) * 100;
+  const circumference = 2 * Math.PI * 35;
+  const strokeDasharray = circumference;
+  const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative w-20 h-20">
+        <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 80 80">
+          <circle
+            cx="40"
+            cy="40"
+            r="35"
+            stroke="currentColor"
+            strokeWidth="6"
+            fill="transparent"
+            className="text-gray-200 dark:text-gray-700"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r="35"
+            stroke={color}
+            strokeWidth="6"
+            fill="transparent"
+            strokeDasharray={strokeDasharray}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            className="transition-all duration-300 ease-in-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{value}</span>
+        </div>
+      </div>
+      <p className="text-xs text-center mt-2 text-gray-600 dark:text-gray-400">{label}</p>
+    </div>
+  );
+};
+
 export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) => {
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -109,6 +152,19 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
     }
   };
 
+  const departmentData = [
+    { name: 'Engineering', value: 1, color: '#8b5cf6' },
+    { name: 'HR', value: 1, color: '#06b6d4' },
+    { name: 'Marketing', value: 1, color: '#f59e0b' },
+    { name: 'Finance', value: 1, color: '#ef4444' }
+  ];
+
+  const statusData = [
+    { name: 'Active', value: mockEmployees.filter(emp => emp.status === 'active').length, color: '#22c55e' },
+    { name: 'Probation', value: mockEmployees.filter(emp => emp.status === 'probation').length, color: '#eab308' },
+    { name: 'Inactive', value: 0, color: '#ef4444' }
+  ];
+
   return (
     <div className="space-y-6">
       {/* Quick Actions */}
@@ -127,68 +183,81 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
         </Button>
       </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{mockEmployees.length}</div>
-            <p className="text-xs text-muted-foreground">
-              +2 from last month
-            </p>
-          </CardContent>
+      {/* Circular Metrics */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <Card className="p-6">
+          <CircularMetric 
+            value={mockEmployees.length} 
+            total={50} 
+            label="Total Employees" 
+            color="#3b82f6" 
+          />
         </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Employees</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {mockEmployees.filter(emp => emp.status === 'active').length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              89% active rate
-            </p>
-          </CardContent>
+        <Card className="p-6">
+          <CircularMetric 
+            value={mockEmployees.filter(emp => emp.status === 'active').length} 
+            total={mockEmployees.length} 
+            label="Active Rate" 
+            color="#22c55e" 
+          />
         </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">On Probation</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {mockEmployees.filter(emp => emp.status === 'probation').length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Due for review soon
-            </p>
-          </CardContent>
+        <Card className="p-6">
+          <CircularMetric 
+            value={mockEmployees.filter(emp => emp.status === 'probation').length} 
+            total={mockEmployees.length} 
+            label="On Probation" 
+            color="#eab308" 
+          />
         </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Departments</CardTitle>
-            <Building className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {Array.from(new Set(mockEmployees.map(emp => emp.department))).length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Across organization
-            </p>
-          </CardContent>
+        <Card className="p-6">
+          <CircularMetric 
+            value={Array.from(new Set(mockEmployees.map(emp => emp.department))).length} 
+            total={10} 
+            label="Departments" 
+            color="#8b5cf6" 
+          />
         </Card>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-3 gap-6">
+        {/* Department Distribution Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Department Distribution</CardTitle>
+            <CardDescription>Employees by department</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                engineering: { label: "Engineering", color: "#8b5cf6" },
+                hr: { label: "HR", color: "#06b6d4" },
+                marketing: { label: "Marketing", color: "#f59e0b" },
+                finance: { label: "Finance", color: "#ef4444" }
+              }}
+              className="h-48"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={departmentData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={30}
+                    outerRadius={60}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {departmentData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
         {/* Recent Employees */}
         <Card>
           <CardHeader>
