@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -15,38 +15,33 @@ interface Profile {
   phone?: string;
   employee_id?: string;
   hire_date?: string;
-  status: string;
+  status?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 interface UserRole {
+  id: string;
+  user_id: string;
   role: 'employee' | 'hr_admin' | 'company_admin';
+  assigned_at: string;
+  assigned_by?: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
   profile: Profile | null;
   userRole: UserRole | null;
   loading: boolean;
-  signUp: (email: string, password: string, firstName?: string, lastName?: string) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error?: any }>;
+  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error?: any }>;
   signOut: () => Promise<void>;
-  updateProfile: (updates: Partial<Profile>) => Promise<{ error: any }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,112 +50,148 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const fetchProfile = async (userId: string) => {
     try {
       console.log('Fetching profile for user:', userId);
-      
-      const { data: profileData, error: profileError } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .single();
 
-      if (profileError) {
-        console.error('Profile fetch error:', profileError);
-        throw profileError;
+      if (error) {
+        console.error('Error fetching profile:', error);
+        return;
       }
 
-      const { data: roleData, error: roleError } = await supabase
+      console.log('Profile fetched:', data);
+      setProfile(data);
+    } catch (error) {
+      console.error('Profile fetch failed:', error);
+    }
+  };
+
+  const fetchUserRole = async (userId: string) => {
+    try {
+      console.log('Fetching user role for user:', userId);
+      const { data, error } = await supabase
         .from('user_roles')
-        .select('role')
+        .select('*')
         .eq('user_id', userId)
         .single();
 
-      if (roleError) {
-        console.error('Role fetch error:', roleError);
-        // Don't throw error for role - user might not have role assigned yet
-        console.log('User might not have role assigned yet');
+      if (error) {
+        console.error('Error fetching user role:', error);
+        // If no role found, create a default employee role
+        if (error.code === 'PGRST116') {
+          console.log('No role found, creating default employee role');
+          const { data: newRole, error: createError } = await supabase
+            .from('user_roles')
+            .insert([{ user_id: userId, role: 'employee' }])
+            .select()
+            .single();
+
+          if (createError) {
+            console.error('Error creating default role:', createError);
+            return;
+          }
+          
+          console.log('Default role created:', newRole);
+          setUserRole(newRole);
+        }
+        return;
       }
 
-      console.log('Profile data:', profileData);
-      console.log('Role data:', roleData);
-
-      setProfile(profileData);
-      setUserRole(roleData || { role: 'employee' });
+      console.log('User role fetched:', data);
+      setUserRole(data);
     } catch (error) {
-      console.error('Error fetching profile:', error);
-      // Don't throw error - allow user to continue without profile
+      console.error('User role fetch failed:', error);
     }
   };
 
   useEffect(() => {
-    let mounted = true;
+    // Get initial session
+    const getInitialSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('Initial session:', session?.user?.id || 'No session');
+      
+      if (session?.user) {
+        setUser(session.user);
+        await Promise.all([
+          fetchProfile(session.user.id),
+          fetchUserRole(session.user.id)
+        ]);
+      }
+      setLoading(false);
+    };
 
-    // Set up auth state listener
+    getInitialSession();
+
+    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('Auth state changed:', event, session?.user?.id);
+        console.log('Auth state changed:', event, session?.user?.id || 'No user');
         
-        if (!mounted) return;
-
-        setSession(session);
         setUser(session?.user ?? null);
         
-        if (session?.user && mounted) {
-          // Fetch profile data for authenticated users
-          await fetchProfile(session.user.id);
+        if (session?.user) {
+          // Use setTimeout to avoid blocking the auth state change
+          setTimeout(async () => {
+            await Promise.all([
+              fetchProfile(session.user.id),
+              fetchUserRole(session.user.id)
+            ]);
+          }, 0);
         } else {
           setProfile(null);
           setUserRole(null);
         }
         
-        if (mounted) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     );
 
-    // Check for existing session
-    const initializeAuth = async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Error getting session:', error);
-        }
-        
-        if (!mounted) return;
-
-        console.log('Initial session check:', session?.user?.id);
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          await fetchProfile(session.user.id);
-        }
-        
-        setLoading(false);
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    initializeAuth();
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, firstName?: string, lastName?: string) => {
+  const signIn = async (email: string, password: string) => {
+    try {
+      setLoading(true);
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        toast({
+          title: "Sign In Failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Welcome back!",
+          description: "You have successfully signed in.",
+        });
+      }
+
+      return { error };
+    } catch (error: any) {
+      const errorMessage = error?.message || 'An unexpected error occurred';
+      toast({
+        title: "Sign In Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      return { error };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const signUp = async (email: string, password: string, firstName: string, lastName: string) => {
     try {
       setLoading(true);
       const redirectUrl = `${window.location.origin}/`;
       
-      console.log('Attempting signup for:', email);
-      
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -168,64 +199,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           data: {
             first_name: firstName,
             last_name: lastName,
-          },
-        },
+          }
+        }
       });
 
-      console.log('Signup result:', { data, error });
-
       if (error) {
-        console.error('Signup error:', error);
         toast({
-          title: "Sign Up Error",
+          title: "Sign Up Failed",
           description: error.message,
           variant: "destructive",
         });
       } else {
         toast({
-          title: "Success!",
-          description: "Account created successfully. You can now sign in.",
+          title: "Account Created!",
+          description: "Please check your email to verify your account.",
         });
       }
 
       return { error };
-    } catch (error) {
-      console.error('Sign up error:', error);
-      return { error };
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const signIn = async (email: string, password: string) => {
-    try {
-      setLoading(true);
-      console.log('Attempting signin for:', email);
-      
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+    } catch (error: any) {
+      const errorMessage = error?.message || 'An unexpected error occurred';
+      toast({
+        title: "Sign Up Error",
+        description: errorMessage,
+        variant: "destructive",
       });
-
-      console.log('Signin result:', { user: data.user?.id, error });
-
-      if (error) {
-        console.error('Signin error:', error);
-        toast({
-          title: "Sign In Error",
-          description: error.message,
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Welcome back!",
-          description: "You have been signed in successfully.",
-        });
-      }
-
-      return { error };
-    } catch (error) {
-      console.error('Sign in error:', error);
       return { error };
     } finally {
       setLoading(false);
@@ -234,71 +232,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      console.log('Signing out user');
-      const { error } = await supabase.auth.signOut();
+      setLoading(true);
+      await supabase.auth.signOut();
+      setUser(null);
+      setProfile(null);
+      setUserRole(null);
       
-      if (error) {
-        console.error('Signout error:', error);
-        toast({
-          title: "Sign Out Error",
-          description: error.message,
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Signed out",
-          description: "You have been signed out successfully.",
-        });
-      }
-    } catch (error) {
-      console.error('Sign out error:', error);
-    }
-  };
-
-  const updateProfile = async (updates: Partial<Profile>) => {
-    try {
-      if (!user) throw new Error('No user logged in');
-
-      console.log('Updating profile for user:', user.id, updates);
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', user.id);
-
-      if (error) throw error;
-
-      // Refresh profile data
-      await fetchProfile(user.id);
-
       toast({
-        title: "Profile Updated",
-        description: "Your profile has been updated successfully.",
+        title: "Signed Out",
+        description: "You have been successfully signed out.",
       });
-
-      return { error: null };
-    } catch (error) {
-      console.error('Update profile error:', error);
+    } catch (error: any) {
+      console.error('Sign out error:', error);
       toast({
-        title: "Update Error",
-        description: "Failed to update profile.",
+        title: "Sign Out Error",
+        description: "There was an error signing you out.",
         variant: "destructive",
       });
-      return { error };
+    } finally {
+      setLoading(false);
     }
   };
 
   const value = {
     user,
-    session,
     profile,
     userRole,
     loading,
-    signUp,
     signIn,
+    signUp,
     signOut,
-    updateProfile,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 };
