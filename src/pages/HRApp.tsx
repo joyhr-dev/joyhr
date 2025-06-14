@@ -109,15 +109,16 @@ const HRApp = () => {
 
             {/* Only show User Management for HR/Company admins */}
             {(user.role === 'company_admin' || user.role === 'hr_admin') && (
-              <>
-                <TabsContent value="users" className="mt-0">
-                  <UserManagement user={user} />
-                </TabsContent>
+              <TabsContent value="users" className="mt-0">
+                <UserManagement user={user} />
+              </TabsContent>
+            )}
 
-                <TabsContent value="company-settings" className="mt-0">
-                  <CompanySettings user={user} />
-                </TabsContent>
-              </>
+            {/* Company Settings - available for HR/Company admins */}
+            {(user.role === 'company_admin' || user.role === 'hr_admin') && (
+              <TabsContent value="company-settings" className="mt-0">
+                <CompanySettings user={user} />
+              </TabsContent>
             )}
 
             <TabsContent value="settings" className="mt-0">
