@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
@@ -28,7 +27,9 @@ const HRApp = () => {
     role: userRole?.role || "employee",
     avatar: profile?.avatar_url || "",
     department: profile?.department || "General",
-    position: profile?.position || "Employee"
+    position: profile?.position || "Employee",
+    status: profile?.status || "active",
+    lastLogin: "Recently"
   };
 
   const handleAddEmployee = () => {

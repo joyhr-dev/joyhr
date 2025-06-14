@@ -272,49 +272,27 @@ export const UserManagement = ({ user }: UserManagementProps) => {
     }
 
     try {
-      // Generate a UUID for the new user
-      const userId = crypto.randomUUID();
-
-      // Create the profile with the generated ID
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: userId,
+      // Call the edge function to create the user and send the email
+      const { data, error } = await supabase.functions.invoke('create-user', {
+        body: {
           first_name: newUser.first_name,
           last_name: newUser.last_name,
           email: newUser.email,
           department: newUser.department,
           position: newUser.position,
           status: newUser.status
-        })
-        .select()
-        .single();
+        }
+      });
 
-      if (profileError) {
-        console.error('Error creating profile:', profileError);
+      if (error) {
+        console.error('Error creating user:', error);
         toast({
           title: "Error",
-          description: "Failed to create user profile",
+          description: "Failed to create user",
           variant: "destructive",
         });
         return;
       }
-
-      // Create the user role (default to employee)
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: profileData.id,
-          role: 'employee'
-        });
-
-      if (roleError) {
-        console.error('Error creating user role:', roleError);
-        // Continue even if role creation fails - we can fix it later
-      }
-
-      // Send signup email
-      const emailSent = await sendSignupEmail(newUser.email, newUser.first_name, newUser.last_name);
 
       setNewUser({
         first_name: "",
@@ -328,7 +306,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
       
       toast({
         title: "User Added",
-        description: `${newUser.first_name} ${newUser.last_name} has been successfully added to the system${emailSent ? ' and a signup link has been sent' : ''}`,
+        description: `${newUser.first_name} ${newUser.last_name} has been successfully added and a signup link has been sent`,
       });
 
       // Refresh the users list
