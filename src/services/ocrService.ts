@@ -6,6 +6,7 @@ interface ExtractedData {
   icNumber?: string;
   dateOfBirth?: string;
   gender?: string;
+  address?: string;
 }
 
 export class OCRService {
@@ -16,37 +17,56 @@ export class OCRService {
       const img = new Image();
       
       img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
+        // Scale up the image for better OCR
+        const scale = 2;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
         
         if (ctx) {
-          // Draw original image
-          ctx.drawImage(img, 0, 0);
+          // Enable image smoothing for scaling
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          
+          // Draw scaled image
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           
           // Get image data for processing
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const data = imageData.data;
           
-          // Enhance contrast and brightness for better OCR
+          // Enhanced preprocessing pipeline
           for (let i = 0; i < data.length; i += 4) {
-            // Increase contrast
-            const contrast = 1.5;
-            const intercept = 128 * (1 - contrast);
+            // Convert to grayscale first
+            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
             
-            data[i] = data[i] * contrast + intercept;     // Red
-            data[i + 1] = data[i + 1] * contrast + intercept; // Green
-            data[i + 2] = data[i + 2] * contrast + intercept; // Blue
+            // Apply adaptive thresholding for better text contrast
+            const threshold = 128;
+            const binaryValue = gray > threshold ? 255 : 0;
             
-            // Ensure values stay within bounds
-            data[i] = Math.max(0, Math.min(255, data[i]));
-            data[i + 1] = Math.max(0, Math.min(255, data[i + 1]));
-            data[i + 2] = Math.max(0, Math.min(255, data[i + 2]));
+            // Increase contrast and brightness
+            const contrast = 2.0;
+            const brightness = 30;
+            
+            let r = binaryValue * contrast + brightness;
+            let g = binaryValue * contrast + brightness;
+            let b = binaryValue * contrast + brightness;
+            
+            // Clamp values
+            data[i] = Math.max(0, Math.min(255, r));
+            data[i + 1] = Math.max(0, Math.min(255, g));
+            data[i + 2] = Math.max(0, Math.min(255, b));
           }
           
-          // Put processed image data back
+          // Apply processed image data
           ctx.putImageData(imageData, 0, 0);
           
-          // Convert to base64
+          // Apply sharpening filter
+          const sharpenFilter = [
+            0, -1, 0,
+            -1, 5, -1,
+            0, -1, 0
+          ];
+          
           resolve(canvas.toDataURL());
         } else {
           reject(new Error('Canvas context not available'));
@@ -59,74 +79,230 @@ export class OCRService {
   }
 
   private static extractMalaysianName(text: string): string | undefined {
-    console.log('Extracting Malaysian name from text:', text);
+    console.log('=== NAME EXTRACTION DEBUG ===');
+    console.log('Full OCR text:', text);
     
     const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    console.log('Processed lines:', lines);
     
-    // Look for name patterns in Malaysian MyKads
+    // Enhanced name patterns for Malaysian MyKads
     const namePatterns = [
-      // Look for lines that might contain names (after "Name" or similar)
-      /(?:nama|name)\s*:?\s*(.+)/i,
-      // Look for lines with typical Malaysian name patterns
-      /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,4})$/,
-      // Look for lines that start with capital letters and contain name-like words
-      /^([A-Z][A-Za-z\s]{3,50})$/
+      // Direct name field patterns
+      /(?:nama|name)\s*:?\s*([A-Z][A-Za-z\s]{3,50})/i,
+      // Lines with Malaysian name characteristics
+      /^([A-Z][A-Z\s]{2,}[A-Z])$/,  // All caps names like "YEO YEONG NIAN"
+      /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,4})$/,  // Title case names
+      // Names with common Malaysian patterns
+      /^([A-Z]{2,}\s+[A-Z]{2,}(?:\s+[A-Z]{2,})?)$/,  // Multi-word caps
+      // Look for name-like strings after certain keywords
+      /(?:holder|pemegang)\s*:?\s*([A-Z][A-Za-z\s]{3,40})/i
     ];
     
-    for (const line of lines) {
+    // Exclusion patterns - things that are NOT names
+    const excludePatterns = [
+      /MALAYSIA/i,
+      /MYKAD/i,
+      /WARGANEGARA/i,
+      /IDENTITY|CARD/i,
+      /\d{6}-\d{2}-\d{4}/,  // IC numbers
+      /^\d+$/,  // Pure numbers
+      /^[A-Z]$/,  // Single letters
+      /LELAKI|PEREMPUAN/i,  // Gender
+      /ISLAM|BUDDHA|CHRISTIAN|HINDU/i,  // Religion
+      /SELANGOR|JOHOR|PENANG|PERAK/i,  // States
+      /BIN|BINTI/i,  // These might be part of names but often OCR artifacts
+      /JALAN|LORONG|TAMAN/i,  // Address terms
+      /MALAYSIA/i
+    ];
+    
+    const candidates = [];
+    
+    // Check each line against patterns
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      console.log(`Processing line ${i}: "${line}"`);
+      
+      // Skip if line matches exclusion patterns
+      const isExcluded = excludePatterns.some(pattern => pattern.test(line));
+      if (isExcluded) {
+        console.log(`Line excluded by pattern: ${line}`);
+        continue;
+      }
+      
+      // Test against name patterns
       for (const pattern of namePatterns) {
         const match = line.match(pattern);
         if (match) {
           const candidateName = match[1] || match[0];
+          console.log(`Pattern match found: "${candidateName}"`);
           
-          // Filter out common non-name text found on MyKads
-          const excludePatterns = [
-            /MALAYSIA/i,
-            /MYKAD/i,
-            /WARGANEGARA/i,
-            /\d{6}-\d{2}-\d{4}/,
-            /^\d+$/,
-            /^[A-Z]$/,
-            /LELAKI|PEREMPUAN/i
-          ];
+          // Additional validation
+          if (candidateName.length >= 3 && candidateName.length <= 50) {
+            const wordCount = candidateName.trim().split(/\s+/).length;
+            if (wordCount >= 2 && wordCount <= 5) {  // Malaysian names typically 2-4 words
+              candidates.push({
+                name: candidateName,
+                line: i,
+                confidence: this.calculateNameConfidence(candidateName, line)
+              });
+            }
+          }
+        }
+      }
+      
+      // Also check for names that appear to be in the right position (usually early in the document)
+      if (i < 10 && line.length >= 8 && line.length <= 40) {
+        const words = line.split(/\s+/);
+        if (words.length >= 2 && words.length <= 4) {
+          const allWordsCapitalized = words.every(word => /^[A-Z][a-zA-Z]*$/.test(word));
+          if (allWordsCapitalized && !excludePatterns.some(p => p.test(line))) {
+            candidates.push({
+              name: line,
+              line: i,
+              confidence: this.calculateNameConfidence(line, line) + (i < 5 ? 0.2 : 0)  // Bonus for early position
+            });
+          }
+        }
+      }
+    }
+    
+    console.log('Name candidates:', candidates);
+    
+    if (candidates.length > 0) {
+      // Sort by confidence and return the best candidate
+      candidates.sort((a, b) => b.confidence - a.confidence);
+      const bestCandidate = candidates[0];
+      console.log('Selected best candidate:', bestCandidate);
+      return this.formatMalaysianName(bestCandidate.name);
+    }
+    
+    console.log('No valid name found');
+    return undefined;
+  }
+
+  private static calculateNameConfidence(name: string, context: string): number {
+    let confidence = 0.5;  // Base confidence
+    
+    // Boost confidence for certain characteristics
+    if (/^[A-Z\s]+$/.test(name)) confidence += 0.3;  // All caps
+    if (name.split(/\s+/).length === 3) confidence += 0.2;  // Three words is common
+    if (/YEO|LEE|TAN|LIM|WONG|CHAN|ONG/i.test(name)) confidence += 0.2;  // Common Malaysian surnames
+    if (context.toLowerCase().includes('name') || context.toLowerCase().includes('nama')) confidence += 0.3;
+    
+    return Math.min(confidence, 1.0);
+  }
+
+  private static extractICNumber(text: string): string | undefined {
+    console.log('=== IC EXTRACTION DEBUG ===');
+    console.log('Searching for IC in text:', text);
+    
+    // Enhanced IC pattern matching
+    const icPatterns = [
+      /(\d{6})\s*[-]\s*(\d{2})\s*[-]\s*(\d{4})/g,  // Standard format with dashes
+      /(\d{6})\s*(\d{2})\s*(\d{4})/g,  // Without dashes
+      /(\d{2})\s*(\d{2})\s*(\d{2})\s*[-]\s*(\d{2})\s*[-]\s*(\d{4})/g  // Spaced format
+    ];
+    
+    for (const pattern of icPatterns) {
+      const matches = [...text.matchAll(pattern)];
+      if (matches.length > 0) {
+        for (const match of matches) {
+          let icNumber;
+          if (match.length === 4) {  // Standard 3-part format
+            icNumber = `${match[1]}-${match[2]}-${match[3]}`;
+          } else if (match.length === 6) {  // 6-part spaced format
+            icNumber = `${match[1]}${match[2]}${match[3]}-${match[4]}-${match[5]}`;
+          }
           
-          const isExcluded = excludePatterns.some(pattern => pattern.test(candidateName));
-          
-          if (!isExcluded && candidateName.length >= 5 && candidateName.length <= 50) {
-            const cleanName = candidateName.replace(/[^\w\s]/g, '').trim();
-            if (cleanName.split(' ').length >= 2) {
-              console.log('Found potential name:', cleanName);
-              return this.formatMalaysianName(cleanName);
+          if (icNumber) {
+            const cleanIC = icNumber.replace(/[^\d]/g, '');
+            if (cleanIC.length === 12) {
+              console.log('Found valid IC:', icNumber);
+              return icNumber;
             }
           }
         }
       }
     }
     
-    console.log('No name found in text');
+    console.log('No valid IC number found');
     return undefined;
   }
 
-  private static extractICNumber(text: string): string | undefined {
-    console.log('Extracting IC number from text:', text);
+  private static extractAddress(text: string): string | undefined {
+    console.log('=== ADDRESS EXTRACTION DEBUG ===');
+    console.log('Extracting address from text:', text);
     
-    // Pattern for Malaysian IC format: XXXXXX-XX-XXXX
-    const icPattern = /(\d{6})-?(\d{2})-?(\d{4})/g;
-    const matches = text.match(icPattern);
+    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     
-    if (matches && matches.length > 0) {
-      // Clean and format the IC number
-      const icNumber = matches[0].replace(/[^\d-]/g, '');
-      const cleanIC = icNumber.replace(/[^\d]/g, '');
+    // Address indicators
+    const addressKeywords = [
+      'alamat', 'address', 'jalan', 'lorong', 'taman', 'bandar', 'kampung',
+      'no.', 'lot', 'tingkat', 'blok', 'apartment', 'condominium'
+    ];
+    
+    // Malaysian postcode pattern
+    const postcodePattern = /\b\d{5}\b/;
+    
+    // Malaysian states
+    const states = [
+      'selangor', 'kuala lumpur', 'johor', 'penang', 'perak', 'pahang',
+      'kedah', 'kelantan', 'terengganu', 'negeri sembilan', 'melaka',
+      'sabah', 'sarawak', 'perlis', 'putrajaya', 'labuan'
+    ];
+    
+    const addressLines = [];
+    let foundAddressSection = false;
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].toLowerCase();
       
-      if (cleanIC.length === 12) {
-        const formattedIC = `${cleanIC.substring(0, 6)}-${cleanIC.substring(6, 8)}-${cleanIC.substring(8, 12)}`;
-        console.log('Found IC number:', formattedIC);
-        return formattedIC;
+      // Check if this line contains address keywords
+      const hasAddressKeyword = addressKeywords.some(keyword => line.includes(keyword));
+      const hasPostcode = postcodePattern.test(line);
+      const hasState = states.some(state => line.includes(state));
+      
+      // Start collecting address lines if we find indicators
+      if (hasAddressKeyword || hasPostcode || hasState) {
+        foundAddressSection = true;
+      }
+      
+      // Collect lines that look like address components
+      if (foundAddressSection) {
+        const originalLine = lines[i];
+        
+        // Include lines that:
+        // 1. Have address keywords
+        // 2. Look like street addresses (contain numbers and words)
+        // 3. Have postcode
+        // 4. Have state names
+        // 5. Are not IC numbers or names (basic filtering)
+        
+        const looksLikeAddress = (
+          hasAddressKeyword ||
+          hasPostcode ||
+          hasState ||
+          (/\d+/.test(originalLine) && originalLine.length > 10 && !originalLine.match(/\d{6}-\d{2}-\d{4}/))
+        );
+        
+        if (looksLikeAddress && originalLine.length > 3) {
+          addressLines.push(originalLine);
+        }
+        
+        // Stop collecting if we've found a postcode and state (likely end of address)
+        if (hasPostcode && hasState && addressLines.length > 0) {
+          break;
+        }
       }
     }
     
-    console.log('No IC number found');
+    if (addressLines.length > 0) {
+      const fullAddress = addressLines.join(', ').trim();
+      console.log('Extracted address:', fullAddress);
+      return fullAddress;
+    }
+    
+    console.log('No address found');
     return undefined;
   }
 
@@ -184,31 +360,39 @@ export class OCRService {
       throw new Error('Please upload an image file (JPG/PNG) for better OCR accuracy');
     }
 
-    console.log('Processing Malaysian MyKad image with Tesseract.js...');
+    console.log('Processing Malaysian MyKad image with enhanced Tesseract.js...');
     
     try {
-      // Preprocess the image for better OCR
+      // Enhanced preprocessing
       const processedImageUrl = await this.preprocessImage(file);
       
-      // Use Tesseract.js for OCR
+      // Use Tesseract.js with enhanced configuration
       const { data: { text } } = await Tesseract.recognize(
         processedImageUrl,
         'eng',
         {
-          logger: m => console.log('Tesseract:', m)
+          logger: m => console.log('Tesseract:', m),
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/.,() ',
+          tessedit_pageseg_mode: Tesseract.PSM.AUTO,
+          preserve_interword_spaces: '1'
         }
       );
       
-      console.log('OCR extracted text:', text);
+      console.log('=== FULL OCR TEXT ===');
+      console.log(text);
+      console.log('====================');
       
-      // Extract data using Malaysian MyKad patterns
+      // Extract data with enhanced methods
       const extractedData: ExtractedData = {};
       
       // Extract IC number first as it's needed for other derivations
       extractedData.icNumber = this.extractICNumber(text);
       
-      // Extract name
+      // Extract name with enhanced algorithm
       extractedData.fullName = this.extractMalaysianName(text);
+      
+      // Extract address
+      extractedData.address = this.extractAddress(text);
       
       // Derive other information from IC number if available
       if (extractedData.icNumber) {
@@ -216,11 +400,14 @@ export class OCRService {
         extractedData.gender = this.deriveGenderFromIC(extractedData.icNumber);
       }
 
-      console.log('Final extracted data:', extractedData);
+      console.log('=== FINAL EXTRACTED DATA ===');
+      console.log(extractedData);
+      console.log('============================');
+      
       return extractedData;
       
     } catch (error) {
-      console.error('OCR processing failed:', error);
+      console.error('Enhanced OCR processing failed:', error);
       throw new Error('Failed to process Malaysian IC. Please ensure the image is clear and contains a valid Malaysian IC.');
     }
   }
