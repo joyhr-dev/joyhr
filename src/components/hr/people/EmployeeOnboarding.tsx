@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   User, 
@@ -21,6 +20,7 @@ import { DocumentsStep } from "./steps/DocumentsStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 import { useEmployees, EmployeeFormData } from "@/hooks/useEmployees";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -48,6 +48,7 @@ const onboardingSteps = [
 export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [formData, setFormData] = useState<EmployeeFormData>({
     // Personal Information
     fullName: "",
@@ -95,6 +96,17 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
   });
 
   const { createEmployee, isLoading } = useEmployees();
+
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data: { user: authUser }, error } = await supabase.auth.getUser();
+      console.log("Current authenticated user:", authUser);
+      console.log("Auth check error:", error);
+      setCurrentUser(authUser);
+    };
+    
+    checkUser();
+  }, []);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -155,6 +167,7 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
 
   const handleSubmit = async () => {
     try {
+      console.log("Starting employee submission...");
       await createEmployee(formData);
       setIsSubmitted(true);
     } catch (error) {
@@ -162,6 +175,19 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
       // Error handling is done in the useEmployees hook
     }
   };
+
+  // Show authentication warning if user is not authenticated
+  if (!currentUser) {
+    return (
+      <div className="space-y-6">
+        <Alert>
+          <AlertDescription>
+            You need to be logged in to add employees. Please authenticate first.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   // Show success message after submission
   if (isSubmitted) {

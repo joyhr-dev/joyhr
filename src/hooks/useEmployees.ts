@@ -50,53 +50,80 @@ export const useEmployees = () => {
     try {
       console.log("Creating employee with data:", formData);
       
+      // Check user authentication
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      console.log("Current user:", user);
+      console.log("Auth error:", authError);
+      
+      if (!user) {
+        throw new Error("User not authenticated");
+      }
+      
+      // Check user roles
+      const { data: userRoles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id);
+      
+      console.log("User roles:", userRoles);
+      console.log("Roles error:", rolesError);
+      
       // Validate required fields
       if (!formData.fullName || !formData.jobTitle || !formData.department || !formData.startDate) {
         throw new Error("Please fill in all required fields: Full Name, Job Title, Department, and Start Date");
       }
       
+      const employeeData = {
+        employee_id: formData.employeeId || null,
+        full_name: formData.fullName,
+        ic_number: formData.icNumber || null,
+        passport_number: formData.passportNumber || null,
+        date_of_birth: formData.dateOfBirth || null,
+        gender: formData.gender || null,
+        nationality: formData.nationality || 'Malaysian',
+        marital_status: formData.maritalStatus || null,
+        race: formData.race || null,
+        religion: formData.religion || null,
+        job_title: formData.jobTitle,
+        department: formData.department,
+        start_date: formData.startDate,
+        employment_type: formData.employmentType || 'Permanent',
+        probation_period: formData.probationPeriod ? parseInt(formData.probationPeriod) : 3,
+        reporting_manager: formData.reportingManager || null,
+        work_location: formData.workLocation || null,
+        epf_number: formData.epfNumber || null,
+        socso_number: formData.socsoNumber || null,
+        eis_number: formData.eisNumber || null,
+        tax_number: formData.taxNumber || null,
+        address: formData.address || null,
+        city: formData.city || null,
+        state: formData.state || null,
+        postcode: formData.postcode || null,
+        phone: formData.phone || null,
+        email: formData.email || null,
+        emergency_contact_name: formData.emergencyContactName || null,
+        emergency_contact_relation: formData.emergencyContactRelation || null,
+        emergency_contact_phone: formData.emergencyContactPhone || null,
+        bank_name: formData.bankName || null,
+        account_number: formData.accountNumber || null,
+        basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
+        allowances: formData.allowances ? parseFloat(formData.allowances) : null,
+        created_by: user.id
+      };
+      
+      console.log("Employee data to insert:", employeeData);
+
       const { data, error } = await supabase
         .from('employees')
-        .insert({
-          employee_id: formData.employeeId || null,
-          full_name: formData.fullName,
-          ic_number: formData.icNumber || null,
-          passport_number: formData.passportNumber || null,
-          date_of_birth: formData.dateOfBirth || null,
-          gender: formData.gender || null,
-          nationality: formData.nationality || 'Malaysian',
-          marital_status: formData.maritalStatus || null,
-          race: formData.race || null,
-          religion: formData.religion || null,
-          job_title: formData.jobTitle,
-          department: formData.department,
-          start_date: formData.startDate,
-          employment_type: formData.employmentType || 'Permanent',
-          probation_period: formData.probationPeriod ? parseInt(formData.probationPeriod) : 3,
-          reporting_manager: formData.reportingManager || null,
-          work_location: formData.workLocation || null,
-          epf_number: formData.epfNumber || null,
-          socso_number: formData.socsoNumber || null,
-          eis_number: formData.eisNumber || null,
-          tax_number: formData.taxNumber || null,
-          address: formData.address || null,
-          city: formData.city || null,
-          state: formData.state || null,
-          postcode: formData.postcode || null,
-          phone: formData.phone || null,
-          email: formData.email || null,
-          emergency_contact_name: formData.emergencyContactName || null,
-          emergency_contact_relation: formData.emergencyContactRelation || null,
-          emergency_contact_phone: formData.emergencyContactPhone || null,
-          bank_name: formData.bankName || null,
-          account_number: formData.accountNumber || null,
-          basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
-          allowances: formData.allowances ? parseFloat(formData.allowances) : null,
-        })
+        .insert(employeeData)
         .select();
 
       if (error) {
         console.error("Supabase error details:", error);
+        console.error("Error code:", error.code);
+        console.error("Error message:", error.message);
+        console.error("Error details:", error.details);
+        console.error("Error hint:", error.hint);
         throw error;
       }
 
@@ -117,8 +144,10 @@ export const useEmployees = () => {
         errorMessage = error.message;
       } else if (error.message?.includes("duplicate")) {
         errorMessage = "An employee with this ID already exists.";
-      } else if (error.message?.includes("permission")) {
+      } else if (error.message?.includes("permission") || error.message?.includes("row-level security")) {
         errorMessage = "You don't have permission to add employees. Please contact your administrator.";
+      } else if (error.message?.includes("not authenticated")) {
+        errorMessage = "You need to be logged in to add employees.";
       }
       
       toast({
