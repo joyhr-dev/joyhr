@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [peopleSubTab, setPeopleSubTab] = useState("dashboard");
+  const [companySettingsSubTab, setCompanySettingsSubTab] = useState("company-info");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
 
@@ -78,6 +79,8 @@ const HRApp = () => {
           onTabChange={setActiveTab}
           peopleSubTab={peopleSubTab}
           onPeopleSubTabChange={setPeopleSubTab}
+          companySettingsSubTab={companySettingsSubTab}
+          onCompanySettingsSubTabChange={setCompanySettingsSubTab}
         />
 
         {/* Main Content */}
@@ -114,10 +117,14 @@ const HRApp = () => {
               </TabsContent>
             )}
 
-            {/* Company Settings - available for HR/Company admins */}
+            {/* Company Settings with submenu navigation */}
             {(user.role === 'company_admin' || user.role === 'hr_admin') && (
               <TabsContent value="company-settings" className="mt-0">
-                <CompanySettings user={user} />
+                <CompanySettings 
+                  user={user} 
+                  initialSubTab={companySettingsSubTab}
+                  onSubTabChange={setCompanySettingsSubTab}
+                />
               </TabsContent>
             )}
 

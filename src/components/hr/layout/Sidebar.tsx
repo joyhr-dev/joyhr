@@ -32,6 +32,8 @@ interface SidebarProps {
   onTabChange: (tab: string) => void;
   peopleSubTab?: string;
   onPeopleSubTabChange?: (tab: string) => void;
+  companySettingsSubTab?: string;
+  onCompanySettingsSubTabChange?: (tab: string) => void;
 }
 
 export const Sidebar = ({ 
@@ -39,9 +41,12 @@ export const Sidebar = ({
   activeTab, 
   onTabChange, 
   peopleSubTab = "dashboard",
-  onPeopleSubTabChange
+  onPeopleSubTabChange,
+  companySettingsSubTab = "company-info",
+  onCompanySettingsSubTabChange
 }: SidebarProps) => {
   const [isPeopleExpanded, setIsPeopleExpanded] = useState(activeTab === "people");
+  const [isCompanySettingsExpanded, setIsCompanySettingsExpanded] = useState(activeTab === "company-settings");
 
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
 
@@ -62,7 +67,22 @@ export const Sidebar = ({
     { id: "leave", label: "Leave", icon: Calendar },
     ...(isAdmin ? [
       { id: "users", label: "User Management", icon: UserCog },
-      { id: "company-settings", label: "Company Settings", icon: Building }
+      { 
+        id: "company-settings", 
+        label: "Company Settings", 
+        icon: Building,
+        hasSubmenu: true,
+        submenuItems: [
+          { id: "company-info", label: "Company Information" },
+          { id: "departments", label: "Departments" },
+          { id: "employee-types", label: "Employee Types" },
+          { id: "grade-levels", label: "Grade Levels" },
+          { id: "working-hours", label: "Working Hours" },
+          { id: "leave-types", label: "Leave Types" },
+          { id: "policies", label: "Policies" },
+          { id: "system-settings", label: "System Settings" }
+        ]
+      }
     ] : []),
     { id: "settings", label: "Settings", icon: Settings }
   ];
@@ -73,17 +93,30 @@ export const Sidebar = ({
       if (!isPeopleExpanded) {
         onTabChange(itemId);
       }
+    } else if (itemId === "company-settings") {
+      setIsCompanySettingsExpanded(!isCompanySettingsExpanded);
+      if (!isCompanySettingsExpanded) {
+        onTabChange(itemId);
+      }
     } else {
       onTabChange(itemId);
       if (itemId !== "people") {
         setIsPeopleExpanded(false);
       }
+      if (itemId !== "company-settings") {
+        setIsCompanySettingsExpanded(false);
+      }
     }
   };
 
-  const handleSubmenuClick = (submenuId: string) => {
-    onPeopleSubTabChange?.(submenuId);
-    onTabChange("people");
+  const handleSubmenuClick = (parentId: string, submenuId: string) => {
+    if (parentId === "people") {
+      onPeopleSubTabChange?.(submenuId);
+      onTabChange("people");
+    } else if (parentId === "company-settings") {
+      onCompanySettingsSubTabChange?.(submenuId);
+      onTabChange("company-settings");
+    }
   };
 
   return (
@@ -106,6 +139,8 @@ export const Sidebar = ({
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const isExpanded = (item.id === "people" && isPeopleExpanded) || 
+                               (item.id === "company-settings" && isCompanySettingsExpanded);
               
               return (
                 <div key={item.id}>
@@ -123,7 +158,7 @@ export const Sidebar = ({
                     <span className="flex-1 text-left">{item.label}</span>
                     {item.hasSubmenu && (
                       <div className="ml-auto">
-                        {isPeopleExpanded && activeTab === "people" ? (
+                        {isExpanded && activeTab === item.id ? (
                           <ChevronDown className="w-4 h-4" />
                         ) : (
                           <ChevronRight className="w-4 h-4" />
@@ -133,7 +168,7 @@ export const Sidebar = ({
                   </Button>
 
                   {/* Submenu for People */}
-                  {item.hasSubmenu && isPeopleExpanded && activeTab === "people" && (
+                  {item.id === "people" && item.hasSubmenu && isPeopleExpanded && activeTab === "people" && (
                     <div className="ml-7 mt-1 space-y-1">
                       {item.submenuItems?.map((submenu) => (
                         <Button
@@ -146,7 +181,29 @@ export const Sidebar = ({
                               ? "bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
                               : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
                           )}
-                          onClick={() => handleSubmenuClick(submenu.id)}
+                          onClick={() => handleSubmenuClick("people", submenu.id)}
+                        >
+                          {submenu.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Submenu for Company Settings */}
+                  {item.id === "company-settings" && item.hasSubmenu && isCompanySettingsExpanded && activeTab === "company-settings" && (
+                    <div className="ml-7 mt-1 space-y-1">
+                      {item.submenuItems?.map((submenu) => (
+                        <Button
+                          key={submenu.id}
+                          variant="ghost"
+                          size="sm"
+                          className={cn(
+                            "w-full justify-start text-sm",
+                            companySettingsSubTab === submenu.id
+                              ? "bg-blue-50 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400"
+                              : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
+                          )}
+                          onClick={() => handleSubmenuClick("company-settings", submenu.id)}
                         >
                           {submenu.label}
                         </Button>

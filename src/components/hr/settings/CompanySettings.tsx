@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CompanySettingsNavigation } from "./CompanySettingsNavigation";
 import { CompanyInformation } from "./sections/CompanyInformation";
 import { DepartmentsManagement } from "./sections/DepartmentsManagement";
@@ -25,10 +25,16 @@ interface User {
 
 interface CompanySettingsProps {
   user: User;
+  initialSubTab?: string;
+  onSubTabChange?: (tab: string) => void;
 }
 
-export const CompanySettings = ({ user }: CompanySettingsProps) => {
-  const [activeTab, setActiveTab] = useState("company-info");
+export const CompanySettings = ({ 
+  user, 
+  initialSubTab = "company-info", 
+  onSubTabChange 
+}: CompanySettingsProps) => {
+  const [activeTab, setActiveTab] = useState(initialSubTab);
   
   // State for manageable lists
   const [employeeTypes, setEmployeeTypes] = useState([
@@ -45,6 +51,16 @@ export const CompanySettings = ({ user }: CompanySettingsProps) => {
     "Annual Leave", "Medical Leave", "Emergency Leave", 
     "Maternity Leave", "Paternity Leave", "Compassionate Leave"
   ]);
+
+  // Sync with external state
+  useEffect(() => {
+    setActiveTab(initialSubTab);
+  }, [initialSubTab]);
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    onSubTabChange?.(tab);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
@@ -126,7 +142,7 @@ export const CompanySettings = ({ user }: CompanySettingsProps) => {
     <div className="flex h-full">
       <CompanySettingsNavigation 
         activeTab={activeTab} 
-        onTabChange={setActiveTab} 
+        onTabChange={handleTabChange} 
       />
       <div className="flex-1 p-6 overflow-auto">
         {renderContent()}
