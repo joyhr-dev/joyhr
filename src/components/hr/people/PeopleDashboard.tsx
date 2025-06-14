@@ -121,11 +121,19 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="overview" className="w-full">
+      <Tabs defaultValue="employees" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="employees">All Employees</TabsTrigger>
+          <TabsTrigger value="overview">Analytics Overview</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="employees" className="space-y-6">
+          <PeopleTable 
+            employees={employees} 
+            onEmployeeUpdated={refreshEmployees}
+            onAddEmployee={onAddEmployee}
+          />
+        </TabsContent>
 
         <TabsContent value="overview" className="space-y-6">
           {/* Quick Actions */}
