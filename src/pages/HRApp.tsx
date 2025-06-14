@@ -10,21 +10,22 @@ import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
 import { Settings } from "@/components/hr/layout/Settings";
-
-// Mock user data
-const mockUser = {
-  id: "1",
-  name: "John Doe",
-  email: "john.doe@company.com",
-  role: "company_admin", // 'employee', 'hr_admin', 'company_admin'
-  avatar: "",
-  department: "Engineering",
-  position: "Senior Developer"
-};
+import { useAuth } from "@/contexts/AuthContext";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [user] = useState(mockUser);
+  const { profile, userRole } = useAuth();
+
+  // Create user object compatible with existing components
+  const user = {
+    id: profile?.id || "",
+    name: `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim() || "User",
+    email: profile?.email || "",
+    role: userRole?.role || "employee",
+    avatar: profile?.avatar_url || "",
+    department: profile?.department || "General",
+    position: profile?.position || "Employee"
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

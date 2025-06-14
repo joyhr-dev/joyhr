@@ -11,9 +11,10 @@ import {
   DropdownMenuSeparator, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe } from "lucide-react";
+import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe, LogOut } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { HelpGuide } from "@/components/help/HelpGuide";
 
@@ -34,6 +35,7 @@ interface HeaderProps {
 export const Header = ({ user }: HeaderProps) => {
   const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
+  const { signOut } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
@@ -74,6 +76,10 @@ export const Header = ({ user }: HeaderProps) => {
       case 'dark': return <Moon className="w-4 h-4" />;
       default: return <Monitor className="w-4 h-4" />;
     }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
   };
 
   return (
@@ -177,16 +183,37 @@ export const Header = ({ user }: HeaderProps) => {
               </Badge>
 
               {/* User Avatar and Info */}
-              <div className="flex items-center space-x-3">
-                <Avatar className="w-8 h-8">
-                  <AvatarImage src={user.avatar} />
-                  <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                </Avatar>
-                <div className="text-sm">
-                  <div className="font-medium text-gray-900 dark:text-gray-100">{user.name}</div>
-                  <div className="text-gray-500 dark:text-gray-400">{user.position}</div>
-                </div>
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-auto rounded-md px-3">
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="w-8 h-8">
+                        <AvatarImage src={user.avatar} />
+                        <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                      </Avatar>
+                      <div className="text-sm">
+                        <div className="font-medium text-gray-900 dark:text-gray-100">{user.name}</div>
+                        <div className="text-gray-500 dark:text-gray-400">{user.position}</div>
+                      </div>
+                    </div>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">{user.name}</p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
