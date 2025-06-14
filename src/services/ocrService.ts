@@ -15,10 +15,17 @@ interface ExtractedData {
 export class OCRService {
   private static async extractTextFromImage(imageFile: File): Promise<OCRResult> {
     try {
-      // Enhanced OCR configuration for Malaysian documents
+      // Enhanced OCR configuration specifically for Malaysian MyKad
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
         logger: m => console.log(m),
+        // Optimized settings for Malaysian IC cards
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@/- ',
+        tessedit_pageseg_mode: '6', // Assume a single uniform block of vertically aligned text
+        tessedit_ocr_engine_mode: '1', // Neural nets LSTM engine only
       });
+      
+      console.log('Raw OCR text:', result.data.text);
+      console.log('OCR confidence:', result.data.confidence);
       
       return {
         text: result.data.text,
@@ -30,32 +37,68 @@ export class OCRService {
     }
   }
 
+  private static preprocessImage(canvas: HTMLCanvasElement): HTMLCanvasElement {
+    const ctx = canvas.getContext('2d')!;
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+
+    // Enhance contrast and convert to grayscale
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      
+      // Apply threshold for better text clarity
+      const threshold = gray > 128 ? 255 : 0;
+      
+      data[i] = threshold;     // Red
+      data[i + 1] = threshold; // Green
+      data[i + 2] = threshold; // Blue
+      // Alpha channel remains unchanged
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+  }
+
   private static extractICNumber(text: string): string | undefined {
-    // Malaysian IC format: XXXXXX-XX-XXXX (with possible OCR variations)
+    console.log('Searching for IC number in text:', text);
+    
+    // Enhanced Malaysian IC patterns with better OCR error handling
     const icPatterns = [
-      /\b\d{6}-\d{2}-\d{4}\b/g,           // Standard format
-      /\b\d{6}\s*-\s*\d{2}\s*-\s*\d{4}\b/g, // With spaces
-      /\b\d{12}\b/g,                       // Without dashes (12 consecutive digits)
-      /\b\d{6}\s+\d{2}\s+\d{4}\b/g        // Space separated
+      /\b\d{6}[-\s]*\d{2}[-\s]*\d{4}\b/g,           // Standard format with optional spaces
+      /\b\d{12}\b/g,                                 // 12 consecutive digits
+      /\b\d{6}\s+\d{2}\s+\d{4}\b/g,                // Space separated
+      /\b\d{6}[oO0]\d{1}[-\s]*\d{4}\b/g,           // OCR might confuse O with 0
+      /\b\d{6}[lI1]\d{1}[-\s]*\d{4}\b/g,           // OCR might confuse 1 with l or I
     ];
     
     for (const pattern of icPatterns) {
       const matches = text.match(pattern);
       if (matches) {
-        let icNumber = matches[0].replace(/\s/g, ''); // Remove spaces
-        // Format to standard XXXXXX-XX-XXXX if needed
-        if (icNumber.length === 12 && !icNumber.includes('-')) {
-          icNumber = `${icNumber.substring(0, 6)}-${icNumber.substring(6, 8)}-${icNumber.substring(8, 12)}`;
+        for (const match of matches) {
+          let icNumber = match
+            .replace(/[oO]/g, '0')  // Convert O to 0
+            .replace(/[lI]/g, '1')  // Convert l,I to 1
+            .replace(/\s/g, '');    // Remove spaces
+          
+          // Validate the IC number format
+          if (icNumber.length === 12 && /^\d{12}$/.test(icNumber)) {
+            // Format to standard XXXXXX-XX-XXXX
+            icNumber = `${icNumber.substring(0, 6)}-${icNumber.substring(6, 8)}-${icNumber.substring(8, 12)}`;
+            console.log('Extracted and formatted IC number:', icNumber);
+            return icNumber;
+          }
         }
-        console.log('Extracted IC number:', icNumber);
-        return icNumber;
       }
     }
+    
+    console.log('No valid IC number found');
     return undefined;
   }
 
   private static deriveDateOfBirthFromIC(icNumber: string): string | undefined {
     if (!icNumber) return undefined;
+    
+    console.log('Deriving date of birth from IC:', icNumber);
     
     // Extract first 6 digits (YYMMDD format)
     const cleanIC = icNumber.replace(/[-\s]/g, '');
@@ -85,6 +128,8 @@ export class OCRService {
   private static deriveGenderFromIC(icNumber: string): string | undefined {
     if (!icNumber) return undefined;
     
+    console.log('Deriving gender from IC:', icNumber);
+    
     // Extract last digit
     const cleanIC = icNumber.replace(/[-\s]/g, '');
     if (cleanIC.length < 12) return undefined;
@@ -97,57 +142,62 @@ export class OCRService {
   }
 
   private static extractFullName(text: string): string | undefined {
-    const lines = text.split('\n').filter(line => line.trim().length > 0);
-    console.log('OCR text lines for name extraction:', lines);
+    console.log('Starting name extraction from OCR text');
     
-    // Clean each line and remove common OCR artifacts
+    // Split text into lines and clean them
+    const lines = text.split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+    
+    console.log('OCR text lines:', lines);
+    
+    // Clean and normalize each line
     const cleanedLines = lines.map(line => {
       return line
-        .replace(/[|_=]/g, '') // Remove common OCR artifacts
-        .replace(/\s+/g, ' ')  // Normalize spaces
+        .replace(/[|_=~`]/g, '')           // Remove OCR artifacts
+        .replace(/\s+/g, ' ')             // Normalize spaces
+        .replace(/[^\w\s@/-]/g, '')       // Keep only alphanumeric, spaces, and common symbols
         .trim()
         .toUpperCase();
-    }).filter(line => line.length > 0);
+    }).filter(line => line.length > 2);
     
-    console.log('Cleaned OCR text lines:', cleanedLines);
+    console.log('Cleaned lines for name extraction:', cleanedLines);
     
-    // Step 1: Find IC number line to establish position reference
+    // Strategy 1: Find IC number and look for name above it
     let icLineIndex = -1;
     for (let i = 0; i < cleanedLines.length; i++) {
       if (/\d{6}[-\s]?\d{2}[-\s]?\d{4}/.test(cleanedLines[i])) {
         icLineIndex = i;
-        console.log('Found IC number at line index:', i, '→', cleanedLines[i]);
+        console.log('Found IC at line', i, ':', cleanedLines[i]);
         break;
       }
     }
     
-    // Step 2: Look for name in lines ABOVE the IC number
+    // Look for name in lines above IC
     if (icLineIndex > 0) {
-      // Search backwards from IC line to find the name
       for (let i = icLineIndex - 1; i >= 0; i--) {
         const line = cleanedLines[i];
         
-        // Skip system text and labels
-        if (this.isSystemText(line)) {
-          console.log('Skipping system text:', line);
-          continue;
-        }
-        
-        // Check if this looks like a name
-        if (this.isValidName(line)) {
+        if (this.isValidMalaysianName(line)) {
           console.log('Found name above IC:', line);
-          return line;
+          return this.formatMalaysianName(line);
         }
       }
     }
     
-    // Step 3: Fallback - look for names anywhere in the text
+    // Strategy 2: Look for Malaysian name patterns throughout the text
     for (const line of cleanedLines) {
-      if (this.isSystemText(line)) continue;
-      
-      if (this.isValidName(line)) {
-        console.log('Found name via fallback search:', line);
-        return line;
+      if (this.isValidMalaysianName(line)) {
+        console.log('Found name via pattern matching:', line);
+        return this.formatMalaysianName(line);
+      }
+    }
+    
+    // Strategy 3: Look for lines with multiple words that could be names
+    for (const line of cleanedLines) {
+      if (this.couldBeMalaysianName(line)) {
+        console.log('Found potential name:', line);
+        return this.formatMalaysianName(line);
       }
     }
     
@@ -155,43 +205,74 @@ export class OCRService {
     return undefined;
   }
   
+  private static isValidMalaysianName(line: string): boolean {
+    // Skip obvious system text
+    if (this.isSystemText(line)) return false;
+    
+    // Must be reasonable length
+    if (line.length < 3 || line.length > 50) return false;
+    
+    // Should contain mostly letters
+    const letterCount = (line.match(/[A-Z]/g) || []).length;
+    if (letterCount < 4) return false;
+    
+    // Should have at least 2 words for Malaysian names
+    const words = line.split(/\s+/).filter(word => word.length > 1);
+    if (words.length < 2) return false;
+    
+    // Each word should be mostly alphabetic
+    const validWords = words.filter(word => /^[A-Z]+$/.test(word) && word.length > 1);
+    if (validWords.length < 2) return false;
+    
+    // Check for common Malaysian name patterns
+    const malayPatterns = /BIN|BINTI|A\/L|A\/P|MOHD|MUHAMMAD|SITI|NUR/;
+    const hasCommonPattern = malayPatterns.test(line);
+    
+    // Higher confidence if contains Malaysian name patterns
+    if (hasCommonPattern) return true;
+    
+    // Otherwise, check if it's a reasonable name format
+    return validWords.length >= 2 && letterCount / line.length > 0.6;
+  }
+  
+  private static couldBeMalaysianName(line: string): boolean {
+    if (this.isSystemText(line)) return false;
+    
+    const words = line.split(/\s+/).filter(word => word.length > 1);
+    if (words.length < 2 || words.length > 6) return false;
+    
+    // All words should be alphabetic
+    const allAlphabetic = words.every(word => /^[A-Z]+$/.test(word));
+    
+    return allAlphabetic && line.length >= 6 && line.length <= 40;
+  }
+  
   private static isSystemText(line: string): boolean {
     const systemKeywords = [
       'MALAYSIA', 'IDENTITY', 'CARD', 'MYKAD', 'PENDAFTARAN', 'NEGARA',
       'ALAMAT', 'ADDRESS', 'WARGANEGARA', 'CITIZENSHIP', 'JANTINA', 'SEX',
-      'TARIKH', 'LAHIR', 'DATE', 'BIRTH', 'TEMPAT', 'PLACE'
+      'TARIKH', 'LAHIR', 'DATE', 'BIRTH', 'TEMPAT', 'PLACE', 'KAD', 'PENGENALAN',
+      'NATIONALITY', 'RELIGION', 'AGAMA', 'RACE', 'BANGSA'
     ];
     
-    return systemKeywords.some(keyword => line.includes(keyword)) ||
-           line.length < 3 ||
-           line.length > 50 ||
-           /^\d+$/.test(line) || // Pure numbers
-           /^[-\s@/]+$/.test(line); // Only symbols/spaces
+    // Check for system keywords
+    if (systemKeywords.some(keyword => line.includes(keyword))) return true;
+    
+    // Check for pure numbers or symbols
+    if (/^\d+$/.test(line) || /^[-\s@/]+$/.test(line)) return true;
+    
+    // Check for very short or very long lines
+    if (line.length < 3 || line.length > 50) return true;
+    
+    return false;
   }
   
-  private static isValidName(line: string): boolean {
-    // Must contain at least 2 alphabetic characters
-    if (!/[A-Z].*[A-Z]/.test(line)) return false;
-    
-    // Should be reasonable length for a name
-    if (line.length < 3 || line.length > 40) return false;
-    
-    // Should contain mostly letters and spaces
-    const alphaSpaceCount = (line.match(/[A-Z\s]/g) || []).length;
-    const totalLength = line.length;
-    
-    // At least 70% should be letters or spaces
-    if (alphaSpaceCount / totalLength < 0.7) return false;
-    
-    // Should have at least 2 words for Malaysian names
-    const words = line.split(/\s+/).filter(word => word.length > 0);
-    if (words.length < 2) return false;
-    
-    // Each word should be mostly alphabetic
-    const validWords = words.filter(word => /^[A-Z]+$/.test(word));
-    if (validWords.length < 2) return false;
-    
-    return true;
+  private static formatMalaysianName(name: string): string {
+    // Clean up the name and ensure proper capitalization
+    return name
+      .split(/\s+/)
+      .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+      .join(' ');
   }
 
   public static async extractDataFromPDF(file: File): Promise<ExtractedData> {
@@ -203,18 +284,16 @@ export class OCRService {
     let imageFile: File;
     
     if (file.type.includes('pdf')) {
-      // For now, we'll ask user to convert PDF to image manually
-      // In production, you might want to use pdf2pic or similar library
-      throw new Error('Please convert PDF to image (JPG/PNG) and upload the image file for OCR processing');
+      throw new Error('Please convert PDF to image (JPG/PNG) and upload the image file for better OCR accuracy');
     } else {
       imageFile = file;
     }
 
+    console.log('Processing Malaysian MyKad image for OCR...');
     const ocrResult = await this.extractTextFromImage(imageFile);
-    console.log('Extracted text from Malaysian IC:', ocrResult.text);
     
-    if (ocrResult.confidence < 60) {
-      console.warn('Low OCR confidence for Malaysian IC:', ocrResult.confidence);
+    if (ocrResult.confidence < 50) {
+      console.warn('Low OCR confidence detected:', ocrResult.confidence);
     }
 
     // Extract IC number first as it's needed for deriving other data
@@ -227,7 +306,7 @@ export class OCRService {
       gender: this.deriveGenderFromIC(icNumber || ''),
     };
 
-    console.log('Extracted data from Malaysian IC:', extractedData);
+    console.log('Final extracted data from Malaysian MyKad:', extractedData);
     return extractedData;
   }
 }
