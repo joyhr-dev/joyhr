@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -166,6 +165,9 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     }
   };
 
+  // Get the current step's icon component
+  const CurrentStepIcon = onboardingSteps[currentStep - 1]?.icon;
+
   return (
     <div className="space-y-6">
       <OnboardingProgressIndicator 
@@ -176,8 +178,8 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            {onboardingSteps[currentStep - 1]?.icon && (
-              <onboardingSteps[currentStep - 1].icon className="w-5 h-5" />
+            {CurrentStepIcon && (
+              <CurrentStepIcon className="w-5 h-5" />
             )}
             <span>{onboardingSteps[currentStep - 1]?.title}</span>
           </CardTitle>
