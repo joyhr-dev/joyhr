@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeopleDashboard } from "./people/PeopleDashboard";
 import { EmployeeOnboarding } from "./people/EmployeeOnboarding";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface User {
   id: string;
@@ -26,6 +27,7 @@ export const PeopleManagement = ({
 }: PeopleManagementProps) => {
   const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { t } = useLanguage();
 
   useEffect(() => {
     setActiveSubTab(initialSubTab);
@@ -59,7 +61,7 @@ export const PeopleManagement = ({
         return "Complete the onboarding process for new team members";
       case "dashboard":
       default:
-        return "Manage your workforce with comprehensive employee tools";
+        return t('nav.people');
     }
   };
 

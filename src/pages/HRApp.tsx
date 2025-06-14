@@ -14,6 +14,7 @@ import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 import { FloatingActionButtons } from "@/components/hr/layout/FloatingActionButtons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -21,6 +22,7 @@ const HRApp = () => {
   const [companySettingsSubTab, setCompanySettingsSubTab] = useState("company-info");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   // Create user object compatible with existing components
   const user = {
@@ -47,7 +49,7 @@ const HRApp = () => {
   const handleQuickLeave = () => {
     setActiveTab("leave");
     toast({
-      title: "Leave Request",
+      title: t('nav.leave'),
       description: "Redirected to Leave Management to submit a request.",
     });
   };
@@ -55,7 +57,7 @@ const HRApp = () => {
   const handleClockIn = () => {
     setActiveTab("attendance");
     toast({
-      title: "Attendance",
+      title: t('nav.attendance'),
       description: "Redirected to Attendance Management for clock in/out.",
     });
   };
@@ -63,7 +65,7 @@ const HRApp = () => {
   const handleQuickPayroll = () => {
     setActiveTab("payroll");
     toast({
-      title: "Payroll",
+      title: t('nav.payroll'),
       description: "Redirected to Payroll Management.",
     });
   };

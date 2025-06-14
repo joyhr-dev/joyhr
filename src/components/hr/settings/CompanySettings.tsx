@@ -5,6 +5,7 @@ import { DepartmentsManagement } from "./sections/DepartmentsManagement";
 import { WorkingHoursSettings } from "./sections/WorkingHoursSettings";
 import { ManageableListSettings } from "./sections/ManageableListSettings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { 
   Briefcase, 
   Calendar, 
@@ -34,6 +35,7 @@ export const CompanySettings = ({
   onSubTabChange 
 }: CompanySettingsProps) => {
   const [activeTab, setActiveTab] = useState(initialSubTab);
+  const { t } = useLanguage();
   
   // State for manageable lists
   const [employeeTypes, setEmployeeTypes] = useState([
@@ -72,7 +74,7 @@ export const CompanySettings = ({
       case "employee-types":
         return (
           <ManageableListSettings
-            title="Employee Types"
+            title={t('nav.employee-types')}
             description="Manage different types of employment contracts"
             icon={Briefcase}
             items={employeeTypes}
@@ -83,7 +85,7 @@ export const CompanySettings = ({
       case "grade-levels":
         return (
           <ManageableListSettings
-            title="Grade Levels"
+            title={t('nav.grade-levels')}
             description="Manage organizational hierarchy and grade levels"
             icon={Shield}
             items={gradeLevels}
@@ -94,7 +96,7 @@ export const CompanySettings = ({
       case "leave-types":
         return (
           <ManageableListSettings
-            title="Leave Types"
+            title={t('nav.leave-types')}
             description="Manage different types of leave available to employees"
             icon={Calendar}
             items={leaveTypes}
@@ -108,7 +110,7 @@ export const CompanySettings = ({
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <FileText className="w-5 h-5" />
-                <span>Company Policies</span>
+                <span>{t('nav.policies')}</span>
               </CardTitle>
               <CardDescription>Manage company policies and documents</CardDescription>
             </CardHeader>
@@ -123,7 +125,7 @@ export const CompanySettings = ({
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Settings className="w-5 h-5" />
-                <span>System Settings</span>
+                <span>{t('nav.system-settings')}</span>
               </CardTitle>
               <CardDescription>Configure system-wide settings and preferences</CardDescription>
             </CardHeader>

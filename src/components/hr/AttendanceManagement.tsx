@@ -38,7 +38,7 @@ export const AttendanceManagement = ({ user }: AttendanceManagementProps) => {
   return (
     <div className="space-y-6">
       <div className="bg-gradient-to-r from-green-600 to-emerald-600 dark:from-green-800 dark:to-emerald-800 rounded-lg p-6 text-white">
-        <h2 className="text-2xl font-bold mb-2">Attendance Management</h2>
+        <h2 className="text-2xl font-bold mb-2">{t('nav.attendance')}</h2>
         <p className="text-green-100">Track, manage and analyze attendance data</p>
       </div>
 
@@ -49,7 +49,7 @@ export const AttendanceManagement = ({ user }: AttendanceManagementProps) => {
             className="flex items-center space-x-2"
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Dashboard</span>
+            <span>{t('nav.dashboard')}</span>
           </TabsTrigger>
           <TabsTrigger 
             value="clock-in" 

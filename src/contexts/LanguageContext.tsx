@@ -65,6 +65,15 @@ const translations = {
     'settings.profile.description': 'Update your personal information',
     'settings.coming.soon': 'Profile settings coming soon...',
     
+    // Employee Onboarding
+    'onboarding.personal.info': 'Personal Information',
+    'onboarding.employment.details': 'Employment Details',
+    'onboarding.contact.emergency': 'Contact & Emergency',
+    'onboarding.banking.salary': 'Banking & Salary',
+    'onboarding.statutory': 'Statutory Requirements',
+    'onboarding.documents': 'Documents',
+    'onboarding.review.submit': 'Review & Submit',
+    
     // Common
     'language': 'Language',
     'help': 'Help',
@@ -127,6 +136,15 @@ const translations = {
     'settings.profile.description': 'Kemas kini maklumat peribadi anda',
     'settings.coming.soon': 'Tetapan profil akan datang...',
     
+    // Employee Onboarding
+    'onboarding.personal.info': 'Maklumat Peribadi',
+    'onboarding.employment.details': 'Butiran Pekerjaan',
+    'onboarding.contact.emergency': 'Hubungan & Kecemasan',
+    'onboarding.banking.salary': 'Perbankan & Gaji',
+    'onboarding.statutory': 'Keperluan Berkanun',
+    'onboarding.documents': 'Dokumen',
+    'onboarding.review.submit': 'Semak & Hantar',
+    
     // Common
     'language': 'Bahasa',
     'help': 'Bantuan',
@@ -188,6 +206,15 @@ const translations = {
     'settings.profile': '个人资料设置',
     'settings.profile.description': '更新您的个人信息',
     'settings.coming.soon': '个人资料设置即将推出...',
+    
+    // Employee Onboarding
+    'onboarding.personal.info': '个人信息',
+    'onboarding.employment.details': '雇佣详情',
+    'onboarding.contact.emergency': '联系方式与紧急联系人',
+    'onboarding.banking.salary': '银行与薪资',
+    'onboarding.statutory': '法定要求',
+    'onboarding.documents': '文件',
+    'onboarding.review.submit': '审核与提交',
     
     // Common
     'language': '语言',
