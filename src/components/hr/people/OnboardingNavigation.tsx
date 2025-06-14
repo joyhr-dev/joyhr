@@ -1,6 +1,6 @@
 
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, CheckCircle, Loader2 } from "lucide-react";
 
 interface OnboardingNavigationProps {
   currentStep: number;
@@ -8,6 +8,7 @@ interface OnboardingNavigationProps {
   onPrevious: () => void;
   onNext: () => void;
   onSubmit: () => void;
+  isSubmitting?: boolean;
 }
 
 export const OnboardingNavigation = ({ 
@@ -15,26 +16,36 @@ export const OnboardingNavigation = ({
   totalSteps, 
   onPrevious, 
   onNext, 
-  onSubmit 
+  onSubmit,
+  isSubmitting = false
 }: OnboardingNavigationProps) => {
   return (
     <div className="flex justify-between">
       <Button 
         variant="outline" 
         onClick={onPrevious}
-        disabled={currentStep === 1}
+        disabled={currentStep === 1 || isSubmitting}
       >
         <ChevronLeft className="w-4 h-4 mr-2" />
         Previous
       </Button>
       
       {currentStep === totalSteps ? (
-        <Button onClick={onSubmit}>
-          <CheckCircle className="w-4 h-4 mr-2" />
-          Submit & Complete Onboarding
+        <Button onClick={onSubmit} disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Submitting...
+            </>
+          ) : (
+            <>
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Submit & Complete Onboarding
+            </>
+          )}
         </Button>
       ) : (
-        <Button onClick={onNext}>
+        <Button onClick={onNext} disabled={isSubmitting}>
           Next
           <ChevronRight className="w-4 h-4 ml-2" />
         </Button>

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -9,7 +10,6 @@ import {
   CheckCircle,
   FileText
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { OnboardingProgressIndicator } from "./OnboardingProgressIndicator";
 import { OnboardingNavigation } from "./OnboardingNavigation";
 import { PersonalInformationStep } from "./steps/PersonalInformationStep";
@@ -19,6 +19,7 @@ import { ContactEmergencyStep } from "./steps/ContactEmergencyStep";
 import { BankingSalaryStep } from "./steps/BankingSalaryStep";
 import { DocumentsStep } from "./steps/DocumentsStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
+import { useEmployees, EmployeeFormData } from "@/hooks/useEmployees";
 
 interface User {
   id: string;
@@ -45,7 +46,7 @@ const onboardingSteps = [
 
 export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
   const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<EmployeeFormData>({
     // Personal Information
     fullName: "",
     icNumber: "",
@@ -89,12 +90,9 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     accountNumber: "",
     basicSalary: "",
     allowances: "",
-    
-    // Documents
-    documents: []
   });
 
-  const { toast } = useToast();
+  const { createEmployee, isLoading } = useEmployees();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -112,11 +110,50 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     }
   };
 
-  const handleSubmit = () => {
-    toast({
-      title: "Employee Added Successfully",
-      description: "The new employee has been added to the system and onboarding process initiated.",
-    });
+  const handleSubmit = async () => {
+    try {
+      await createEmployee(formData);
+      // Reset form after successful submission
+      setFormData({
+        fullName: "",
+        icNumber: "",
+        passportNumber: "",
+        dateOfBirth: "",
+        gender: "",
+        nationality: "Malaysian",
+        maritalStatus: "",
+        race: "",
+        religion: "",
+        employeeId: "",
+        jobTitle: "",
+        department: "",
+        startDate: "",
+        employmentType: "Permanent",
+        probationPeriod: "3",
+        reportingManager: "",
+        workLocation: "",
+        epfNumber: "",
+        socsoNumber: "",
+        eisNumber: "",
+        taxNumber: "",
+        address: "",
+        city: "",
+        state: "",
+        postcode: "",
+        phone: "",
+        email: "",
+        emergencyContactName: "",
+        emergencyContactRelation: "",
+        emergencyContactPhone: "",
+        bankName: "",
+        accountNumber: "",
+        basicSalary: "",
+        allowances: "",
+      });
+      setCurrentStep(1);
+    } catch (error) {
+      console.error("Failed to submit employee:", error);
+    }
   };
 
   const renderStepContent = () => {
@@ -198,6 +235,7 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
         onPrevious={handlePrevious}
         onNext={handleNext}
         onSubmit={handleSubmit}
+        isSubmitting={isLoading}
       />
     </div>
   );

@@ -60,6 +60,129 @@ export type Database = {
         }
         Relationships: []
       }
+      employees: {
+        Row: {
+          account_number: string | null
+          address: string | null
+          allowances: number | null
+          bank_name: string | null
+          basic_salary: number | null
+          city: string | null
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          department: string
+          eis_number: string | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          emergency_contact_relation: string | null
+          employee_id: string | null
+          employment_type: string | null
+          epf_number: string | null
+          full_name: string
+          gender: string | null
+          ic_number: string | null
+          id: string
+          job_title: string
+          marital_status: string | null
+          nationality: string | null
+          passport_number: string | null
+          phone: string | null
+          postcode: string | null
+          probation_period: number | null
+          race: string | null
+          religion: string | null
+          reporting_manager: string | null
+          socso_number: string | null
+          start_date: string
+          state: string | null
+          tax_number: string | null
+          updated_at: string
+          work_location: string | null
+        }
+        Insert: {
+          account_number?: string | null
+          address?: string | null
+          allowances?: number | null
+          bank_name?: string | null
+          basic_salary?: number | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          department: string
+          eis_number?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          employee_id?: string | null
+          employment_type?: string | null
+          epf_number?: string | null
+          full_name: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title: string
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          probation_period?: number | null
+          race?: string | null
+          religion?: string | null
+          reporting_manager?: string | null
+          socso_number?: string | null
+          start_date: string
+          state?: string | null
+          tax_number?: string | null
+          updated_at?: string
+          work_location?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          address?: string | null
+          allowances?: number | null
+          bank_name?: string | null
+          basic_salary?: number | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          department?: string
+          eis_number?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          employee_id?: string | null
+          employment_type?: string | null
+          epf_number?: string | null
+          full_name?: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title?: string
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          probation_period?: number | null
+          race?: string | null
+          religion?: string | null
+          reporting_manager?: string | null
+          socso_number?: string | null
+          start_date?: string
+          state?: string | null
+          tax_number?: string | null
+          updated_at?: string
+          work_location?: string | null
+        }
+        Relationships: []
+      }
       leave_requests: {
         Row: {
           approved_at: string | null
