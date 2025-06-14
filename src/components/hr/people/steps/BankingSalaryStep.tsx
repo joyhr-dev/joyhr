@@ -2,18 +2,18 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface BankingSalaryStepProps {
-  formData: {
-    bankName: string;
-    accountNumber: string;
-    basicSalary: string;
-    allowances: string;
-  };
-  handleInputChange: (field: string, value: string) => void;
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
 }
 
-export const BankingSalaryStep = ({ formData, handleInputChange }: BankingSalaryStepProps) => {
+export const BankingSalaryStep = ({ formData, updateFormData }: BankingSalaryStepProps) => {
+  const handleInputChange = (field: string, value: string) => {
+    updateFormData({ [field]: value });
+  };
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Banking & Salary Information</h3>

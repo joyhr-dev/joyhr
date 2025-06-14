@@ -1,8 +1,14 @@
 
 import { Label } from "@/components/ui/label";
 import { Upload, FileText } from "lucide-react";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
-export const DocumentsStep = () => {
+interface DocumentsStepProps {
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
+}
+
+export const DocumentsStep = ({ formData, updateFormData }: DocumentsStepProps) => {
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Required Documents</h3>

@@ -2,18 +2,18 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Shield } from "lucide-react";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface StatutoryRequirementsStepProps {
-  formData: {
-    epfNumber: string;
-    socsoNumber: string;
-    eisNumber: string;
-    taxNumber: string;
-  };
-  handleInputChange: (field: string, value: string) => void;
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
 }
 
-export const StatutoryRequirementsStep = ({ formData, handleInputChange }: StatutoryRequirementsStepProps) => {
+export const StatutoryRequirementsStep = ({ formData, updateFormData }: StatutoryRequirementsStepProps) => {
+  const handleInputChange = (field: string, value: string) => {
+    updateFormData({ [field]: value });
+  };
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Malaysian Statutory Requirements</h3>

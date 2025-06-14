@@ -2,20 +2,18 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface EmploymentDetailsStepProps {
-  formData: {
-    employeeId: string;
-    jobTitle: string;
-    department: string;
-    startDate: string;
-    employmentType: string;
-    probationPeriod: string;
-  };
-  handleInputChange: (field: string, value: string) => void;
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
 }
 
-export const EmploymentDetailsStep = ({ formData, handleInputChange }: EmploymentDetailsStepProps) => {
+export const EmploymentDetailsStep = ({ formData, updateFormData }: EmploymentDetailsStepProps) => {
+  const handleInputChange = (field: string, value: string) => {
+    updateFormData({ [field]: value });
+  };
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Employment Details</h3>

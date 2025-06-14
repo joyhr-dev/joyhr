@@ -3,22 +3,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OCRFileUpload } from "../OCRFileUpload";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface PersonalInformationStepProps {
-  formData: {
-    fullName: string;
-    icNumber: string;
-    passportNumber: string;
-    dateOfBirth: string;
-    gender: string;
-    race: string;
-    religion: string;
-    maritalStatus: string;
-  };
-  handleInputChange: (field: string, value: string) => void;
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
 }
 
-export const PersonalInformationStep = ({ formData, handleInputChange }: PersonalInformationStepProps) => {
+export const PersonalInformationStep = ({ formData, updateFormData }: PersonalInformationStepProps) => {
+  const handleInputChange = (field: string, value: string) => {
+    updateFormData({ [field]: value });
+  };
+
   const handleOCRDataExtracted = (extractedData: any) => {
     // Auto-fill the form with extracted data
     Object.entries(extractedData).forEach(([key, value]) => {

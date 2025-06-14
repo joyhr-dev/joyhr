@@ -1,8 +1,8 @@
+
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { CheckCircle, Circle, ArrowLeft, ArrowRight } from "lucide-react";
+import { CheckCircle, Loader2, User, Briefcase, Phone, Shield, CreditCard, FileText, CheckSquare } from "lucide-react";
 import { OnboardingProgressIndicator } from "./OnboardingProgressIndicator";
 import { OnboardingNavigation } from "./OnboardingNavigation";
 import { PersonalInformationStep } from "./steps/PersonalInformationStep";
@@ -30,13 +30,13 @@ interface EmployeeOnboardingProps {
 }
 
 const steps = [
-  { id: 1, title: "Personal Information", description: "Basic personal details" },
-  { id: 2, title: "Employment Details", description: "Job and work information" },
-  { id: 3, title: "Contact & Emergency", description: "Contact and emergency details" },
-  { id: 4, title: "Statutory Requirements", description: "EPF, SOCSO, and tax information" },
-  { id: 5, title: "Banking & Salary", description: "Salary and banking details" },
-  { id: 6, title: "Documents", description: "Upload required documents" },
-  { id: 7, title: "Review & Submit", description: "Review and submit application" }
+  { id: 1, title: "Personal Information", description: "Basic personal details", icon: User },
+  { id: 2, title: "Employment Details", description: "Job and work information", icon: Briefcase },
+  { id: 3, title: "Contact & Emergency", description: "Contact and emergency details", icon: Phone },
+  { id: 4, title: "Statutory Requirements", description: "EPF, SOCSO, and tax information", icon: Shield },
+  { id: 5, title: "Banking & Salary", description: "Salary and banking details", icon: CreditCard },
+  { id: 6, title: "Documents", description: "Upload required documents", icon: FileText },
+  { id: 7, title: "Review & Submit", description: "Review and submit application", icon: CheckSquare }
 ];
 
 export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboardingProps) => {
@@ -164,7 +164,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
       case 6:
         return <DocumentsStep formData={formData} updateFormData={updateFormData} />;
       case 7:
-        return <ReviewSubmitStep formData={formData} onSubmit={handleSubmit} isLoading={isLoading} />;
+        return <ReviewSubmitStep formData={formData} />;
       default:
         return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
     }
@@ -189,7 +189,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
         </CardContent>
       </Card>
 
-      {currentStep < steps.length && (
+      {currentStep < steps.length ? (
         <OnboardingNavigation
           currentStep={currentStep}
           totalSteps={steps.length}
@@ -197,6 +197,25 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
           onNext={nextStep}
           canGoNext={true}
         />
+      ) : (
+        <div className="flex justify-between">
+          <Button variant="outline" onClick={prevStep} disabled={isLoading}>
+            Previous
+          </Button>
+          <Button onClick={handleSubmit} disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Submit & Complete Onboarding
+              </>
+            )}
+          </Button>
+        </div>
       )}
     </div>
   );

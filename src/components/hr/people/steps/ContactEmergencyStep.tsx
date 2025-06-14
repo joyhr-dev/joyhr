@@ -3,22 +3,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface ContactEmergencyStepProps {
-  formData: {
-    address: string;
-    city: string;
-    state: string;
-    postcode: string;
-    phone: string;
-    emergencyContactName: string;
-    emergencyContactRelation: string;
-    emergencyContactPhone: string;
-  };
-  handleInputChange: (field: string, value: string) => void;
+  formData: EmployeeFormData;
+  updateFormData: (updates: Partial<EmployeeFormData>) => void;
 }
 
-export const ContactEmergencyStep = ({ formData, handleInputChange }: ContactEmergencyStepProps) => {
+export const ContactEmergencyStep = ({ formData, updateFormData }: ContactEmergencyStepProps) => {
+  const handleInputChange = (field: string, value: string) => {
+    updateFormData({ [field]: value });
+  };
+
   return (
     <div className="space-y-4">
       <h3 className="text-lg font-semibold mb-4">Contact & Emergency Information</h3>

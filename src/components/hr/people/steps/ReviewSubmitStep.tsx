@@ -1,18 +1,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle } from "lucide-react";
+import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface ReviewSubmitStepProps {
-  formData: {
-    fullName: string;
-    icNumber: string;
-    jobTitle: string;
-    department: string;
-    employeeId: string;
-    startDate: string;
-    employmentType: string;
-    basicSalary: string;
-  };
+  formData: EmployeeFormData;
 }
 
 export const ReviewSubmitStep = ({ formData }: ReviewSubmitStepProps) => {
