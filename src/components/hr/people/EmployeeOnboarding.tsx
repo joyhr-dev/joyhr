@@ -20,6 +20,7 @@ import { BankingSalaryStep } from "./steps/BankingSalaryStep";
 import { DocumentsStep } from "./steps/DocumentsStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 import { useEmployees, EmployeeFormData } from "@/hooks/useEmployees";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface User {
   id: string;
@@ -46,6 +47,7 @@ const onboardingSteps = [
 
 export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
   const [currentStep, setCurrentStep] = useState(1);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const [formData, setFormData] = useState<EmployeeFormData>({
     // Personal Information
     fullName: "",
@@ -110,51 +112,83 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     }
   };
 
+  const resetForm = () => {
+    setFormData({
+      fullName: "",
+      icNumber: "",
+      passportNumber: "",
+      dateOfBirth: "",
+      gender: "",
+      nationality: "Malaysian",
+      maritalStatus: "",
+      race: "",
+      religion: "",
+      employeeId: "",
+      jobTitle: "",
+      department: "",
+      startDate: "",
+      employmentType: "Permanent",
+      probationPeriod: "3",
+      reportingManager: "",
+      workLocation: "",
+      epfNumber: "",
+      socsoNumber: "",
+      eisNumber: "",
+      taxNumber: "",
+      address: "",
+      city: "",
+      state: "",
+      postcode: "",
+      phone: "",
+      email: "",
+      emergencyContactName: "",
+      emergencyContactRelation: "",
+      emergencyContactPhone: "",
+      bankName: "",
+      accountNumber: "",
+      basicSalary: "",
+      allowances: "",
+    });
+    setCurrentStep(1);
+    setIsSubmitted(false);
+  };
+
   const handleSubmit = async () => {
     try {
       await createEmployee(formData);
-      // Reset form after successful submission
-      setFormData({
-        fullName: "",
-        icNumber: "",
-        passportNumber: "",
-        dateOfBirth: "",
-        gender: "",
-        nationality: "Malaysian",
-        maritalStatus: "",
-        race: "",
-        religion: "",
-        employeeId: "",
-        jobTitle: "",
-        department: "",
-        startDate: "",
-        employmentType: "Permanent",
-        probationPeriod: "3",
-        reportingManager: "",
-        workLocation: "",
-        epfNumber: "",
-        socsoNumber: "",
-        eisNumber: "",
-        taxNumber: "",
-        address: "",
-        city: "",
-        state: "",
-        postcode: "",
-        phone: "",
-        email: "",
-        emergencyContactName: "",
-        emergencyContactRelation: "",
-        emergencyContactPhone: "",
-        bankName: "",
-        accountNumber: "",
-        basicSalary: "",
-        allowances: "",
-      });
-      setCurrentStep(1);
+      setIsSubmitted(true);
     } catch (error) {
       console.error("Failed to submit employee:", error);
+      // Error handling is done in the useEmployees hook
     }
   };
+
+  // Show success message after submission
+  if (isSubmitted) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center space-y-4">
+              <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
+              <h2 className="text-2xl font-bold text-green-700">Employee Successfully Added!</h2>
+              <p className="text-gray-600">
+                {formData.fullName} has been successfully added to the system.
+              </p>
+              <div className="pt-4">
+                <button
+                  onClick={resetForm}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors"
+                >
+                  Add Another Employee
+                </button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const renderStepContent = () => {
     switch (currentStep) {

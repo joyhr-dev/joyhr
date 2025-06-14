@@ -50,48 +50,53 @@ export const useEmployees = () => {
     try {
       console.log("Creating employee with data:", formData);
       
+      // Validate required fields
+      if (!formData.fullName || !formData.jobTitle || !formData.department || !formData.startDate) {
+        throw new Error("Please fill in all required fields: Full Name, Job Title, Department, and Start Date");
+      }
+      
       const { data, error } = await supabase
         .from('employees')
         .insert({
-          employee_id: formData.employeeId,
+          employee_id: formData.employeeId || null,
           full_name: formData.fullName,
-          ic_number: formData.icNumber,
-          passport_number: formData.passportNumber,
+          ic_number: formData.icNumber || null,
+          passport_number: formData.passportNumber || null,
           date_of_birth: formData.dateOfBirth || null,
-          gender: formData.gender,
-          nationality: formData.nationality,
-          marital_status: formData.maritalStatus,
-          race: formData.race,
-          religion: formData.religion,
+          gender: formData.gender || null,
+          nationality: formData.nationality || 'Malaysian',
+          marital_status: formData.maritalStatus || null,
+          race: formData.race || null,
+          religion: formData.religion || null,
           job_title: formData.jobTitle,
           department: formData.department,
           start_date: formData.startDate,
-          employment_type: formData.employmentType,
-          probation_period: parseInt(formData.probationPeriod) || 3,
-          reporting_manager: formData.reportingManager,
-          work_location: formData.workLocation,
-          epf_number: formData.epfNumber,
-          socso_number: formData.socsoNumber,
-          eis_number: formData.eisNumber,
-          tax_number: formData.taxNumber,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          postcode: formData.postcode,
-          phone: formData.phone,
-          email: formData.email,
-          emergency_contact_name: formData.emergencyContactName,
-          emergency_contact_relation: formData.emergencyContactRelation,
-          emergency_contact_phone: formData.emergencyContactPhone,
-          bank_name: formData.bankName,
-          account_number: formData.accountNumber,
-          basic_salary: parseFloat(formData.basicSalary) || null,
-          allowances: parseFloat(formData.allowances) || null,
+          employment_type: formData.employmentType || 'Permanent',
+          probation_period: formData.probationPeriod ? parseInt(formData.probationPeriod) : 3,
+          reporting_manager: formData.reportingManager || null,
+          work_location: formData.workLocation || null,
+          epf_number: formData.epfNumber || null,
+          socso_number: formData.socsoNumber || null,
+          eis_number: formData.eisNumber || null,
+          tax_number: formData.taxNumber || null,
+          address: formData.address || null,
+          city: formData.city || null,
+          state: formData.state || null,
+          postcode: formData.postcode || null,
+          phone: formData.phone || null,
+          email: formData.email || null,
+          emergency_contact_name: formData.emergencyContactName || null,
+          emergency_contact_relation: formData.emergencyContactRelation || null,
+          emergency_contact_phone: formData.emergencyContactPhone || null,
+          bank_name: formData.bankName || null,
+          account_number: formData.accountNumber || null,
+          basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
+          allowances: formData.allowances ? parseFloat(formData.allowances) : null,
         })
         .select();
 
       if (error) {
-        console.error("Error creating employee:", error);
+        console.error("Supabase error details:", error);
         throw error;
       }
 
@@ -103,11 +108,22 @@ export const useEmployees = () => {
       });
 
       return data;
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to create employee:", error);
+      
+      let errorMessage = "Failed to add employee. Please try again.";
+      
+      if (error.message?.includes("required")) {
+        errorMessage = error.message;
+      } else if (error.message?.includes("duplicate")) {
+        errorMessage = "An employee with this ID already exists.";
+      } else if (error.message?.includes("permission")) {
+        errorMessage = "You don't have permission to add employees. Please contact your administrator.";
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to add employee. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
       throw error;
