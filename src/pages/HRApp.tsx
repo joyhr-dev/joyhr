@@ -15,11 +15,13 @@ import {
   User,
   Building,
   Shield,
-  UserCheck
+  UserCheck,
+  Calculator
 } from "lucide-react";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
 import { UserManagement } from "@/components/hr/UserManagement";
 import { PeopleManagement } from "@/components/hr/PeopleManagement";
+import { PayrollManagement } from "@/components/hr/PayrollManagement";
 
 // Mock user data
 const mockUser = {
@@ -101,6 +103,10 @@ const HRApp = () => {
                 <TabsTrigger value="people" className="w-full justify-start">
                   <UserCheck className="w-4 h-4 mr-2" />
                   People Management
+                </TabsTrigger>
+                <TabsTrigger value="payroll" className="w-full justify-start">
+                  <Calculator className="w-4 h-4 mr-2" />
+                  Payroll Management
                 </TabsTrigger>
                 <TabsTrigger value="leave" className="w-full justify-start">
                   <Calendar className="w-4 h-4 mr-2" />
@@ -226,6 +232,10 @@ const HRApp = () => {
 
             <TabsContent value="people" className="mt-0">
               <PeopleManagement user={user} />
+            </TabsContent>
+
+            <TabsContent value="payroll" className="mt-0">
+              <PayrollManagement user={user} />
             </TabsContent>
 
             <TabsContent value="leave" className="mt-0">
