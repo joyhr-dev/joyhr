@@ -9,12 +9,8 @@ interface OCRResult {
 interface ExtractedData {
   fullName?: string;
   icNumber?: string;
-  passportNumber?: string;
   dateOfBirth?: string;
   gender?: string;
-  race?: string;
-  religion?: string;
-  maritalStatus?: string;
 }
 
 export class OCRService {
@@ -52,169 +48,132 @@ export class OCRService {
         if (icNumber.length === 12 && !icNumber.includes('-')) {
           icNumber = `${icNumber.substring(0, 6)}-${icNumber.substring(6, 8)}-${icNumber.substring(8, 12)}`;
         }
+        console.log('Extracted IC number:', icNumber);
         return icNumber;
       }
     }
     return undefined;
   }
 
-  private static extractPassportNumber(text: string): string | undefined {
-    // Malaysian passport patterns: A12345678 or K12345678 etc.
-    const passportPatterns = [
-      /\b[A-Z]\d{8}\b/g,
-      /\b[A-Z]{1,2}\d{6,8}\b/g,
-      /\bpassport\s*(?:no\.?|number)?\s*:?\s*([A-Z]\d{8})\b/gi
-    ];
+  private static deriveDateOfBirthFromIC(icNumber: string): string | undefined {
+    if (!icNumber) return undefined;
     
-    for (const pattern of passportPatterns) {
-      const matches = text.match(pattern);
-      if (matches) {
-        return matches[0].replace(/passport\s*(?:no\.?|number)?\s*:?\s*/gi, '').trim();
-      }
+    // Extract first 6 digits (YYMMDD format)
+    const cleanIC = icNumber.replace(/[-\s]/g, '');
+    if (cleanIC.length < 6) return undefined;
+    
+    const dateStr = cleanIC.substring(0, 6);
+    const year = parseInt(dateStr.substring(0, 2));
+    const month = parseInt(dateStr.substring(2, 4));
+    const day = parseInt(dateStr.substring(4, 6));
+    
+    // Determine century - Malaysian IC uses 2-digit year
+    // Years 00-30 are assumed to be 2000-2030, 31-99 are 1931-1999
+    const fullYear = year <= 30 ? 2000 + year : 1900 + year;
+    
+    // Validate date components
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+      console.warn('Invalid date components in IC:', { year: fullYear, month, day });
+      return undefined;
     }
-    return undefined;
+    
+    // Format as YYYY-MM-DD for input compatibility
+    const formattedDate = `${fullYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    console.log('Derived date of birth from IC:', formattedDate);
+    return formattedDate;
   }
 
-  private static extractDateOfBirth(text: string): string | undefined {
-    // Enhanced date extraction including Malaysian formats
-    const datePatterns = [
-      /\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4}\b/g,  // DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY
-      /\b\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2}\b/g,  // YYYY/MM/DD, YYYY-MM-DD
-      /\b\d{1,2}\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\b/gi, // DD MMM YYYY
-      /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}\b/gi, // MMM DD, YYYY
-    ];
+  private static deriveGenderFromIC(icNumber: string): string | undefined {
+    if (!icNumber) return undefined;
     
-    for (const pattern of datePatterns) {
-      const matches = text.match(pattern);
-      if (matches) {
-        const date = matches[0];
-        // Convert to YYYY-MM-DD format for input
-        if (date.includes('/') || date.includes('-') || date.includes('.')) {
-          const separators = ['.', '/', '-'];
-          let parts;
-          for (const sep of separators) {
-            if (date.includes(sep)) {
-              parts = date.split(sep);
-              break;
-            }
-          }
-          if (parts && parts.length === 3) {
-            if (parts[0].length === 4) {
-              // YYYY-MM-DD format
-              return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-            } else {
-              // DD-MM-YYYY format
-              return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-            }
-          }
-        }
-      }
-    }
-    return undefined;
-  }
-
-  private static extractGender(text: string): string | undefined {
-    const lowerText = text.toLowerCase();
-    // Malaysian IC gender indicators and common terms
-    const malePatterns = ['male', 'lelaki', 'l'];
-    const femalePatterns = ['female', 'perempuan', 'p'];
+    // Extract last digit
+    const cleanIC = icNumber.replace(/[-\s]/g, '');
+    if (cleanIC.length < 12) return undefined;
     
-    for (const pattern of femalePatterns) {
-      if (lowerText.includes(pattern) && !malePatterns.some(m => lowerText.includes(m))) {
-        return 'female';
-      }
-    }
+    const lastDigit = parseInt(cleanIC.charAt(11));
+    const gender = lastDigit % 2 === 1 ? 'male' : 'female';
     
-    for (const pattern of malePatterns) {
-      if (lowerText.includes(pattern)) {
-        return 'male';
-      }
-    }
-    
-    return undefined;
-  }
-
-  private static extractRace(text: string): string | undefined {
-    const lowerText = text.toLowerCase();
-    // Malaysian race categories with Malay terms
-    const raceMap = {
-      'malay': ['malay', 'melayu'],
-      'chinese': ['chinese', 'cina'],
-      'indian': ['indian', 'india', 'tamil']
-    };
-    
-    for (const [race, terms] of Object.entries(raceMap)) {
-      for (const term of terms) {
-        if (lowerText.includes(term)) {
-          return race;
-        }
-      }
-    }
-    return undefined;
-  }
-
-  private static extractReligion(text: string): string | undefined {
-    const lowerText = text.toLowerCase();
-    // Malaysian religions with Malay terms
-    const religionMap = {
-      'islam': ['islam'],
-      'buddhism': ['buddha', 'buddhism'],
-      'christianity': ['christian', 'kristian'],
-      'hinduism': ['hindu', 'hinduism']
-    };
-    
-    for (const [religion, terms] of Object.entries(religionMap)) {
-      for (const term of terms) {
-        if (lowerText.includes(term)) {
-          return religion;
-        }
-      }
-    }
-    return undefined;
-  }
-
-  private static extractMaritalStatus(text: string): string | undefined {
-    const lowerText = text.toLowerCase();
-    // Malaysian marital status terms
-    const statusMap = {
-      'single': ['single', 'bujang'],
-      'married': ['married', 'berkahwin'],
-      'divorced': ['divorced', 'bercerai'],
-      'widowed': ['widowed', 'balu']
-    };
-    
-    for (const [status, terms] of Object.entries(statusMap)) {
-      for (const term of terms) {
-        if (lowerText.includes(term)) {
-          return status;
-        }
-      }
-    }
-    return undefined;
+    console.log('Derived gender from IC last digit:', lastDigit, '→', gender);
+    return gender;
   }
 
   private static extractFullName(text: string): string | undefined {
     const lines = text.split('\n').filter(line => line.trim().length > 0);
+    console.log('OCR text lines for name extraction:', lines);
     
-    // Look for Malaysian IC name patterns
+    // Look for address-related keywords to identify address lines
+    const addressKeywords = [
+      'alamat', 'address', 'jalan', 'jln', 'lorong', 'lg', 'taman', 'tmn',
+      'kampung', 'kg', 'bandar', 'shah alam', 'kuala lumpur', 'selangor',
+      'johor', 'penang', 'perak', 'negeri', 'wilayah', 'persekutuan'
+    ];
+    
+    // Find the first line that contains address keywords
+    let addressLineIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].toLowerCase();
+      if (addressKeywords.some(keyword => line.includes(keyword))) {
+        addressLineIndex = i;
+        console.log('Found address line at index:', i, '→', lines[i]);
+        break;
+      }
+    }
+    
+    // Look for name patterns above the address
+    if (addressLineIndex > 0) {
+      // Check lines above the address for potential names
+      for (let i = addressLineIndex - 1; i >= 0; i--) {
+        const line = lines[i].trim();
+        
+        // Skip lines that look like labels or system text
+        if (line.toLowerCase().includes('nama') || 
+            line.toLowerCase().includes('name') ||
+            line.toLowerCase().includes('identity') ||
+            line.toLowerCase().includes('malaysia') ||
+            line.toLowerCase().includes('mykad') ||
+            line.length < 3) {
+          continue;
+        }
+        
+        // Look for lines with proper name characteristics
+        if (/^[A-Z][A-Z\s]+[A-Z]$/.test(line) && 
+            line.length > 5 && 
+            line.length < 50) {
+          console.log('Found potential name above address:', line);
+          return line;
+        }
+        
+        // Also check for mixed case names
+        if (/^[A-Z][a-zA-Z\s]+$/.test(line) && 
+            line.length > 5 && 
+            line.length < 50 &&
+            line.split(' ').length >= 2) {
+          console.log('Found potential mixed case name above address:', line);
+          return line.toUpperCase();
+        }
+      }
+    }
+    
+    // Fallback: Look for Malaysian IC name patterns anywhere
     const namePatterns = [
-      /(?:name|nama)\s*:?\s*(.+)/gi,
+      /(?:nama|name)\s*:?\s*(.+)/gi,
       /^([A-Z][A-Z\s]+[A-Z])$/gm  // All caps names (common in MyKad)
     ];
     
     for (const pattern of namePatterns) {
       const matches = text.match(pattern);
       if (matches) {
-        let name = matches[0].replace(/(?:name|nama)\s*:?\s*/gi, '').trim();
+        let name = matches[0].replace(/(?:nama|name)\s*:?\s*/gi, '').trim();
         // Clean up extra spaces and formatting
         name = name.replace(/\s+/g, ' ').trim();
         if (name.length > 2 && name.length < 100) {
+          console.log('Found name via pattern matching:', name);
           return name;
         }
       }
     }
     
-    // Look for capitalized names in individual lines
+    // Last resort: Look for capitalized names in individual lines
     for (const line of lines) {
       const trimmedLine = line.trim();
       // Check if line contains a name (all caps, proper length)
@@ -223,11 +182,14 @@ export class OCRService {
           trimmedLine.length < 50 &&
           !trimmedLine.includes('MALAYSIA') &&
           !trimmedLine.includes('IDENTITY') &&
-          !trimmedLine.includes('CARD')) {
+          !trimmedLine.includes('CARD') &&
+          !trimmedLine.includes('MYKAD')) {
+        console.log('Found name as fallback:', trimmedLine);
         return trimmedLine;
       }
     }
     
+    console.log('No name found in OCR text');
     return undefined;
   }
 
@@ -254,15 +216,14 @@ export class OCRService {
       console.warn('Low OCR confidence for Malaysian IC:', ocrResult.confidence);
     }
 
+    // Extract IC number first as it's needed for deriving other data
+    const icNumber = this.extractICNumber(ocrResult.text);
+    
     const extractedData: ExtractedData = {
       fullName: this.extractFullName(ocrResult.text),
-      icNumber: this.extractICNumber(ocrResult.text),
-      passportNumber: this.extractPassportNumber(ocrResult.text),
-      dateOfBirth: this.extractDateOfBirth(ocrResult.text),
-      gender: this.extractGender(ocrResult.text),
-      race: this.extractRace(ocrResult.text),
-      religion: this.extractReligion(ocrResult.text),
-      maritalStatus: this.extractMaritalStatus(ocrResult.text),
+      icNumber: icNumber,
+      dateOfBirth: this.deriveDateOfBirthFromIC(icNumber || ''),
+      gender: this.deriveGenderFromIC(icNumber || ''),
     };
 
     console.log('Extracted data from Malaysian IC:', extractedData);
