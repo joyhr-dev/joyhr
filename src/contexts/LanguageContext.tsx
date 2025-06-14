@@ -23,9 +23,21 @@ const translations = {
     'nav.dashboard': 'Dashboard',
     'nav.people': 'People Management',
     'nav.payroll': 'Payroll Management',
+    'nav.attendance': 'Attendance Management',
     'nav.leave': 'Leave Management',
     'nav.users': 'User Management',
+    'nav.company-settings': 'Company Settings',
     'nav.settings': 'Settings',
+    
+    // Company Settings Submenu
+    'nav.company-info': 'Company Information',
+    'nav.departments': 'Departments',
+    'nav.employee-types': 'Employee Types',
+    'nav.grade-levels': 'Grade Levels',
+    'nav.working-hours': 'Working Hours',
+    'nav.leave-types': 'Leave Types',
+    'nav.policies': 'Policies',
+    'nav.system-settings': 'System Settings',
     
     // Dashboard
     'dashboard.title': 'Dashboard',
@@ -65,17 +77,29 @@ const translations = {
   ms: {
     // Header
     'portal.title': 'Portal HR JOY',
-    'company.admin': 'Admin Syarikat',
-    'hr.admin': 'Admin HR',
+    'company.admin': 'Pentadbir Syarikat',
+    'hr.admin': 'Pentadbir HR',
     'employee': 'Pekerja',
     
     // Navigation
     'nav.dashboard': 'Papan Pemuka',
     'nav.people': 'Pengurusan Pekerja',
     'nav.payroll': 'Pengurusan Gaji',
+    'nav.attendance': 'Pengurusan Kehadiran',
     'nav.leave': 'Pengurusan Cuti',
     'nav.users': 'Pengurusan Pengguna',
+    'nav.company-settings': 'Tetapan Syarikat',
     'nav.settings': 'Tetapan',
+    
+    // Company Settings Submenu
+    'nav.company-info': 'Maklumat Syarikat',
+    'nav.departments': 'Jabatan',
+    'nav.employee-types': 'Jenis Pekerja',
+    'nav.grade-levels': 'Tahap Gred',
+    'nav.working-hours': 'Waktu Bekerja',
+    'nav.leave-types': 'Jenis Cuti',
+    'nav.policies': 'Polisi',
+    'nav.system-settings': 'Tetapan Sistem',
     
     // Dashboard
     'dashboard.title': 'Papan Pemuka',
@@ -123,9 +147,21 @@ const translations = {
     'nav.dashboard': '仪表板',
     'nav.people': '人员管理',
     'nav.payroll': '薪资管理',
+    'nav.attendance': '考勤管理',
     'nav.leave': '请假管理',
     'nav.users': '用户管理',
+    'nav.company-settings': '公司设置',
     'nav.settings': '设置',
+    
+    // Company Settings Submenu
+    'nav.company-info': '公司信息',
+    'nav.departments': '部门',
+    'nav.employee-types': '员工类型',
+    'nav.grade-levels': '等级级别',
+    'nav.working-hours': '工作时间',
+    'nav.leave-types': '请假类型',
+    'nav.policies': '政策',
+    'nav.system-settings': '系统设置',
     
     // Dashboard
     'dashboard.title': '仪表板',
