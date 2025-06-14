@@ -33,9 +33,9 @@ export class OCRService {
     }
   }
 
-  private static async extractTextFromRegion(imageFile: File, region: { left: number, top: number, width: number, height: number }): Promise<OCRResult> {
+  private static async extractFrontPartOnly(imageFile: File): Promise<File> {
     try {
-      // Create canvas to extract region
+      // Create canvas to extract only the front part of the IC (red box area)
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d')!;
       
@@ -46,46 +46,91 @@ export class OCRService {
         img.src = URL.createObjectURL(imageFile);
       });
 
-      // Set canvas size to region dimensions
-      canvas.width = region.width;
-      canvas.height = region.height;
+      // Focus on the front part only (top portion of the IC)
+      // Assuming typical MyKad dimensions, extract top 60% to avoid back side interference
+      const frontHeight = Math.floor(img.height * 0.6);
+      canvas.width = img.width;
+      canvas.height = frontHeight;
       
-      // Draw the specific region
-      ctx.drawImage(
-        img, 
-        region.left, region.top, region.width, region.height,
-        0, 0, region.width, region.height
-      );
-
-      // Preprocess the region for better OCR
-      this.preprocessRegionForName(canvas);
+      // Draw only the front part
+      ctx.drawImage(img, 0, 0, img.width, frontHeight, 0, 0, img.width, frontHeight);
 
       // Convert canvas to blob
       const blob = await new Promise<Blob>((resolve) => {
         canvas.toBlob((blob) => resolve(blob!), 'image/png');
       });
 
-      const regionFile = new File([blob], 'region.png', { type: 'image/png' });
+      return new File([blob], 'front-only.png', { type: 'image/png' });
+    } catch (error) {
+      console.error('Front extraction failed:', error);
+      throw new Error('Failed to extract front part of IC');
+    }
+  }
 
-      // Enhanced OCR for name region
+  private static async extractNameRegion(imageFile: File): Promise<OCRResult> {
+    try {
+      // Create canvas to extract the name region (green box area)
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = URL.createObjectURL(imageFile);
+      });
+
+      // Define name region based on typical MyKad layout (green box area)
+      // Name is typically positioned below the IC number and to the left of the photo
+      const nameRegion = {
+        left: Math.floor(img.width * 0.05),    // Start from left edge
+        top: Math.floor(img.height * 0.25),    // Below IC number area
+        width: Math.floor(img.width * 0.55),   // Width to avoid photo area
+        height: Math.floor(img.height * 0.12)  // Height for name area only
+      };
+
+      // Set canvas size to region dimensions
+      canvas.width = nameRegion.width;
+      canvas.height = nameRegion.height;
+      
+      // Draw the specific name region
+      ctx.drawImage(
+        img, 
+        nameRegion.left, nameRegion.top, nameRegion.width, nameRegion.height,
+        0, 0, nameRegion.width, nameRegion.height
+      );
+
+      // Preprocess specifically for name recognition
+      this.preprocessForName(canvas);
+
+      // Convert canvas to blob
+      const blob = await new Promise<Blob>((resolve) => {
+        canvas.toBlob((blob) => resolve(blob!), 'image/png');
+      });
+
+      const regionFile = new File([blob], 'name-region.png', { type: 'image/png' });
+
+      // Enhanced OCR for name region with specific settings
       const result = await Tesseract.recognize(regionFile, 'eng', {
-        logger: m => console.log('Region OCR:', m),
+        logger: m => console.log('Name Region OCR:', m),
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz',
+        tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK
       });
       
-      console.log('Region OCR text:', result.data.text);
-      console.log('Region OCR confidence:', result.data.confidence);
+      console.log('Name Region OCR text:', result.data.text);
+      console.log('Name Region OCR confidence:', result.data.confidence);
       
       return {
         text: result.data.text,
         confidence: result.data.confidence
       };
     } catch (error) {
-      console.error('Region OCR extraction failed:', error);
-      throw new Error('Failed to extract text from region');
+      console.error('Name region OCR extraction failed:', error);
+      throw new Error('Failed to extract text from name region');
     }
   }
 
-  private static preprocessRegionForName(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  private static preprocessForName(canvas: HTMLCanvasElement): HTMLCanvasElement {
     const ctx = canvas.getContext('2d')!;
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imageData.data;
@@ -99,8 +144,8 @@ export class OCRService {
       // Convert to grayscale
       const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
       
-      // Apply stronger contrast for text clarity
-      const enhanced = gray > 140 ? 255 : gray < 60 ? 0 : gray;
+      // Apply strong contrast for clear text separation
+      const enhanced = gray > 160 ? 255 : gray < 80 ? 0 : gray;
       
       data[i] = enhanced;     // Red
       data[i + 1] = enhanced; // Green
@@ -216,7 +261,78 @@ export class OCRService {
     return gender;
   }
 
-  private static async extractFullNameWithRegion(imageFile: File, fullText: string): Promise<string | undefined> {
+  private static extractNameFromRegion(text: string): string | undefined {
+    console.log('Extracting name from region text:', text);
+    
+    // Clean the text and remove system artifacts
+    const cleanedText = text
+      .replace(/KETUA\s*PENGARAH/gi, '')     // Remove system text
+      .replace(/PENDAFTARAN\s*NEGARA/gi, '') // Remove system text
+      .replace(/MALAYSIA/gi, '')              // Remove country name
+      .replace(/KAD\s*PENGENALAN/gi, '')     // Remove card type text
+      .replace(/[|_=~`@#$%^&*()+=\[\]{}\\:";'<>?,./]/g, ' ') // Remove special chars
+      .replace(/\s+/g, ' ')                   // Normalize spaces
+      .trim()
+      .toUpperCase();
+    
+    console.log('Cleaned region text:', cleanedText);
+    
+    // Split into lines and process each
+    const lines = cleanedText.split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+    
+    for (const line of lines) {
+      const processedLine = line
+        .replace(/[^A-Z\s]/g, '') // Keep only letters and spaces
+        .replace(/\s+/g, ' ')     // Normalize spaces
+        .trim();
+      
+      if (this.isValidName(processedLine)) {
+        console.log('Found valid name from region:', processedLine);
+        return this.formatMalaysianName(processedLine);
+      }
+    }
+    
+    // If no valid lines found, try the entire cleaned text
+    const fullCleanedText = cleanedText
+      .replace(/[^A-Z\s]/g, '') // Keep only letters and spaces
+      .replace(/\s+/g, ' ')     // Normalize spaces
+      .trim();
+    
+    if (this.isValidName(fullCleanedText)) {
+      console.log('Found valid name from full text:', fullCleanedText);
+      return this.formatMalaysianName(fullCleanedText);
+    }
+    
+    console.log('No valid name found in region text');
+    return undefined;
+  }
+
+  private static isValidName(text: string): boolean {
+    // Must be reasonable length
+    if (text.length < 3 || text.length > 50) return false;
+    
+    // Should contain mostly letters
+    const letterCount = (text.match(/[A-Z]/g) || []).length;
+    if (letterCount < 4) return false;
+    
+    // Should have at least 2 words for Malaysian names
+    const words = text.split(/\s+/).filter(word => word.length > 1);
+    if (words.length < 2 || words.length > 6) return false;
+    
+    // Each word should be alphabetic only
+    const validWords = words.filter(word => /^[A-Z]+$/.test(word) && word.length > 1);
+    if (validWords.length < 2) return false;
+    
+    // Reject if contains system keywords
+    const systemKeywords = ['KETUA', 'PENGARAH', 'MALAYSIA', 'PENDAFTARAN', 'NEGARA', 'KAD', 'PENGENALAN'];
+    if (systemKeywords.some(keyword => text.includes(keyword))) return false;
+    
+    return true;
+  }
+
+  private static extractFullNameWithRegion(imageFile: File, fullText: string): Promise<string | undefined> {
     console.log('Starting enhanced name extraction with region detection');
     
     // Try to extract from specific name region first
@@ -438,18 +554,32 @@ export class OCRService {
     }
 
     console.log('Processing Malaysian MyKad image for OCR...');
-    const ocrResult = await this.extractTextFromImage(imageFile);
     
-    if (ocrResult.confidence < 50) {
-      console.warn('Low OCR confidence detected:', ocrResult.confidence);
+    // Step 1: Extract only the front part of the IC
+    const frontOnlyFile = await this.extractFrontPartOnly(imageFile);
+    
+    // Step 2: Get full OCR text from front part only
+    const frontOcrResult = await this.extractTextFromImage(frontOnlyFile);
+    
+    // Step 3: Extract name from specific region (green box)
+    let fullName: string | undefined;
+    try {
+      const nameRegionResult = await this.extractNameRegion(frontOnlyFile);
+      fullName = this.extractNameFromRegion(nameRegionResult.text);
+      console.log('Name extracted from region:', fullName);
+    } catch (error) {
+      console.log('Region-based name extraction failed, using fallback:', error);
+      // Fallback to previous method if region extraction fails
+      fullName = this.extractFullName(frontOcrResult.text);
+    }
+    
+    // Step 4: Extract IC number from front part text
+    const icNumber = this.extractICNumber(frontOcrResult.text);
+    
+    if (frontOcrResult.confidence < 50) {
+      console.warn('Low OCR confidence detected:', frontOcrResult.confidence);
     }
 
-    // Extract IC number first as it's needed for deriving other data
-    const icNumber = this.extractICNumber(ocrResult.text);
-    
-    // Use enhanced name extraction with region detection
-    const fullName = await this.extractFullNameWithRegion(imageFile, ocrResult.text);
-    
     const extractedData: ExtractedData = {
       fullName: fullName,
       icNumber: icNumber,
