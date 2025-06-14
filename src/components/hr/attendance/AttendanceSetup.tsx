@@ -1,0 +1,429 @@
+
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { 
+  MapPin, 
+  Fingerprint, 
+  Clock,
+  Settings,
+  Coffee,
+  AlertCircle,
+  Plus,
+  Trash2
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  avatar: string;
+  department: string;
+  position: string;
+}
+
+interface AttendanceSetupProps {
+  user: User;
+}
+
+interface GeofenceLocation {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  radius: number;
+  isActive: boolean;
+}
+
+export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
+  const { toast } = useToast();
+  
+  // Geofencing settings
+  const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([
+    {
+      id: "1",
+      name: "Main Office",
+      address: "123 Business Street, City",
+      latitude: 3.1390,
+      longitude: 101.6869,
+      radius: 50,
+      isActive: true
+    },
+    {
+      id: "2", 
+      name: "Branch Office",
+      address: "456 Commerce Ave, City",
+      latitude: 3.1500,
+      longitude: 101.7000,
+      radius: 75,
+      isActive: true
+    }
+  ]);
+
+  const [newLocation, setNewLocation] = useState({
+    name: "",
+    address: "",
+    latitude: "",
+    longitude: "",
+    radius: "50"
+  });
+
+  // Attendance settings
+  const [attendanceSettings, setAttendanceSettings] = useState({
+    biometricEnabled: true,
+    autoClockOutEnabled: true,
+    autoClockOutHours: "12",
+    multipleClockInEnabled: true,
+    breakTimeTracking: true,
+    maxBreakDuration: "60",
+    locationApprovalRequired: false,
+    graceTimeMinutes: "15",
+    lateNotificationEnabled: true,
+    geofencingEnabled: true
+  });
+
+  const handleLocationAdd = () => {
+    if (!newLocation.name || !newLocation.address || !newLocation.latitude || !newLocation.longitude) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all location fields.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const location: GeofenceLocation = {
+      id: Date.now().toString(),
+      name: newLocation.name,
+      address: newLocation.address,
+      latitude: parseFloat(newLocation.latitude),
+      longitude: parseFloat(newLocation.longitude),
+      radius: parseInt(newLocation.radius),
+      isActive: true
+    };
+
+    setGeofenceLocations([...geofenceLocations, location]);
+    setNewLocation({
+      name: "",
+      address: "",
+      latitude: "",
+      longitude: "",
+      radius: "50"
+    });
+
+    toast({
+      title: "Location Added",
+      description: `Geofence location "${location.name}" has been added successfully.`
+    });
+  };
+
+  const handleLocationDelete = (id: string) => {
+    setGeofenceLocations(geofenceLocations.filter(loc => loc.id !== id));
+    toast({
+      title: "Location Deleted",
+      description: "Geofence location has been deleted successfully."
+    });
+  };
+
+  const toggleLocationStatus = (id: string) => {
+    setGeofenceLocations(geofenceLocations.map(loc => 
+      loc.id === id ? { ...loc, isActive: !loc.isActive } : loc
+    ));
+  };
+
+  const handleSettingChange = (key: string, value: boolean | string) => {
+    setAttendanceSettings(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  const saveSettings = () => {
+    toast({
+      title: "Settings Saved",
+      description: "Attendance settings have been saved successfully."
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Attendance Setup</h2>
+        <p className="text-gray-600 dark:text-gray-400">Configure attendance tracking and security settings</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Geofencing Settings */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <MapPin className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <span>Geofencing Setup</span>
+            </CardTitle>
+            <CardDescription>Manage allowed locations for clock-in/out</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="geofencing">Enable Geofencing</Label>
+              <Switch 
+                id="geofencing"
+                checked={attendanceSettings.geofencingEnabled}
+                onCheckedChange={(checked) => handleSettingChange('geofencingEnabled', checked)}
+              />
+            </div>
+
+            {attendanceSettings.geofencingEnabled && (
+              <>
+                <div className="space-y-3">
+                  {geofenceLocations.map((location) => (
+                    <div key={location.id} className="p-3 border rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium text-gray-900 dark:text-gray-100">{location.name}</h4>
+                        <div className="flex items-center space-x-2">
+                          <Switch 
+                            checked={location.isActive}
+                            onCheckedChange={() => toggleLocationStatus(location.id)}
+                          />
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleLocationDelete(location.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{location.address}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-500">
+                        Radius: {location.radius}m | {location.latitude}, {location.longitude}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 pt-4 border-t">
+                  <Label>Add New Location</Label>
+                  <Input
+                    placeholder="Location name"
+                    value={newLocation.name}
+                    onChange={(e) => setNewLocation({...newLocation, name: e.target.value})}
+                  />
+                  <Input
+                    placeholder="Address"
+                    value={newLocation.address}
+                    onChange={(e) => setNewLocation({...newLocation, address: e.target.value})}
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <Input
+                      placeholder="Latitude"
+                      value={newLocation.latitude}
+                      onChange={(e) => setNewLocation({...newLocation, latitude: e.target.value})}
+                    />
+                    <Input
+                      placeholder="Longitude"
+                      value={newLocation.longitude}
+                      onChange={(e) => setNewLocation({...newLocation, longitude: e.target.value})}
+                    />
+                    <Input
+                      placeholder="Radius (m)"
+                      value={newLocation.radius}
+                      onChange={(e) => setNewLocation({...newLocation, radius: e.target.value})}
+                    />
+                  </div>
+                  <Button onClick={handleLocationAdd} className="w-full">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Location
+                  </Button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Biometric & Security Settings */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Fingerprint className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <span>Security Settings</span>
+            </CardTitle>
+            <CardDescription>Configure authentication and security features</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="biometric">Biometric Authentication</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Require fingerprint for clock-in/out</p>
+              </div>
+              <Switch 
+                id="biometric"
+                checked={attendanceSettings.biometricEnabled}
+                onCheckedChange={(checked) => handleSettingChange('biometricEnabled', checked)}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="locationApproval">Location Approval Required</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Require approval for non-standard locations</p>
+              </div>
+              <Switch 
+                id="locationApproval"
+                checked={attendanceSettings.locationApprovalRequired}
+                onCheckedChange={(checked) => handleSettingChange('locationApprovalRequired', checked)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="graceTime">Grace Time (minutes)</Label>
+              <Input
+                id="graceTime"
+                type="number"
+                value={attendanceSettings.graceTimeMinutes}
+                onChange={(e) => handleSettingChange('graceTimeMinutes', e.target.value)}
+                placeholder="15"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="lateNotification">Late Arrival Notifications</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Send alerts for late arrivals</p>
+              </div>
+              <Switch 
+                id="lateNotification"
+                checked={attendanceSettings.lateNotificationEnabled}
+                onCheckedChange={(checked) => handleSettingChange('lateNotificationEnabled', checked)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Clock In/Out Settings */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <span>Clock In/Out Settings</span>
+            </CardTitle>
+            <CardDescription>Configure clock-in and clock-out behavior</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="autoClockOut">Automatic Clock Out</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Auto clock out after specified hours</p>
+              </div>
+              <Switch 
+                id="autoClockOut"
+                checked={attendanceSettings.autoClockOutEnabled}
+                onCheckedChange={(checked) => handleSettingChange('autoClockOutEnabled', checked)}
+              />
+            </div>
+
+            {attendanceSettings.autoClockOutEnabled && (
+              <div className="space-y-2">
+                <Label htmlFor="autoClockOutHours">Auto Clock Out After (hours)</Label>
+                <Input
+                  id="autoClockOutHours"
+                  type="number"
+                  value={attendanceSettings.autoClockOutHours}
+                  onChange={(e) => handleSettingChange('autoClockOutHours', e.target.value)}
+                  placeholder="12"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="multipleClockIn">Multiple Clock-ins</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Allow activity changes with new clock-ins</p>
+              </div>
+              <Switch 
+                id="multipleClockIn"
+                checked={attendanceSettings.multipleClockInEnabled}
+                onCheckedChange={(checked) => handleSettingChange('multipleClockInEnabled', checked)}
+              />
+            </div>
+
+            <div className="bg-yellow-50 dark:bg-yellow-950 p-3 rounded-lg">
+              <div className="flex items-start space-x-2">
+                <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Note</p>
+                  <p className="text-xs text-yellow-700 dark:text-yellow-300">
+                    Work hours are calculated from first clock-in to final clock-out
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Break Time Settings */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Coffee className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+              <span>Break Time Settings</span>
+            </CardTitle>
+            <CardDescription>Configure break time tracking and limits</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label htmlFor="breakTracking">Break Time Tracking</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Track employee break duration</p>
+              </div>
+              <Switch 
+                id="breakTracking"
+                checked={attendanceSettings.breakTimeTracking}
+                onCheckedChange={(checked) => handleSettingChange('breakTimeTracking', checked)}
+              />
+            </div>
+
+            {attendanceSettings.breakTimeTracking && (
+              <div className="space-y-2">
+                <Label htmlFor="maxBreakDuration">Maximum Break Duration (minutes)</Label>
+                <Input
+                  id="maxBreakDuration"
+                  type="number"
+                  value={attendanceSettings.maxBreakDuration}
+                  onChange={(e) => handleSettingChange('maxBreakDuration', e.target.value)}
+                  placeholder="60"
+                />
+              </div>
+            )}
+
+            <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded-lg">
+              <div className="flex items-start space-x-2">
+                <AlertCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-blue-800 dark:text-blue-200">Break Policy</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-300">
+                    Break time is excluded from total work hours calculation
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Save Settings */}
+      <div className="flex justify-end">
+        <Button onClick={saveSettings} className="bg-green-600 hover:bg-green-700">
+          <Settings className="w-4 h-4 mr-2" />
+          Save All Settings
+        </Button>
+      </div>
+    </div>
+  );
+};

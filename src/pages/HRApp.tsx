@@ -5,6 +5,7 @@ import { LeaveManagement } from "@/components/hr/LeaveManagement";
 import { UserManagement } from "@/components/hr/UserManagement";
 import { PeopleManagement } from "@/components/hr/PeopleManagement";
 import { PayrollManagement } from "@/components/hr/PayrollManagement";
+import { AttendanceManagement } from "@/components/hr/AttendanceManagement";
 import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
@@ -26,7 +27,7 @@ const HRApp = () => {
   const [user] = useState(mockUser);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Header user={user} />
 
       <div className="flex">
@@ -45,6 +46,10 @@ const HRApp = () => {
 
             <TabsContent value="payroll" className="mt-0">
               <PayrollManagement user={user} />
+            </TabsContent>
+
+            <TabsContent value="attendance" className="mt-0">
+              <AttendanceManagement user={user} />
             </TabsContent>
 
             <TabsContent value="leave" className="mt-0">

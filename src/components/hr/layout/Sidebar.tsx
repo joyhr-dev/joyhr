@@ -6,7 +6,8 @@ import {
   Settings, 
   Users,
   UserCheck,
-  Calculator
+  Calculator,
+  Clock
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -54,6 +55,13 @@ export const Sidebar = ({ user, activeTab, onTabChange }: SidebarProps) => {
             >
               <Calculator className="w-4 h-4 mr-2" />
               {t('nav.payroll')}
+            </TabsTrigger>
+            <TabsTrigger 
+              value="attendance" 
+              className="w-full justify-start data-[state=active]:bg-emerald-100 data-[state=active]:text-emerald-700 dark:data-[state=active]:bg-emerald-900 dark:data-[state=active]:text-emerald-300"
+            >
+              <Clock className="w-4 h-4 mr-2" />
+              Attendance
             </TabsTrigger>
             <TabsTrigger 
               value="leave" 
