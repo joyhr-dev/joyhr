@@ -1,6 +1,5 @@
 
 import { useState, useEffect } from "react";
-import { CompanySettingsNavigation } from "./CompanySettingsNavigation";
 import { CompanyInformation } from "./sections/CompanyInformation";
 import { DepartmentsManagement } from "./sections/DepartmentsManagement";
 import { WorkingHoursSettings } from "./sections/WorkingHoursSettings";
@@ -139,14 +138,8 @@ export const CompanySettings = ({
   };
 
   return (
-    <div className="flex h-full">
-      <CompanySettingsNavigation 
-        activeTab={activeTab} 
-        onTabChange={handleTabChange} 
-      />
-      <div className="flex-1 p-6 overflow-auto">
-        {renderContent()}
-      </div>
+    <div className="p-6 max-w-6xl mx-auto">
+      {renderContent()}
     </div>
   );
 };
