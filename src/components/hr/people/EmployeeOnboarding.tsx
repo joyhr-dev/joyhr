@@ -614,7 +614,6 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
 
   return (
     <div className="space-y-6">
-      {/* Progress Indicator */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold">Employee Onboarding Process</h2>
@@ -645,7 +644,6 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
         </div>
       </div>
 
-      {/* Step Content */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
@@ -663,7 +661,6 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
         </CardContent>
       </Card>
 
-      {/* Navigation */}
       <div className="flex justify-between">
         <Button 
           variant="outline" 
