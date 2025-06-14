@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +17,7 @@ const Auth = () => {
 
   // Redirect if already authenticated
   if (user && !loading) {
+    console.log('User authenticated, redirecting to app');
     return <Navigate to="/app" replace />;
   }
 
@@ -27,7 +29,16 @@ const Auth = () => {
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
 
-    await signIn(email, password);
+    console.log('Attempting sign in with:', email);
+
+    const result = await signIn(email, password);
+    
+    if (result.error) {
+      console.error('Sign in failed:', result.error);
+    } else {
+      console.log('Sign in successful');
+    }
+    
     setIsLoading(false);
   };
 
@@ -41,14 +52,26 @@ const Auth = () => {
     const firstName = formData.get('firstName') as string;
     const lastName = formData.get('lastName') as string;
 
-    await signUp(email, password, firstName, lastName);
+    console.log('Attempting sign up with:', email);
+
+    const result = await signUp(email, password, firstName, lastName);
+    
+    if (result.error) {
+      console.error('Sign up failed:', result.error);
+    } else {
+      console.log('Sign up successful');
+    }
+    
     setIsLoading(false);
   };
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="flex flex-col items-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Initializing authentication...</p>
+        </div>
       </div>
     );
   }
@@ -57,9 +80,12 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Welcome Back
-          </h1>
+          <div className="flex items-center justify-center mb-4">
+            <Building2 className="h-8 w-8 text-blue-600 mr-2" />
+            <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+              HR System
+            </h1>
+          </div>
           <p className="text-gray-600 dark:text-gray-400">
             Sign in to your account or create a new one
           </p>
@@ -88,7 +114,8 @@ const Auth = () => {
                         id="signin-email"
                         name="email"
                         type="email"
-                        placeholder="john@company.com"
+                        placeholder="desmondkeo@gmail.com"
+                        defaultValue="desmondkeo@gmail.com"
                         className="pl-10"
                         required
                       />
@@ -108,7 +135,7 @@ const Auth = () => {
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full" disabled={isLoading || loading}>
                     {isLoading ? 'Signing in...' : 'Sign In'}
                   </Button>
                 </form>
@@ -169,7 +196,7 @@ const Auth = () => {
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full" disabled={isLoading || loading}>
                     {isLoading ? 'Creating account...' : 'Create Account'}
                   </Button>
                 </form>
@@ -182,9 +209,14 @@ const Auth = () => {
           </CardContent>
         </Card>
 
-        <p className="text-xs text-center text-gray-500 dark:text-gray-400">
-          By continuing, you agree to our terms and privacy policy.
-        </p>
+        <div className="text-center space-y-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Test credentials: desmondkeo@gmail.com / Admin123!
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Use the Admin tab to assign roles after signup
+          </p>
+        </div>
       </div>
     </div>
   );
