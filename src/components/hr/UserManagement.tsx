@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -103,6 +104,15 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   const [users, setUsers] = useState(mockUsers);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    role: "employee",
+    department: "",
+    position: "",
+    status: "active"
+  });
   const { toast } = useToast();
 
   const getRoleIcon = (role: string) => {
@@ -148,6 +158,40 @@ export const UserManagement = ({ user }: UserManagementProps) => {
     });
   };
 
+  const handleAddUser = () => {
+    if (!newUser.name || !newUser.email || !newUser.department || !newUser.position) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const userId = (users.length + 1).toString();
+    const userToAdd = {
+      ...newUser,
+      id: userId,
+      lastLogin: "Never"
+    };
+
+    setUsers([...users, userToAdd]);
+    setNewUser({
+      name: "",
+      email: "",
+      role: "employee",
+      department: "",
+      position: "",
+      status: "active"
+    });
+    setIsAddDialogOpen(false);
+    
+    toast({
+      title: "User Added",
+      description: `${newUser.name} has been successfully added to the system`,
+    });
+  };
+
   const filteredUsers = users.filter(u => 
     u.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
     (selectedDepartment === "all" || u.department === selectedDepartment)
@@ -163,10 +207,117 @@ export const UserManagement = ({ user }: UserManagementProps) => {
           <h2 className="text-2xl font-bold text-gray-900">User Management</h2>
           <p className="text-gray-600">Manage users, roles, and permissions</p>
         </div>
-        <Button>
-          <UserPlus className="w-4 h-4 mr-2" />
-          Add New User
-        </Button>
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <UserPlus className="w-4 h-4 mr-2" />
+              Add New User
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Add New User</DialogTitle>
+              <DialogDescription>
+                Enter the details for the new user. They will receive an email invitation to set up their account.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-name" className="text-right">
+                  Full Name *
+                </Label>
+                <Input
+                  id="new-name"
+                  value={newUser.name}
+                  onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                  className="col-span-3"
+                  placeholder="John Doe"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-email" className="text-right">
+                  Email *
+                </Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newUser.email}
+                  onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+                  className="col-span-3"
+                  placeholder="john.doe@company.com"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-department" className="text-right">
+                  Department *
+                </Label>
+                <Input
+                  id="new-department"
+                  value={newUser.department}
+                  onChange={(e) => setNewUser({...newUser, department: e.target.value})}
+                  className="col-span-3"
+                  placeholder="Engineering"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-position" className="text-right">
+                  Position *
+                </Label>
+                <Input
+                  id="new-position"
+                  value={newUser.position}
+                  onChange={(e) => setNewUser({...newUser, position: e.target.value})}
+                  className="col-span-3"
+                  placeholder="Software Developer"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-role" className="text-right">
+                  Role
+                </Label>
+                <Select
+                  value={newUser.role}
+                  onValueChange={(value) => setNewUser({...newUser, role: value})}
+                >
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="employee">Employee</SelectItem>
+                    <SelectItem value="hr_admin">HR Admin</SelectItem>
+                    <SelectItem value="company_admin">Company Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="new-status" className="text-right">
+                  Status
+                </Label>
+                <Select
+                  value={newUser.status}
+                  onValueChange={(value) => setNewUser({...newUser, status: value})}
+                >
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddUser}>
+                <UserPlus className="w-4 h-4 mr-2" />
+                Add User
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats Cards */}
