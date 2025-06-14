@@ -26,6 +26,7 @@ export const PeopleManagement = ({
   onSubTabChange 
 }: PeopleManagementProps) => {
   const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     setActiveSubTab(initialSubTab);
@@ -34,6 +35,13 @@ export const PeopleManagement = ({
   const handleSubTabChange = (tab: string) => {
     setActiveSubTab(tab);
     onSubTabChange?.(tab);
+  };
+
+  const handleEmployeeAdded = () => {
+    // Refresh the dashboard data by incrementing the key
+    setRefreshKey(prev => prev + 1);
+    // Switch back to dashboard to show the new employee
+    handleSubTabChange("dashboard");
   };
 
   return (
@@ -56,11 +64,18 @@ export const PeopleManagement = ({
         <CardContent>
           <Tabs value={activeSubTab} onValueChange={handleSubTabChange}>
             <TabsContent value="dashboard" className="mt-0">
-              <PeopleDashboard user={user} onAddEmployee={() => handleSubTabChange("onboarding")} />
+              <PeopleDashboard 
+                key={refreshKey} 
+                user={user} 
+                onAddEmployee={() => handleSubTabChange("onboarding")} 
+              />
             </TabsContent>
 
             <TabsContent value="onboarding" className="mt-0">
-              <EmployeeOnboarding user={user} />
+              <EmployeeOnboarding 
+                user={user} 
+                onEmployeeAdded={handleEmployeeAdded}
+              />
             </TabsContent>
           </Tabs>
         </CardContent>

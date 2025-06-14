@@ -1,26 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { 
-  User, 
-  Briefcase, 
-  MapPin, 
-  CreditCard,
-  Shield,
-  CheckCircle,
-  FileText
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { CheckCircle, Circle, ArrowLeft, ArrowRight } from "lucide-react";
 import { OnboardingProgressIndicator } from "./OnboardingProgressIndicator";
 import { OnboardingNavigation } from "./OnboardingNavigation";
 import { PersonalInformationStep } from "./steps/PersonalInformationStep";
 import { EmploymentDetailsStep } from "./steps/EmploymentDetailsStep";
-import { StatutoryRequirementsStep } from "./steps/StatutoryRequirementsStep";
 import { ContactEmergencyStep } from "./steps/ContactEmergencyStep";
+import { StatutoryRequirementsStep } from "./steps/StatutoryRequirementsStep";
 import { BankingSalaryStep } from "./steps/BankingSalaryStep";
 import { DocumentsStep } from "./steps/DocumentsStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
-import { useEmployees, EmployeeFormData } from "@/hooks/useEmployees";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client";
+import { useEmployees, type EmployeeFormData } from "@/hooks/useEmployees";
+import { useToast } from "@/hooks/use-toast";
 
 interface User {
   id: string;
@@ -33,24 +26,22 @@ interface User {
 
 interface EmployeeOnboardingProps {
   user: User;
+  onEmployeeAdded?: () => void;
 }
 
-const onboardingSteps = [
-  { id: 1, title: "Personal Information", icon: User, description: "Basic personal details and identification" },
-  { id: 2, title: "Employment Details", icon: Briefcase, description: "Position, department, and contract information" },
-  { id: 3, title: "Statutory Requirements", icon: Shield, description: "EPF, SOCSO, EIS, and tax information" },
-  { id: 4, title: "Contact & Emergency", icon: MapPin, description: "Address and emergency contact details" },
-  { id: 5, title: "Banking & Salary", icon: CreditCard, description: "Bank account and salary information" },
-  { id: 6, title: "Documents", icon: FileText, description: "Upload required documents" },
-  { id: 7, title: "Review & Submit", icon: CheckCircle, description: "Review all information before submission" }
+const steps = [
+  { id: 1, title: "Personal Information", description: "Basic personal details" },
+  { id: 2, title: "Employment Details", description: "Job and work information" },
+  { id: 3, title: "Contact & Emergency", description: "Contact and emergency details" },
+  { id: 4, title: "Statutory Requirements", description: "EPF, SOCSO, and tax information" },
+  { id: 5, title: "Banking & Salary", description: "Salary and banking details" },
+  { id: 6, title: "Documents", description: "Upload required documents" },
+  { id: 7, title: "Review & Submit", description: "Review and submit application" }
 ];
 
-export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
+export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboardingProps) => {
   const [currentStep, setCurrentStep] = useState(1);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
   const [formData, setFormData] = useState<EmployeeFormData>({
-    // Personal Information
     fullName: "",
     icNumber: "",
     passportNumber: "",
@@ -60,8 +51,6 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     maritalStatus: "",
     race: "",
     religion: "",
-    
-    // Employment Details
     employeeId: "",
     jobTitle: "",
     department: "",
@@ -70,14 +59,10 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     probationPeriod: "3",
     reportingManager: "",
     workLocation: "",
-    
-    // Statutory Requirements
     epfNumber: "",
     socsoNumber: "",
     eisNumber: "",
     taxNumber: "",
-    
-    // Contact & Emergency
     address: "",
     city: "",
     state: "",
@@ -87,216 +72,132 @@ export const EmployeeOnboarding = ({ user }: EmployeeOnboardingProps) => {
     emergencyContactName: "",
     emergencyContactRelation: "",
     emergencyContactPhone: "",
-    
-    // Banking & Salary
     bankName: "",
     accountNumber: "",
     basicSalary: "",
-    allowances: "",
+    allowances: ""
   });
 
   const { createEmployee, isLoading } = useEmployees();
+  const { toast } = useToast();
 
-  useEffect(() => {
-    const checkUser = async () => {
-      const { data: { user: authUser }, error } = await supabase.auth.getUser();
-      console.log("Current authenticated user:", authUser);
-      console.log("Auth check error:", error);
-      setCurrentUser(authUser);
-    };
-    
-    checkUser();
-  }, []);
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const updateFormData = (updates: Partial<EmployeeFormData>) => {
+    setFormData(prev => ({ ...prev, ...updates }));
   };
 
-  const handleNext = () => {
-    if (currentStep < onboardingSteps.length) {
+  const nextStep = () => {
+    if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
     }
   };
 
-  const handlePrevious = () => {
+  const prevStep = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      fullName: "",
-      icNumber: "",
-      passportNumber: "",
-      dateOfBirth: "",
-      gender: "",
-      nationality: "Malaysian",
-      maritalStatus: "",
-      race: "",
-      religion: "",
-      employeeId: "",
-      jobTitle: "",
-      department: "",
-      startDate: "",
-      employmentType: "Permanent",
-      probationPeriod: "3",
-      reportingManager: "",
-      workLocation: "",
-      epfNumber: "",
-      socsoNumber: "",
-      eisNumber: "",
-      taxNumber: "",
-      address: "",
-      city: "",
-      state: "",
-      postcode: "",
-      phone: "",
-      email: "",
-      emergencyContactName: "",
-      emergencyContactRelation: "",
-      emergencyContactPhone: "",
-      bankName: "",
-      accountNumber: "",
-      basicSalary: "",
-      allowances: "",
-    });
-    setCurrentStep(1);
-    setIsSubmitted(false);
-  };
-
   const handleSubmit = async () => {
     try {
-      console.log("Starting employee submission...");
       await createEmployee(formData);
-      setIsSubmitted(true);
+      
+      // Reset form
+      setFormData({
+        fullName: "",
+        icNumber: "",
+        passportNumber: "",
+        dateOfBirth: "",
+        gender: "",
+        nationality: "Malaysian",
+        maritalStatus: "",
+        race: "",
+        religion: "",
+        employeeId: "",
+        jobTitle: "",
+        department: "",
+        startDate: "",
+        employmentType: "Permanent",
+        probationPeriod: "3",
+        reportingManager: "",
+        workLocation: "",
+        epfNumber: "",
+        socsoNumber: "",
+        eisNumber: "",
+        taxNumber: "",
+        address: "",
+        city: "",
+        state: "",
+        postcode: "",
+        phone: "",
+        email: "",
+        emergencyContactName: "",
+        emergencyContactRelation: "",
+        emergencyContactPhone: "",
+        bankName: "",
+        accountNumber: "",
+        basicSalary: "",
+        allowances: ""
+      });
+      
+      setCurrentStep(1);
+      
+      // Notify parent component that employee was added
+      onEmployeeAdded?.();
+      
     } catch (error) {
-      console.error("Failed to submit employee:", error);
-      // Error handling is done in the useEmployees hook
+      console.error("Failed to create employee:", error);
     }
   };
 
-  // Show authentication warning if user is not authenticated
-  if (!currentUser) {
-    return (
-      <div className="space-y-6">
-        <Alert>
-          <AlertDescription>
-            You need to be logged in to add employees. Please authenticate first.
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  // Show success message after submission
-  if (isSubmitted) {
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-4">
-              <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
-              <h2 className="text-2xl font-bold text-green-700">Employee Successfully Added!</h2>
-              <p className="text-gray-600">
-                {formData.fullName} has been successfully added to the system.
-              </p>
-              <div className="pt-4">
-                <button
-                  onClick={resetForm}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors"
-                >
-                  Add Another Employee
-                </button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const renderStepContent = () => {
+  const renderCurrentStep = () => {
     switch (currentStep) {
       case 1:
-        return (
-          <PersonalInformationStep 
-            formData={formData} 
-            handleInputChange={handleInputChange} 
-          />
-        );
+        return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
       case 2:
-        return (
-          <EmploymentDetailsStep 
-            formData={formData} 
-            handleInputChange={handleInputChange} 
-          />
-        );
+        return <EmploymentDetailsStep formData={formData} updateFormData={updateFormData} />;
       case 3:
-        return (
-          <StatutoryRequirementsStep 
-            formData={formData} 
-            handleInputChange={handleInputChange} 
-          />
-        );
+        return <ContactEmergencyStep formData={formData} updateFormData={updateFormData} />;
       case 4:
-        return (
-          <ContactEmergencyStep 
-            formData={formData} 
-            handleInputChange={handleInputChange} 
-          />
-        );
+        return <StatutoryRequirementsStep formData={formData} updateFormData={updateFormData} />;
       case 5:
-        return (
-          <BankingSalaryStep 
-            formData={formData} 
-            handleInputChange={handleInputChange} 
-          />
-        );
+        return <BankingSalaryStep formData={formData} updateFormData={updateFormData} />;
       case 6:
-        return <DocumentsStep />;
+        return <DocumentsStep formData={formData} updateFormData={updateFormData} />;
       case 7:
-        return <ReviewSubmitStep formData={formData} />;
+        return <ReviewSubmitStep formData={formData} onSubmit={handleSubmit} isLoading={isLoading} />;
       default:
-        return null;
+        return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
     }
   };
-
-  // Get the current step's icon component
-  const CurrentStepIcon = onboardingSteps[currentStep - 1]?.icon;
 
   return (
     <div className="space-y-6">
-      <OnboardingProgressIndicator 
-        steps={onboardingSteps} 
-        currentStep={currentStep} 
-      />
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">Employee Onboarding</h3>
+        <p className="text-gray-600">Complete all steps to add a new employee to the system</p>
+      </div>
+
+      <OnboardingProgressIndicator steps={steps} currentStep={currentStep} />
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            {CurrentStepIcon && (
-              <CurrentStepIcon className="w-5 h-5" />
-            )}
-            <span>{onboardingSteps[currentStep - 1]?.title}</span>
-          </CardTitle>
-          <CardDescription>
-            {onboardingSteps[currentStep - 1]?.description}
-          </CardDescription>
+          <CardTitle>{steps[currentStep - 1]?.title}</CardTitle>
+          <CardDescription>{steps[currentStep - 1]?.description}</CardDescription>
         </CardHeader>
-        <CardContent>
-          {renderStepContent()}
+        <CardContent className="space-y-6">
+          {renderCurrentStep()}
         </CardContent>
       </Card>
 
-      <OnboardingNavigation
-        currentStep={currentStep}
-        totalSteps={onboardingSteps.length}
-        onPrevious={handlePrevious}
-        onNext={handleNext}
-        onSubmit={handleSubmit}
-        isSubmitting={isLoading}
-      />
+      {currentStep < steps.length && (
+        <OnboardingNavigation
+          currentStep={currentStep}
+          totalSteps={steps.length}
+          onPrev={prevStep}
+          onNext={nextStep}
+          canGoNext={true}
+        />
+      )}
     </div>
   );
 };

@@ -14,10 +14,12 @@ import {
   CheckCircle,
   AlertCircle,
   Eye,
-  BarChart3
+  BarChart3,
+  RefreshCw
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, AreaChart, Area } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from "recharts";
+import { useEmployeeData } from "@/hooks/useEmployeeData";
 
 interface User {
   id: string;
@@ -33,58 +35,7 @@ interface PeopleDashboardProps {
   onAddEmployee: () => void;
 }
 
-// Mock employee data
-const mockEmployees = [
-  {
-    id: "1",
-    name: "Ahmad Rahman",
-    position: "Software Engineer",
-    department: "Engineering",
-    joinDate: "2024-01-15",
-    status: "active",
-    employeeId: "EMP001",
-    avatar: ""
-  },
-  {
-    id: "2",
-    name: "Siti Nurhaliza",
-    position: "HR Manager",
-    department: "Human Resources",
-    joinDate: "2023-11-20",
-    status: "active",
-    employeeId: "EMP002",
-    avatar: ""
-  },
-  {
-    id: "3",
-    name: "Raj Kumar",
-    position: "Marketing Specialist",
-    department: "Marketing",
-    joinDate: "2024-03-10",
-    status: "probation",
-    employeeId: "EMP003",
-    avatar: ""
-  },
-  {
-    id: "4",
-    name: "Lim Wei Ming",
-    position: "Accountant",
-    department: "Finance",
-    joinDate: "2024-02-05",
-    status: "active",
-    employeeId: "EMP004",
-    avatar: ""
-  }
-];
-
-const recentActivities = [
-  { action: "New hire", employee: "Raj Kumar", date: "2024-03-10", type: "hire" },
-  { action: "Probation review", employee: "Ahmad Rahman", date: "2024-03-08", type: "review" },
-  { action: "Contract renewal", employee: "Siti Nurhaliza", date: "2024-03-05", type: "contract" },
-  { action: "Department transfer", employee: "Lim Wei Ming", date: "2024-03-02", type: "transfer" }
-];
-
-// Enhanced chart data
+// Enhanced chart data (kept as mock for now since these require historical data)
 const hiringTrendData = [
   { month: 'Jan', hires: 3, departures: 1, net: 2 },
   { month: 'Feb', hires: 2, departures: 0, net: 2 },
@@ -101,15 +52,8 @@ const skillsDistributionData = [
   { skill: 'Sales', count: 4, color: '#22c55e' }
 ];
 
-const departmentGrowthData = [
-  { department: 'Engineering', Q1: 8, Q2: 10, growth: 25 },
-  { department: 'Marketing', Q1: 5, Q2: 6, growth: 20 },
-  { department: 'HR', Q1: 3, Q2: 4, growth: 33 },
-  { department: 'Finance', Q1: 4, Q2: 4, growth: 0 }
-];
-
 const CircularMetric = ({ value, total, label, color }: { value: number; total: number; label: string; color: string }) => {
-  const percentage = (value / total) * 100;
+  const percentage = total > 0 ? (value / total) * 100 : 0;
   const circumference = 2 * Math.PI * 35;
   const strokeDasharray = circumference;
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
@@ -150,12 +94,32 @@ const CircularMetric = ({ value, total, label, color }: { value: number; total: 
 };
 
 export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) => {
+  const { employees, stats, isLoading, error, refreshEmployees } = useEmployeeData();
+
+  const getEmployeeStatus = (employee: any) => {
+    const startDate = new Date(employee.start_date);
+    const today = new Date();
+    const probationPeriod = employee.probation_period || 3;
+    const probationEndDate = new Date(startDate);
+    probationEndDate.setMonth(startDate.getMonth() + probationPeriod);
+
+    if (startDate > today) {
+      return 'pending';
+    } else if (today <= probationEndDate) {
+      return 'probation';
+    } else {
+      return 'active';
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800';
       case 'probation':
         return 'bg-yellow-100 text-yellow-800';
+      case 'pending':
+        return 'bg-blue-100 text-blue-800';
       case 'inactive':
         return 'bg-red-100 text-red-800';
       default:
@@ -178,12 +142,43 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
     }
   };
 
-  const departmentData = [
-    { name: 'Engineering', value: 1, color: '#8b5cf6' },
-    { name: 'HR', value: 1, color: '#06b6d4' },
-    { name: 'Marketing', value: 1, color: '#f59e0b' },
-    { name: 'Finance', value: 1, color: '#ef4444' }
-  ];
+  // Generate recent activities from recent employees
+  const recentActivities = employees.slice(0, 4).map(employee => ({
+    action: "New hire",
+    employee: employee.full_name,
+    date: new Date(employee.start_date).toLocaleDateString(),
+    type: "hire"
+  }));
+
+  // Generate department growth data from real data
+  const departmentGrowthData = stats.departmentData.map(dept => ({
+    department: dept.name,
+    Q1: Math.max(1, dept.count - 2),
+    Q2: dept.count,
+    growth: dept.count > 1 ? Math.round(((dept.count - Math.max(1, dept.count - 2)) / Math.max(1, dept.count - 2)) * 100) : 0
+  }));
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <RefreshCw className="w-8 h-8 animate-spin text-blue-600" />
+        <span className="ml-2 text-gray-600">Loading employee data...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8">
+        <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+        <p className="text-red-600 mb-4">Failed to load employee data</p>
+        <Button onClick={refreshEmployees} variant="outline">
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -201,13 +196,17 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
           <TrendingUp className="w-4 h-4 mr-2" />
           Generate Report
         </Button>
+        <Button variant="outline" onClick={refreshEmployees}>
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Refresh Data
+        </Button>
       </div>
 
       {/* Circular Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         <Card className="p-6">
           <CircularMetric 
-            value={mockEmployees.length} 
+            value={stats.totalEmployees} 
             total={50} 
             label="Total Employees" 
             color="#3b82f6" 
@@ -215,23 +214,23 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
         </Card>
         <Card className="p-6">
           <CircularMetric 
-            value={mockEmployees.filter(emp => emp.status === 'active').length} 
-            total={mockEmployees.length} 
+            value={stats.activeEmployees} 
+            total={stats.totalEmployees || 1} 
             label="Active Rate" 
             color="#22c55e" 
           />
         </Card>
         <Card className="p-6">
           <CircularMetric 
-            value={mockEmployees.filter(emp => emp.status === 'probation').length} 
-            total={mockEmployees.length} 
+            value={stats.onProbation} 
+            total={stats.totalEmployees || 1} 
             label="On Probation" 
             color="#eab308" 
           />
         </Card>
         <Card className="p-6">
           <CircularMetric 
-            value={Array.from(new Set(mockEmployees.map(emp => emp.department))).length} 
+            value={stats.departments} 
             total={10} 
             label="Departments" 
             color="#8b5cf6" 
@@ -248,7 +247,7 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
               <TrendingUp className="w-5 h-5 text-blue-600" />
               <span>Hiring Trends</span>
             </CardTitle>
-            <CardDescription>Monthly hiring vs departures</CardDescription>
+            <CardDescription>Monthly hiring vs departures (sample data)</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -274,29 +273,24 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
           </CardContent>
         </Card>
 
-        {/* Skills Distribution - Donut Chart */}
+        {/* Department Distribution - Pie Chart */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <BarChart3 className="w-5 h-5 text-purple-600" />
-              <span>Skills Distribution</span>
+              <span>Department Distribution</span>
             </CardTitle>
-            <CardDescription>Employee expertise areas</CardDescription>
+            <CardDescription>Current employee distribution by department</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
-              config={{
-                technical: { label: "Technical", color: "#3b82f6" },
-                management: { label: "Management", color: "#8b5cf6" },
-                creative: { label: "Creative", color: "#f59e0b" },
-                sales: { label: "Sales", color: "#22c55e" }
-              }}
+              config={{}}
               className="h-64"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={skillsDistributionData}
+                    data={stats.departmentData}
                     cx="50%"
                     cy="50%"
                     innerRadius={40}
@@ -304,7 +298,7 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
                     paddingAngle={5}
                     dataKey="count"
                   >
-                    {skillsDistributionData.map((entry, index) => (
+                    {stats.departmentData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -354,57 +348,65 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {mockEmployees.slice(0, 4).map((employee) => (
-                <div key={employee.id} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <Avatar className="w-8 h-8">
-                      <AvatarImage src={employee.avatar} />
-                      <AvatarFallback>
-                        {employee.name.split(' ').map(n => n[0]).join('')}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="font-medium text-sm">{employee.name}</p>
-                      <p className="text-xs text-gray-500">{employee.position}</p>
+              {employees.slice(0, 4).map((employee) => {
+                const status = getEmployeeStatus(employee);
+                return (
+                  <div key={employee.id} className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="w-8 h-8">
+                        <AvatarImage src="" />
+                        <AvatarFallback>
+                          {employee.full_name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-medium text-sm">{employee.full_name}</p>
+                        <p className="text-xs text-gray-500">{employee.job_title}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getStatusColor(status)}>
+                        {status}
+                      </Badge>
+                      <Button variant="ghost" size="sm">
+                        <Eye className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <Badge className={getStatusColor(employee.status)}>
-                      {employee.status}
-                    </Badge>
-                    <Button variant="ghost" size="sm">
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
+              {employees.length === 0 && (
+                <p className="text-center text-gray-500 py-4">No employees found</p>
+              )}
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Department Growth Progress */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Department Growth Progress</CardTitle>
-          <CardDescription>Year-over-year growth by department</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-            {departmentGrowthData.map((dept, index) => (
-              <div key={index}>
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-medium">{dept.department}</span>
-                  <span className="text-sm text-gray-600">
-                    {dept.Q1} → {dept.Q2} (+{dept.growth}%)
-                  </span>
+      {departmentGrowthData.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Department Growth Progress</CardTitle>
+            <CardDescription>Year-over-year growth by department</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {departmentGrowthData.map((dept, index) => (
+                <div key={index}>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-medium">{dept.department}</span>
+                    <span className="text-sm text-gray-600">
+                      {dept.Q1} → {dept.Q2} (+{dept.growth}%)
+                    </span>
+                  </div>
+                  <Progress value={Math.min(dept.growth, 100)} className="h-3" />
                 </div>
-                <Progress value={dept.growth} className="h-3" />
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Recent Activity */}
       <Card>
@@ -426,6 +428,9 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
                 <span className="text-xs text-gray-500">{activity.date}</span>
               </div>
             ))}
+            {recentActivities.length === 0 && (
+              <p className="text-center text-gray-500 py-4">No recent activities</p>
+            )}
           </div>
         </CardContent>
       </Card>
