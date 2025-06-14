@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [peopleSubTab, setPeopleSubTab] = useState("dashboard");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
 
@@ -31,6 +32,7 @@ const HRApp = () => {
   };
 
   const handleAddEmployee = () => {
+    setPeopleSubTab("onboarding");
     setActiveTab("people");
     toast({
       title: "Add Employee",
@@ -77,7 +79,11 @@ const HRApp = () => {
             </TabsContent>
 
             <TabsContent value="people" className="mt-0">
-              <PeopleManagement user={user} />
+              <PeopleManagement 
+                user={user} 
+                initialSubTab={peopleSubTab}
+                onSubTabChange={setPeopleSubTab}
+              />
             </TabsContent>
 
             <TabsContent value="payroll" className="mt-0">

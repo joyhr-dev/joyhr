@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PeopleDashboard } from "./people/PeopleDashboard";
@@ -16,10 +16,25 @@ interface User {
 
 interface PeopleManagementProps {
   user: User;
+  initialSubTab?: string;
+  onSubTabChange?: (tab: string) => void;
 }
 
-export const PeopleManagement = ({ user }: PeopleManagementProps) => {
-  const [activeSubTab, setActiveSubTab] = useState("dashboard");
+export const PeopleManagement = ({ 
+  user, 
+  initialSubTab = "dashboard",
+  onSubTabChange 
+}: PeopleManagementProps) => {
+  const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
+
+  useEffect(() => {
+    setActiveSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  const handleSubTabChange = (tab: string) => {
+    setActiveSubTab(tab);
+    onSubTabChange?.(tab);
+  };
 
   return (
     <div className="space-y-6">
@@ -30,7 +45,7 @@ export const PeopleManagement = ({ user }: PeopleManagementProps) => {
 
       <Card>
         <CardHeader>
-          <Tabs value={activeSubTab} onValueChange={setActiveSubTab}>
+          <Tabs value={activeSubTab} onValueChange={handleSubTabChange}>
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
               <TabsTrigger value="onboarding">Add Employee</TabsTrigger>
@@ -39,9 +54,9 @@ export const PeopleManagement = ({ user }: PeopleManagementProps) => {
         </CardHeader>
 
         <CardContent>
-          <Tabs value={activeSubTab} onValueChange={setActiveSubTab}>
+          <Tabs value={activeSubTab} onValueChange={handleSubTabChange}>
             <TabsContent value="dashboard" className="mt-0">
-              <PeopleDashboard user={user} onAddEmployee={() => setActiveSubTab("onboarding")} />
+              <PeopleDashboard user={user} onAddEmployee={() => handleSubTabChange("onboarding")} />
             </TabsContent>
 
             <TabsContent value="onboarding" className="mt-0">
