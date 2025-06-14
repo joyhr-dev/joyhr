@@ -16,9 +16,13 @@ interface ExtractedData {
 export class OCRService {
   private static async extractTextFromImage(imageFile: File): Promise<OCRResult> {
     try {
-      // Enhanced OCR configuration for Malaysian documents
+      // Enhanced OCR configuration for Malaysian documents with better preprocessing
       const result = await Tesseract.recognize(imageFile, 'eng+msa', {
         logger: m => console.log(m),
+        // Enhanced OCR settings for better accuracy on Malaysian ICs
+        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@/- ',
+        tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT,
+        preserve_interword_spaces: '1',
       });
       
       return {
@@ -101,96 +105,98 @@ export class OCRService {
     const lines = text.split('\n').filter(line => line.trim().length > 0);
     console.log('OCR text lines for name extraction:', lines);
     
-    // Look for address-related keywords to identify address lines
-    const addressKeywords = [
-      'alamat', 'address', 'jalan', 'jln', 'lorong', 'lg', 'taman', 'tmn',
-      'kampung', 'kg', 'bandar', 'shah alam', 'kuala lumpur', 'selangor',
-      'johor', 'penang', 'perak', 'negeri', 'wilayah', 'persekutuan'
-    ];
+    // Clean each line and remove common OCR artifacts
+    const cleanedLines = lines.map(line => {
+      return line
+        .replace(/[|_=]/g, '') // Remove common OCR artifacts
+        .replace(/\s+/g, ' ')  // Normalize spaces
+        .trim()
+        .toUpperCase();
+    }).filter(line => line.length > 0);
     
-    // Find the first line that contains address keywords
-    let addressLineIndex = -1;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].toLowerCase();
-      if (addressKeywords.some(keyword => line.includes(keyword))) {
-        addressLineIndex = i;
-        console.log('Found address line at index:', i, '→', lines[i]);
+    console.log('Cleaned OCR text lines:', cleanedLines);
+    
+    // Step 1: Find IC number line to establish position reference
+    let icLineIndex = -1;
+    for (let i = 0; i < cleanedLines.length; i++) {
+      if (/\d{6}[-\s]?\d{2}[-\s]?\d{4}/.test(cleanedLines[i])) {
+        icLineIndex = i;
+        console.log('Found IC number at line index:', i, '→', cleanedLines[i]);
         break;
       }
     }
     
-    // Look for name patterns above the address
-    if (addressLineIndex > 0) {
-      // Check lines above the address for potential names
-      for (let i = addressLineIndex - 1; i >= 0; i--) {
-        const line = lines[i].trim();
+    // Step 2: Look for name in lines ABOVE the IC number
+    if (icLineIndex > 0) {
+      // Search backwards from IC line to find the name
+      for (let i = icLineIndex - 1; i >= 0; i--) {
+        const line = cleanedLines[i];
         
-        // Skip lines that look like labels or system text
-        if (line.toLowerCase().includes('nama') || 
-            line.toLowerCase().includes('name') ||
-            line.toLowerCase().includes('identity') ||
-            line.toLowerCase().includes('malaysia') ||
-            line.toLowerCase().includes('mykad') ||
-            line.length < 3) {
+        // Skip system text and labels
+        if (this.isSystemText(line)) {
+          console.log('Skipping system text:', line);
           continue;
         }
         
-        // Look for lines with proper name characteristics
-        if (/^[A-Z][A-Z\s]+[A-Z]$/.test(line) && 
-            line.length > 5 && 
-            line.length < 50) {
-          console.log('Found potential name above address:', line);
+        // Check if this looks like a name
+        if (this.isValidName(line)) {
+          console.log('Found name above IC:', line);
           return line;
         }
-        
-        // Also check for mixed case names
-        if (/^[A-Z][a-zA-Z\s]+$/.test(line) && 
-            line.length > 5 && 
-            line.length < 50 &&
-            line.split(' ').length >= 2) {
-          console.log('Found potential mixed case name above address:', line);
-          return line.toUpperCase();
-        }
       }
     }
     
-    // Fallback: Look for Malaysian IC name patterns anywhere
-    const namePatterns = [
-      /(?:nama|name)\s*:?\s*(.+)/gi,
-      /^([A-Z][A-Z\s]+[A-Z])$/gm  // All caps names (common in MyKad)
+    // Step 3: Fallback - look for names anywhere in the text
+    for (const line of cleanedLines) {
+      if (this.isSystemText(line)) continue;
+      
+      if (this.isValidName(line)) {
+        console.log('Found name via fallback search:', line);
+        return line;
+      }
+    }
+    
+    console.log('No valid name found in OCR text');
+    return undefined;
+  }
+  
+  private static isSystemText(line: string): boolean {
+    const systemKeywords = [
+      'MALAYSIA', 'IDENTITY', 'CARD', 'MYKAD', 'PENDAFTARAN', 'NEGARA',
+      'ALAMAT', 'ADDRESS', 'WARGANEGARA', 'CITIZENSHIP', 'JANTINA', 'SEX',
+      'TARIKH', 'LAHIR', 'DATE', 'BIRTH', 'TEMPAT', 'PLACE'
     ];
     
-    for (const pattern of namePatterns) {
-      const matches = text.match(pattern);
-      if (matches) {
-        let name = matches[0].replace(/(?:nama|name)\s*:?\s*/gi, '').trim();
-        // Clean up extra spaces and formatting
-        name = name.replace(/\s+/g, ' ').trim();
-        if (name.length > 2 && name.length < 100) {
-          console.log('Found name via pattern matching:', name);
-          return name;
-        }
-      }
-    }
+    return systemKeywords.some(keyword => line.includes(keyword)) ||
+           line.length < 3 ||
+           line.length > 50 ||
+           /^\d+$/.test(line) || // Pure numbers
+           /^[-\s@/]+$/.test(line); // Only symbols/spaces
+  }
+  
+  private static isValidName(line: string): boolean {
+    // Must contain at least 2 alphabetic characters
+    if (!/[A-Z].*[A-Z]/.test(line)) return false;
     
-    // Last resort: Look for capitalized names in individual lines
-    for (const line of lines) {
-      const trimmedLine = line.trim();
-      // Check if line contains a name (all caps, proper length)
-      if (/^[A-Z][A-Z\s]+[A-Z]$/.test(trimmedLine) && 
-          trimmedLine.length > 5 && 
-          trimmedLine.length < 50 &&
-          !trimmedLine.includes('MALAYSIA') &&
-          !trimmedLine.includes('IDENTITY') &&
-          !trimmedLine.includes('CARD') &&
-          !trimmedLine.includes('MYKAD')) {
-        console.log('Found name as fallback:', trimmedLine);
-        return trimmedLine;
-      }
-    }
+    // Should be reasonable length for a name
+    if (line.length < 3 || line.length > 40) return false;
     
-    console.log('No name found in OCR text');
-    return undefined;
+    // Should contain mostly letters and spaces
+    const alphaSpaceCount = (line.match(/[A-Z\s]/g) || []).length;
+    const totalLength = line.length;
+    
+    // At least 70% should be letters or spaces
+    if (alphaSpaceCount / totalLength < 0.7) return false;
+    
+    // Should have at least 2 words for Malaysian names
+    const words = line.split(/\s+/).filter(word => word.length > 0);
+    if (words.length < 2) return false;
+    
+    // Each word should be mostly alphabetic
+    const validWords = words.filter(word => /^[A-Z]+$/.test(word));
+    if (validWords.length < 2) return false;
+    
+    return true;
   }
 
   public static async extractDataFromPDF(file: File): Promise<ExtractedData> {
