@@ -1,0 +1,496 @@
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Users, 
+  UserPlus, 
+  Edit, 
+  Trash2, 
+  Search, 
+  Filter,
+  Shield,
+  Building,
+  User,
+  Settings,
+  Eye,
+  CheckCircle,
+  XCircle
+} from "lucide-react";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  department: string;
+  position: string;
+}
+
+interface UserManagementProps {
+  user: User;
+}
+
+// Mock user data
+const mockUsers = [
+  { 
+    id: "1", 
+    name: "John Doe", 
+    email: "john.doe@company.com", 
+    role: "company_admin", 
+    department: "Engineering", 
+    position: "Senior Developer",
+    status: "active",
+    lastLogin: "2024-06-14 09:30"
+  },
+  { 
+    id: "2", 
+    name: "Jane Smith", 
+    email: "jane.smith@company.com", 
+    role: "hr_admin", 
+    department: "Human Resources", 
+    position: "HR Manager",
+    status: "active",
+    lastLogin: "2024-06-14 08:15"
+  },
+  { 
+    id: "3", 
+    name: "Mike Chen", 
+    email: "mike.chen@company.com", 
+    role: "employee", 
+    department: "Engineering", 
+    position: "Frontend Developer",
+    status: "active",
+    lastLogin: "2024-06-13 17:45"
+  },
+  { 
+    id: "4", 
+    name: "Sarah Johnson", 
+    email: "sarah.johnson@company.com", 
+    role: "employee", 
+    department: "Marketing", 
+    position: "Marketing Specialist",
+    status: "inactive",
+    lastLogin: "2024-06-10 14:20"
+  }
+];
+
+const permissions = [
+  { id: "leave_view", name: "View Leave Requests", category: "Leave Management" },
+  { id: "leave_approve", name: "Approve Leave Requests", category: "Leave Management" },
+  { id: "leave_admin", name: "Administer Leave System", category: "Leave Management" },
+  { id: "user_view", name: "View Users", category: "User Management" },
+  { id: "user_edit", name: "Edit Users", category: "User Management" },
+  { id: "user_admin", name: "Full User Administration", category: "User Management" },
+  { id: "reports_view", name: "View Reports", category: "Reporting" },
+  { id: "reports_generate", name: "Generate Reports", category: "Reporting" },
+  { id: "system_admin", name: "System Administration", category: "System" }
+];
+
+export const UserManagement = ({ user }: UserManagementProps) => {
+  const [activeTab, setActiveTab] = useState("users");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("all");
+
+  const getRoleIcon = (role: string) => {
+    switch (role) {
+      case 'company_admin':
+        return <Building className="w-4 h-4" />;
+      case 'hr_admin':
+        return <Shield className="w-4 h-4" />;
+      default:
+        return <User className="w-4 h-4" />;
+    }
+  };
+
+  const getRoleBadgeColor = (role: string) => {
+    switch (role) {
+      case 'company_admin':
+        return 'bg-purple-100 text-purple-800';
+      case 'hr_admin':
+        return 'bg-blue-100 text-blue-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusBadgeColor = (status: string) => {
+    return status === 'active' 
+      ? 'bg-green-100 text-green-800' 
+      : 'bg-red-100 text-red-800';
+  };
+
+  const filteredUsers = mockUsers.filter(u => 
+    u.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    (selectedDepartment === "all" || u.department === selectedDepartment)
+  );
+
+  const departments = Array.from(new Set(mockUsers.map(u => u.department)));
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">User Management</h2>
+          <p className="text-gray-600">Manage users, roles, and permissions</p>
+        </div>
+        <Button>
+          <UserPlus className="w-4 h-4 mr-2" />
+          Add New User
+        </Button>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Users className="w-4 h-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Users</p>
+                <p className="text-xl font-bold text-gray-900">{mockUsers.length}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <CheckCircle className="w-4 h-4 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-600">Active Users</p>
+                <p className="text-xl font-bold text-gray-900">
+                  {mockUsers.filter(u => u.status === 'active').length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <div className="p-2 bg-purple-100 rounded-lg">
+                <Shield className="w-4 h-4 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-600">Admins</p>
+                <p className="text-xl font-bold text-gray-900">
+                  {mockUsers.filter(u => u.role.includes('admin')).length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-2">
+              <div className="p-2 bg-orange-100 rounded-lg">
+                <Building className="w-4 h-4 text-orange-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-600">Departments</p>
+                <p className="text-xl font-bold text-gray-900">{departments.length}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* User Management Tabs */}
+      <Card>
+        <CardHeader>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="users">Users</TabsTrigger>
+              <TabsTrigger value="roles">Roles & Permissions</TabsTrigger>
+              <TabsTrigger value="groups">Groups</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardHeader>
+
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsContent value="users" className="mt-0">
+              <div className="space-y-4">
+                {/* Search and Filters */}
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Input
+                        placeholder="Search users..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-9"
+                      />
+                    </div>
+                  </div>
+                  <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Filter by department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map(dept => (
+                        <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="outline">
+                    <Filter className="w-4 h-4 mr-2" />
+                    More Filters
+                  </Button>
+                </div>
+
+                {/* Users Table */}
+                <div className="border rounded-lg">
+                  <div className="p-4 border-b bg-gray-50">
+                    <div className="grid grid-cols-7 gap-4 text-sm font-medium text-gray-600">
+                      <div>User</div>
+                      <div>Role</div>
+                      <div>Department</div>
+                      <div>Position</div>
+                      <div>Status</div>
+                      <div>Last Login</div>
+                      <div>Actions</div>
+                    </div>
+                  </div>
+                  
+                  <div className="divide-y">
+                    {filteredUsers.map((u) => (
+                      <div key={u.id} className="p-4 grid grid-cols-7 gap-4 items-center">
+                        <div className="flex items-center space-x-3">
+                          <Avatar className="w-8 h-8">
+                            <AvatarImage src="" />
+                            <AvatarFallback>{u.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium">{u.name}</p>
+                            <p className="text-sm text-gray-600">{u.email}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <Badge className={getRoleBadgeColor(u.role)}>
+                            {getRoleIcon(u.role)}
+                            <span className="ml-1 capitalize">{u.role.replace('_', ' ')}</span>
+                          </Badge>
+                        </div>
+                        <div className="text-sm">{u.department}</div>
+                        <div className="text-sm">{u.position}</div>
+                        <div>
+                          <Badge className={getStatusBadgeColor(u.status)}>
+                            {u.status === 'active' ? <CheckCircle className="w-3 h-3 mr-1" /> : <XCircle className="w-3 h-3 mr-1" />}
+                            {u.status}
+                          </Badge>
+                        </div>
+                        <div className="text-sm text-gray-600">{u.lastLogin}</div>
+                        <div className="flex space-x-1">
+                          <Button variant="ghost" size="sm">
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm">
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="roles" className="mt-0">
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Role & Permission Management</h3>
+                  <Button>
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Create Role
+                  </Button>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* Roles */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">System Roles</CardTitle>
+                      <CardDescription>Predefined role templates</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="p-3 border rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center space-x-2">
+                              <Building className="w-4 h-4 text-purple-600" />
+                              <span className="font-medium">Company Admin</span>
+                            </div>
+                            <Badge className="bg-purple-100 text-purple-800">Full Access</Badge>
+                          </div>
+                          <p className="text-sm text-gray-600">Complete system administration rights</p>
+                        </div>
+
+                        <div className="p-3 border rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center space-x-2">
+                              <Shield className="w-4 h-4 text-blue-600" />
+                              <span className="font-medium">HR Admin</span>
+                            </div>
+                            <Badge className="bg-blue-100 text-blue-800">HR Access</Badge>
+                          </div>
+                          <p className="text-sm text-gray-600">Human resources management rights</p>
+                        </div>
+
+                        <div className="p-3 border rounded-lg">
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center space-x-2">
+                              <User className="w-4 h-4 text-gray-600" />
+                              <span className="font-medium">Employee</span>
+                            </div>
+                            <Badge className="bg-gray-100 text-gray-800">Basic Access</Badge>
+                          </div>
+                          <p className="text-sm text-gray-600">Standard employee access</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Permissions */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Permission Matrix</CardTitle>
+                      <CardDescription>Configure detailed permissions</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {Object.entries(
+                          permissions.reduce((acc, perm) => {
+                            if (!acc[perm.category]) acc[perm.category] = [];
+                            acc[perm.category].push(perm);
+                            return acc;
+                          }, {} as Record<string, typeof permissions>)
+                        ).map(([category, perms]) => (
+                          <div key={category}>
+                            <h4 className="font-medium text-sm text-gray-900 mb-2">{category}</h4>
+                            <div className="space-y-2">
+                              {perms.map(perm => (
+                                <div key={perm.id} className="flex items-center justify-between">
+                                  <Label htmlFor={perm.id} className="text-sm">{perm.name}</Label>
+                                  <Switch id={perm.id} />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="groups" className="mt-0">
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">User Groups</h3>
+                  <Button>
+                    <Users className="w-4 h-4 mr-2" />
+                    Create Group
+                  </Button>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Department Groups</CardTitle>
+                      <CardDescription>Organize users by department</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        {departments.map(dept => (
+                          <div key={dept} className="flex items-center justify-between p-3 border rounded-lg">
+                            <div>
+                              <p className="font-medium">{dept}</p>
+                              <p className="text-sm text-gray-600">
+                                {mockUsers.filter(u => u.department === dept).length} members
+                              </p>
+                            </div>
+                            <div className="flex space-x-1">
+                              <Button variant="ghost" size="sm">
+                                <Settings className="w-4 h-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm">
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Custom Groups</CardTitle>
+                      <CardDescription>Create custom user groups</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <p className="font-medium">Project Alpha Team</p>
+                            <p className="text-sm text-gray-600">5 members</p>
+                          </div>
+                          <div className="flex space-x-1">
+                            <Button variant="ghost" size="sm">
+                              <Settings className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <p className="font-medium">Senior Management</p>
+                            <p className="text-sm text-gray-600">3 members</p>
+                          </div>
+                          <div className="flex space-x-1">
+                            <Button variant="ghost" size="sm">
+                              <Settings className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="sm">
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
