@@ -110,11 +110,9 @@ export class OCRService {
 
       const regionFile = new File([blob], 'name-region.png', { type: 'image/png' });
 
-      // Enhanced OCR for name region with specific settings
+      // Enhanced OCR for name region with basic settings
       const result = await Tesseract.recognize(regionFile, 'eng', {
-        logger: m => console.log('Name Region OCR:', m),
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz',
-        tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK
+        logger: m => console.log('Name Region OCR:', m)
       });
       
       console.log('Name Region OCR text:', result.data.text);
@@ -332,22 +330,13 @@ export class OCRService {
     return true;
   }
 
-  private static extractFullNameWithRegion(imageFile: File, fullText: string): Promise<string | undefined> {
+  private static async extractFullNameWithRegion(imageFile: File, fullText: string): Promise<string | undefined> {
     console.log('Starting enhanced name extraction with region detection');
     
     // Try to extract from specific name region first
     try {
-      // Define name region based on typical MyKad layout
-      // Name is typically in the upper portion, below the photo
-      const nameRegion = {
-        left: Math.floor(0.1 * 500), // Assuming typical card width
-        top: Math.floor(0.3 * 300),  // Start below photo area
-        width: Math.floor(0.8 * 500), // Most of card width
-        height: Math.floor(0.2 * 300) // Height for name area
-      };
-
-      const regionResult = await this.extractTextFromRegion(imageFile, nameRegion);
-      const regionName = this.extractNameFromText(regionResult.text);
+      const regionResult = await this.extractNameRegion(imageFile);
+      const regionName = this.extractNameFromRegion(regionResult.text);
       
       if (regionName && this.isValidMalaysianName(regionName)) {
         console.log('Successfully extracted name from region:', regionName);
