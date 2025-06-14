@@ -10,11 +10,14 @@ import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
 import { Settings } from "@/components/hr/layout/Settings";
+import { FloatingActionButtons } from "@/components/hr/layout/FloatingActionButtons";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { profile, userRole } = useAuth();
+  const { toast } = useToast();
 
   // Create user object compatible with existing components
   const user = {
@@ -25,6 +28,38 @@ const HRApp = () => {
     avatar: profile?.avatar_url || "",
     department: profile?.department || "General",
     position: profile?.position || "Employee"
+  };
+
+  const handleAddEmployee = () => {
+    setActiveTab("people");
+    toast({
+      title: "Add Employee",
+      description: "Redirected to People Management to add a new employee.",
+    });
+  };
+
+  const handleQuickLeave = () => {
+    setActiveTab("leave");
+    toast({
+      title: "Leave Request",
+      description: "Redirected to Leave Management to submit a request.",
+    });
+  };
+
+  const handleClockIn = () => {
+    setActiveTab("attendance");
+    toast({
+      title: "Attendance",
+      description: "Redirected to Attendance Management for clock in/out.",
+    });
+  };
+
+  const handleQuickPayroll = () => {
+    setActiveTab("payroll");
+    toast({
+      title: "Payroll",
+      description: "Redirected to Payroll Management.",
+    });
   };
 
   return (
@@ -69,6 +104,15 @@ const HRApp = () => {
           </Tabs>
         </main>
       </div>
+
+      {/* Floating Action Buttons */}
+      <FloatingActionButtons
+        user={user}
+        onAddEmployee={handleAddEmployee}
+        onQuickLeave={handleQuickLeave}
+        onClockIn={handleClockIn}
+        onQuickPayroll={handleQuickPayroll}
+      />
     </div>
   );
 };
