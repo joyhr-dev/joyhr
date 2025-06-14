@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,10 +14,12 @@ import {
   XCircle,
   User,
   Building,
-  Shield
+  Shield,
+  UserCheck
 } from "lucide-react";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
 import { UserManagement } from "@/components/hr/UserManagement";
+import { PeopleManagement } from "@/components/hr/PeopleManagement";
 
 // Mock user data
 const mockUser = {
@@ -96,6 +97,10 @@ const HRApp = () => {
                 <TabsTrigger value="dashboard" className="w-full justify-start">
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Dashboard
+                </TabsTrigger>
+                <TabsTrigger value="people" className="w-full justify-start">
+                  <UserCheck className="w-4 h-4 mr-2" />
+                  People Management
                 </TabsTrigger>
                 <TabsTrigger value="leave" className="w-full justify-start">
                   <Calendar className="w-4 h-4 mr-2" />
@@ -217,6 +222,10 @@ const HRApp = () => {
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent value="people" className="mt-0">
+              <PeopleManagement user={user} />
             </TabsContent>
 
             <TabsContent value="leave" className="mt-0">
