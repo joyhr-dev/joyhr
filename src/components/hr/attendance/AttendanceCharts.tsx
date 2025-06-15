@@ -64,16 +64,16 @@ export const AttendanceCharts = ({
               Late: { label: "Late", color: "#eab308" },
               "On Break": { label: "On Break", color: "#3b82f6" }
             }}
-            className="h-64"
+            className="h-80 w-full"
           >
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={attendanceData}
                   cx="50%"
-                  cy="50%"
-                  innerRadius={40}
-                  outerRadius={80}
+                  cy="45%"
+                  innerRadius={50}
+                  outerRadius={90}
                   paddingAngle={5}
                   dataKey="value"
                   nameKey="name"
@@ -106,15 +106,15 @@ export const AttendanceCharts = ({
               "Branch Office": { label: "Branch Office", color: "#06b6d4" },
               "Remote Work": { label: "Remote Work", color: "#f59e0b" }
             }}
-            className="h-64"
+            className="h-80 w-full"
           >
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={locationData}
                   cx="50%"
-                  cy="50%"
-                  outerRadius={80}
+                  cy="45%"
+                  outerRadius={90}
                   dataKey="value"
                   nameKey="name"
                 >

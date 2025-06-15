@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import {
   AlertTriangle,
   FileText
 } from "lucide-react";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 interface User {
@@ -172,29 +171,31 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
           <CardContent>
             <ChartContainer
               config={{
-                below10k: { label: "Below 10k", color: "#ef4444" },
-                range10to20: { label: "10k - 20k", color: "#f59e0b" },
-                range20to30: { label: "20k - 30k", color: "#22c55e" },
-                above30k: { label: "Above 30k", color: "#3b82f6" }
+                "Below 10k": { label: "Below 10k", color: "#ef4444" },
+                "10k - 20k": { label: "10k - 20k", color: "#f59e0b" },
+                "20k - 30k": { label: "20k - 30k", color: "#22c55e" },
+                "Above 30k": { label: "Above 30k", color: "#3b82f6" }
               }}
-              className="h-64"
+              className="h-80 w-full"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={salaryDistribution}
                     cx="50%"
-                    cy="50%"
+                    cy="45%"
                     innerRadius={50}
-                    outerRadius={80}
+                    outerRadius={90}
                     paddingAngle={5}
                     dataKey="value"
+                    nameKey="name"
                   >
                     {salaryDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -213,22 +214,23 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
           <CardContent>
             <ChartContainer
               config={{
-                engineering: { label: "Engineering", color: "#8b5cf6" },
-                sales: { label: "Sales", color: "#06b6d4" },
-                marketing: { label: "Marketing", color: "#f59e0b" },
-                hr: { label: "HR", color: "#ef4444" },
-                finance: { label: "Finance", color: "#22c55e" }
+                "Engineering": { label: "Engineering", color: "#8b5cf6" },
+                "Sales": { label: "Sales", color: "#06b6d4" },
+                "Marketing": { label: "Marketing", color: "#f59e0b" },
+                "HR": { label: "HR", color: "#ef4444" },
+                "Finance": { label: "Finance", color: "#22c55e" }
               }}
-              className="h-64"
+              className="h-80 w-full"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={departmentPayroll}
                     cx="50%"
-                    cy="50%"
-                    outerRadius={80}
+                    cy="45%"
+                    outerRadius={90}
                     dataKey="value"
+                    nameKey="name"
                   >
                     {departmentPayroll.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
@@ -239,6 +241,7 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
                       formatter={(value) => [`RM ${value.toLocaleString()}`, 'Amount']}
                     />} 
                   />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
