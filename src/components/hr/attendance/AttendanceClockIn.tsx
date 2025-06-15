@@ -388,7 +388,7 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
                   </DropdownMenu>
                 ) : (
                   <Button 
-                    onClick={handleClockOut}
+                    onClick={() => handleClockOut()}
                     variant="destructive"
                     className="h-16"
                     disabled={isSubmitting}
