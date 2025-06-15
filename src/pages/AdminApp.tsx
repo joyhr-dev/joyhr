@@ -38,31 +38,41 @@ const AdminApp = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-900 dark:via-slate-900 dark:to-indigo-950">
       <Header user={user} />
 
       <div className="flex">
         <AdminSidebar user={user} activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Main Content */}
-        <main className="flex-1 p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsContent value="dashboard" className="mt-0">
-              <AdminDashboard user={user} />
-            </TabsContent>
+        <main className="flex-1 p-8 ml-0 transition-all duration-300 ease-in-out">
+          <div className="max-w-7xl mx-auto">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsContent value="dashboard" className="mt-0">
+                <div className="animate-fade-in">
+                  <AdminDashboard user={user} />
+                </div>
+              </TabsContent>
 
-            <TabsContent value="company-management" className="mt-0">
-              <CompanyManagementSettings />
-            </TabsContent>
+              <TabsContent value="company-management" className="mt-0">
+                <div className="animate-fade-in">
+                  <CompanyManagementSettings />
+                </div>
+              </TabsContent>
 
-            <TabsContent value="individual-management" className="mt-0">
-              <UserManagement user={user} />
-            </TabsContent>
+              <TabsContent value="individual-management" className="mt-0">
+                <div className="animate-fade-in">
+                  <UserManagement user={user} />
+                </div>
+              </TabsContent>
 
-            <TabsContent value="admin-management" className="mt-0">
-              <AdminManagement user={user} />
-            </TabsContent>
-          </Tabs>
+              <TabsContent value="admin-management" className="mt-0">
+                <div className="animate-fade-in">
+                  <AdminManagement user={user} />
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
         </main>
       </div>
     </div>

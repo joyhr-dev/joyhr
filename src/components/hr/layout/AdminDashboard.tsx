@@ -12,7 +12,9 @@ import {
   BarChart3,
   Clock,
   UserPlus,
-  Eye
+  Eye,
+  TrendingUp,
+  Zap
 } from "lucide-react";
 
 interface User {
@@ -42,83 +44,116 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
   };
 
   const recentActivity = [
-    { action: "New user registered", user: "jane.doe@company.com", time: "5 minutes ago" },
-    { action: "Password reset requested", user: "john.smith@company.com", time: "1 hour ago" },
-    { action: "Role changed to HR Admin", user: "sarah.wilson@company.com", time: "2 hours ago" },
-    { action: "User account deactivated", user: "mike.jones@company.com", time: "3 hours ago" }
+    { action: "New user registered", user: "jane.doe@company.com", time: "5 minutes ago", type: "success" },
+    { action: "Password reset requested", user: "john.smith@company.com", time: "1 hour ago", type: "info" },
+    { action: "Role changed to HR Admin", user: "sarah.wilson@company.com", time: "2 hours ago", type: "warning" },
+    { action: "User account deactivated", user: "mike.jones@company.com", time: "3 hours ago", type: "error" }
   ];
 
+  const getActivityColor = (type: string) => {
+    switch (type) {
+      case 'success': return 'bg-green-500';
+      case 'warning': return 'bg-yellow-500';
+      case 'error': return 'bg-red-500';
+      default: return 'bg-blue-500';
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent">
             Administration Dashboard
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-gray-600 dark:text-gray-400 mt-2 text-lg">
             System overview and management controls
           </p>
         </div>
-        <Badge className="bg-green-100 text-green-800">
-          <Activity className="w-3 h-3 mr-1" />
+        <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-2 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+          <Activity className="w-4 h-4 mr-2" />
           System Healthy
         </Badge>
       </div>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
+        <Card className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border-blue-200/50 dark:border-blue-800/30 hover:shadow-xl transition-all duration-300 transform hover:scale-105 group">
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <Users className="w-6 h-6 text-blue-600" />
+              <div className="p-4 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl shadow-lg group-hover:shadow-xl transition-all duration-300 transform group-hover:rotate-3">
+                <Users className="w-8 h-8 text-white" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-2xl font-bold text-gray-900">{systemStats.totalUsers}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</p>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300">
+                  {systemStats.totalUsers}
+                </p>
+                <div className="flex items-center mt-1">
+                  <TrendingUp className="w-3 h-3 text-green-500 mr-1" />
+                  <span className="text-xs text-green-600">+12% this month</span>
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-200/50 dark:border-green-800/30 hover:shadow-xl transition-all duration-300 transform hover:scale-105 group">
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
-              <div className="p-3 bg-green-100 rounded-lg">
-                <Activity className="w-6 h-6 text-green-600" />
+              <div className="p-4 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl shadow-lg group-hover:shadow-xl transition-all duration-300 transform group-hover:rotate-3">
+                <Activity className="w-8 h-8 text-white" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Active Users</p>
-                <p className="text-2xl font-bold text-gray-900">{systemStats.activeUsers}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Users</p>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors duration-300">
+                  {systemStats.activeUsers}
+                </p>
+                <div className="flex items-center mt-1">
+                  <Zap className="w-3 h-3 text-green-500 mr-1" />
+                  <span className="text-xs text-green-600">90% online</span>
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200/50 dark:border-purple-800/30 hover:shadow-xl transition-all duration-300 transform hover:scale-105 group">
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Shield className="w-6 h-6 text-purple-600" />
+              <div className="p-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl shadow-lg group-hover:shadow-xl transition-all duration-300 transform group-hover:rotate-3">
+                <Shield className="w-8 h-8 text-white" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Admin Users</p>
-                <p className="text-2xl font-bold text-gray-900">{systemStats.adminUsers}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Admin Users</p>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-300">
+                  {systemStats.adminUsers}
+                </p>
+                <div className="flex items-center mt-1">
+                  <Shield className="w-3 h-3 text-purple-500 mr-1" />
+                  <span className="text-xs text-purple-600">All verified</span>
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-950/20 dark:to-red-950/20 border-orange-200/50 dark:border-orange-800/30 hover:shadow-xl transition-all duration-300 transform hover:scale-105 group">
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
-              <div className="p-3 bg-orange-100 rounded-lg">
-                <Clock className="w-6 h-6 text-orange-600" />
+              <div className="p-4 bg-gradient-to-r from-orange-500 to-red-500 rounded-2xl shadow-lg group-hover:shadow-xl transition-all duration-300 transform group-hover:rotate-3">
+                <Clock className="w-8 h-8 text-white" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Active Sessions</p>
-                <p className="text-2xl font-bold text-gray-900">{systemStats.activeSessionsToday}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Sessions</p>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-300">
+                  {systemStats.activeSessionsToday}
+                </p>
+                <div className="flex items-center mt-1">
+                  <TrendingUp className="w-3 h-3 text-orange-500 mr-1" />
+                  <span className="text-xs text-orange-600">Peak: 203</span>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -126,52 +161,62 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* System Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle>System Status</CardTitle>
+        <Card className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-gray-200/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-300">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-2">
+              <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg">
+                <Settings className="w-5 h-5 text-white" />
+              </div>
+              <span>System Status</span>
+            </CardTitle>
             <CardDescription>Current system health and metrics</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">System Health</span>
-                <Badge className="bg-green-100 text-green-800">
-                  {systemStats.systemHealth}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Last Backup</span>
-                <span className="text-sm text-gray-600">{systemStats.lastBackup}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Failed Logins (24h)</span>
-                <span className="text-sm text-gray-600">{systemStats.failedLogins}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Pending Invites</span>
-                <span className="text-sm text-gray-600">{systemStats.pendingInvites}</span>
-              </div>
+            <div className="space-y-6">
+              {[
+                { label: "System Health", value: systemStats.systemHealth, color: "green" },
+                { label: "Last Backup", value: systemStats.lastBackup, color: "blue" },
+                { label: "Failed Logins (24h)", value: systemStats.failedLogins.toString(), color: "red" },
+                { label: "Pending Invites", value: systemStats.pendingInvites.toString(), color: "yellow" }
+              ].map((item, index) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-xl">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{item.label}</span>
+                  <Badge className={`bg-gradient-to-r ${
+                    item.color === 'green' ? 'from-green-500 to-emerald-500' :
+                    item.color === 'blue' ? 'from-blue-500 to-cyan-500' :
+                    item.color === 'red' ? 'from-red-500 to-pink-500' :
+                    'from-yellow-500 to-orange-500'
+                  } text-white`}>
+                    {item.value}
+                  </Badge>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
 
         {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
+        <Card className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-gray-200/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-300">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center space-x-2">
+              <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+                <Activity className="w-5 h-5 text-white" />
+              </div>
+              <span>Recent Activity</span>
+            </CardTitle>
             <CardDescription>Latest user and system events</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {recentActivity.map((activity, index) => (
-                <div key={index} className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-blue-600 rounded-full mt-2 flex-shrink-0"></div>
+                <div key={index} className="flex items-start space-x-4 p-3 bg-gray-50/50 dark:bg-gray-800/50 rounded-xl hover:shadow-md transition-all duration-300">
+                  <div className={`w-3 h-3 ${getActivityColor(activity.type)} rounded-full mt-2 flex-shrink-0 animate-pulse`}></div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900">{activity.action}</p>
-                    <p className="text-xs text-gray-600">{activity.user}</p>
-                    <p className="text-xs text-gray-500">{activity.time}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{activity.action}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate">{activity.user}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-500">{activity.time}</p>
                   </div>
                 </div>
               ))}
@@ -181,56 +226,66 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
       </div>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-gray-200/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-300">
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
+          <CardTitle className="flex items-center space-x-2">
+            <div className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg">
+              <Zap className="w-5 h-5 text-white" />
+            </div>
+            <span>Quick Actions</span>
+          </CardTitle>
           <CardDescription>Common administrative tasks</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Button className="h-auto p-4 flex-col space-y-2">
-              <UserPlus className="w-6 h-6" />
-              <span>Add New User</span>
-            </Button>
-            <Button variant="outline" className="h-auto p-4 flex-col space-y-2">
-              <Eye className="w-6 h-6" />
-              <span>View User Activity</span>
-            </Button>
-            <Button variant="outline" className="h-auto p-4 flex-col space-y-2">
-              <Database className="w-6 h-6" />
-              <span>System Backup</span>
-            </Button>
-            <Button variant="outline" className="h-auto p-4 flex-col space-y-2">
-              <BarChart3 className="w-6 h-6" />
-              <span>Generate Report</span>
-            </Button>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              { icon: UserPlus, label: "Add New User", color: "from-blue-500 to-cyan-500" },
+              { icon: Eye, label: "View User Activity", color: "from-green-500 to-emerald-500" },
+              { icon: Database, label: "System Backup", color: "from-purple-500 to-pink-500" },
+              { icon: BarChart3, label: "Generate Report", color: "from-orange-500 to-red-500" }
+            ].map((action, index) => (
+              <Button
+                key={index}
+                className={`h-auto p-6 flex-col space-y-3 bg-gradient-to-r ${action.color} text-white shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 group relative overflow-hidden`}
+              >
+                <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <action.icon className="w-8 h-8 relative z-10" />
+                <span className="text-sm font-semibold relative z-10">{action.label}</span>
+              </Button>
+            ))}
           </div>
         </CardContent>
       </Card>
 
       {/* Alerts */}
-      <Card>
+      <Card className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-gray-200/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-300">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <AlertTriangle className="w-5 h-5 text-yellow-600" />
+            <div className="p-2 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg">
+              <AlertTriangle className="w-5 h-5 text-white" />
+            </div>
             <span>System Alerts</span>
           </CardTitle>
           <CardDescription>Items requiring attention</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center space-x-3 p-3 bg-yellow-50 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-yellow-600" />
+          <div className="space-y-4">
+            <div className="flex items-center space-x-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950/20 dark:to-orange-950/20 rounded-2xl border border-yellow-200/50 dark:border-yellow-800/30">
+              <div className="p-2 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg">
+                <AlertTriangle className="w-5 h-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">3 users have pending email verifications</p>
-                <p className="text-xs text-gray-600">Action may be required for account activation</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">3 users have pending email verifications</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400">Action may be required for account activation</p>
               </div>
             </div>
-            <div className="flex items-center space-x-3 p-3 bg-blue-50 rounded-lg">
-              <Settings className="w-5 h-5 text-blue-600" />
+            <div className="flex items-center space-x-4 p-4 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 rounded-2xl border border-blue-200/50 dark:border-blue-800/30">
+              <div className="p-2 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-lg">
+                <Settings className="w-5 h-5 text-white" />
+              </div>
               <div>
-                <p className="text-sm font-medium">System maintenance scheduled for this weekend</p>
-                <p className="text-xs text-gray-600">Users will be notified 24 hours in advance</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">System maintenance scheduled for this weekend</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400">Users will be notified 24 hours in advance</p>
               </div>
             </div>
           </div>
