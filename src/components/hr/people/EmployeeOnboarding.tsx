@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,9 @@ import { useOnboardingForm } from "./onboarding/useOnboardingForm";
 import { useOnboardingSubmission } from "./onboarding/useOnboardingSubmission";
 import { useOnboardingInvitation } from "./onboarding/useOnboardingInvitation";
 import { steps } from "./onboarding/stepConfig";
+import { OnboardingModeToggle } from "./onboarding/OnboardingModeToggle";
+import { DirectInvitationForm } from "./onboarding/DirectInvitationForm";
+import { OnboardingFormFlow } from "./onboarding/OnboardingFormFlow";
 
 interface User {
   id: string;
@@ -37,21 +39,9 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
   const { handleSubmit, isSubmitting } = useOnboardingSubmission({ user, onEmployeeAdded });
   const { sendInvitation, isSendingInvitation } = useOnboardingInvitation();
 
-  const handleStepClick = (stepNumber: number) => {
-    setCurrentStep(stepNumber);
-  };
-
-  const nextStep = () => {
-    if (currentStep < steps.length) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
-  const prevStep = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
+  const handleStepClick = (stepNumber: number) => setCurrentStep(stepNumber);
+  const nextStep = () => currentStep < steps.length && setCurrentStep(currentStep + 1);
+  const prevStep = () => currentStep > 1 && setCurrentStep(currentStep - 1);
 
   const onSubmit = async () => {
     await handleSubmit(formData, () => {
@@ -61,19 +51,13 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
   };
 
   const handleSendInvitation = async () => {
-    if (!formData.email) {
-      return;
-    }
+    if (!formData.email) return;
     await sendInvitation(formData.email, formData.fullName);
   };
 
   const handleDirectInvitation = async () => {
-    if (!directInviteEmail || !directInviteName) {
-      return;
-    }
+    if (!directInviteEmail || !directInviteName) return;
     await sendInvitation(directInviteEmail, directInviteName);
-    
-    // Reset form after successful invitation
     setDirectInviteEmail('');
     setDirectInviteName('');
     onEmployeeAdded?.();
@@ -91,153 +75,31 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
         </p>
       </div>
 
-      {/* Mode Toggle */}
-      <div className="flex gap-2">
-        <Button
-          variant={invitationMode === 'direct' ? 'default' : 'outline'}
-          onClick={() => setInvitationMode('direct')}
-          className="flex items-center gap-2"
-        >
-          <Send className="w-4 h-4" />
-          Direct Invitation
-        </Button>
-        <Button
-          variant={invitationMode === 'form' ? 'default' : 'outline'}
-          onClick={() => setInvitationMode('form')}
-          className="flex items-center gap-2"
-        >
-          <UserPlus className="w-4 h-4" />
-          Full Onboarding Form
-        </Button>
-      </div>
+      <OnboardingModeToggle mode={invitationMode} onModeChange={setInvitationMode} />
 
       {invitationMode === 'direct' ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Send className="w-5 h-5" />
-              Send Direct Invitation
-            </CardTitle>
-            <CardDescription>
-              The employee will receive a signup link and complete all their information during registration.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="direct-name">Employee Name</Label>
-              <Input
-                id="direct-name"
-                placeholder="Enter employee's full name"
-                value={directInviteName}
-                onChange={(e) => setDirectInviteName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="direct-email">Email Address</Label>
-              <Input
-                id="direct-email"
-                type="email"
-                placeholder="Enter employee's email address"
-                value={directInviteEmail}
-                onChange={(e) => setDirectInviteEmail(e.target.value)}
-              />
-            </div>
-            <Button
-              onClick={handleDirectInvitation}
-              disabled={isSendingInvitation || !directInviteEmail || !directInviteName}
-              className="w-full"
-            >
-              {isSendingInvitation ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Sending Invitation...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 mr-2" />
-                  Send Invitation Link
-                </>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
+        <DirectInvitationForm
+          email={directInviteEmail}
+          name={directInviteName}
+          onEmailChange={setDirectInviteEmail}
+          onNameChange={setDirectInviteName}
+          loading={isSendingInvitation}
+          onSendInvitation={handleDirectInvitation}
+        />
       ) : (
-        <>
-          <OnboardingProgressIndicator 
-            steps={steps} 
-            currentStep={currentStep}
-            onStepClick={handleStepClick}
-          />
-
-          <Card>
-            <CardHeader>
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle>{steps[currentStep - 1]?.title}</CardTitle>
-                  <CardDescription>{steps[currentStep - 1]?.description}</CardDescription>
-                </div>
-                {formData.email && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSendInvitation}
-                    disabled={isSendingInvitation || !formData.fullName}
-                    className="flex items-center gap-2"
-                  >
-                    {isSendingInvitation ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Sending...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        Send Invitation
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <OnboardingStepRenderer
-                currentStep={currentStep}
-                formData={formData}
-                updateFormData={updateFormData}
-                onEmailChange={handleEmailChange}
-              />
-            </CardContent>
-          </Card>
-
-          {currentStep < steps.length ? (
-            <OnboardingNavigation
-              currentStep={currentStep}
-              totalSteps={steps.length}
-              onPrev={prevStep}
-              onNext={nextStep}
-              canGoNext={true}
-            />
-          ) : (
-            <div className="flex justify-between">
-              <Button variant="outline" onClick={prevStep} disabled={isSubmitting}>
-                Previous
-              </Button>
-              <Button onClick={onSubmit} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Submitting Application...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Submit Application
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-        </>
+        <OnboardingFormFlow
+          currentStep={currentStep}
+          onStepClick={handleStepClick}
+          onPrev={prevStep}
+          onNext={nextStep}
+          onSubmit={onSubmit}
+          formData={formData}
+          updateFormData={updateFormData}
+          handleEmailChange={handleEmailChange}
+          isSubmitting={isSubmitting}
+          isSendingInvitation={isSendingInvitation}
+          onSendInvitation={handleSendInvitation}
+        />
       )}
     </div>
   );
