@@ -74,6 +74,7 @@ export const SidebarSubMenu = ({
         ];
         if (isAdmin) {
           payrollItems.splice(1, 0, { id: "processing", label: "Run Payroll", icon: Calculator, color: "text-orange-700" });
+          payrollItems.push({ id: "settings", label: "Settings", icon: Settings, color: "text-slate-600" });
         }
         return payrollItems;
       case "company-settings":

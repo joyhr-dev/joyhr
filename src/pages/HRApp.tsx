@@ -4,8 +4,6 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
 import { UserManagement } from "@/components/hr/UserManagement";
 import { PeopleManagement } from "@/components/hr/PeopleManagement";
-import { PayrollManagement } from "@/components/hr/PayrollManagement";
-import { AttendanceManagement } from "@/components/hr/AttendanceManagement";
 import { Header } from "@/components/hr/layout/Header";
 import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
@@ -16,6 +14,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCompanyData } from "@/hooks/useCompanyData";
+
+// Attendance Components
+import { AttendanceDashboard } from "@/components/hr/attendance/AttendanceDashboard";
+import { Timesheets } from "@/components/hr/attendance/Timesheets";
+import { AttendanceApproval } from "@/components/hr/attendance/AttendanceApproval";
+import { AttendanceReports } from "@/components/hr/attendance/AttendanceReports";
+
+// Payroll Components
+import { PayrollDashboard } from "@/components/hr/payroll/PayrollDashboard";
+import { PayrollProcessing } from "@/components/hr/payroll/PayrollProcessing";
+import { Payslips } from "@/components/hr/payroll/Payslips";
+import { PayrollReports } from "@/components/hr/payroll/PayrollReports";
+import { PayrollSettings } from "@/components/hr/payroll/PayrollSettings";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -41,6 +52,8 @@ const HRApp = () => {
     status: profile?.status || "active",
     lastLogin: "Recently"
   };
+  
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
 
   const handleAddEmployee = () => {
     setPeopleSubTab("onboarding");
@@ -154,11 +167,18 @@ const HRApp = () => {
             </TabsContent>
 
             <TabsContent value="payroll" className="mt-0">
-              <PayrollManagement user={user} />
+              {payrollSubTab === 'dashboard' && <PayrollDashboard user={user} />}
+              {isAdmin && payrollSubTab === 'processing' && <PayrollProcessing user={user} />}
+              {payrollSubTab === 'payslips' && <Payslips user={user} />}
+              {payrollSubTab === 'reports' && <PayrollReports user={user} />}
+              {isAdmin && payrollSubTab === 'settings' && <PayrollSettings user={user} />}
             </TabsContent>
 
             <TabsContent value="attendance" className="mt-0">
-              <AttendanceManagement user={user} />
+              {attendanceSubTab === 'dashboard' && <AttendanceDashboard user={user} />}
+              {attendanceSubTab === 'timesheets' && <Timesheets user={user} />}
+              {isAdmin && attendanceSubTab === 'approvals' && <AttendanceApproval user={user} />}
+              {attendanceSubTab === 'reports' && <AttendanceReports user={user} />}
             </TabsContent>
 
             <TabsContent value="leave" className="mt-0">
@@ -170,14 +190,14 @@ const HRApp = () => {
             </TabsContent>
 
             {/* Only show User Management for HR/Company admins */}
-            {(user.role === 'company_admin' || user.role === 'hr_admin') && (
+            {isAdmin && (
               <TabsContent value="users" className="mt-0">
                 <UserManagement user={user} />
               </TabsContent>
             )}
 
             {/* Company Settings with submenu navigation */}
-            {(user.role === 'company_admin' || user.role === 'hr_admin') && (
+            {isAdmin && (
               <TabsContent value="company-settings" className="mt-0">
                 <CompanySettings 
                   user={user} 
