@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -147,15 +146,22 @@ export const useNotifications = () => {
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
         }
-      )
-      .subscribe((status, error) => {
+      );
+
+    // In React's Strict Mode, this effect can run twice, causing a "multiple-subscribe" error.
+    // We wrap the subscribe() call in a try/catch block to safely ignore this specific error,
+    // as the original subscription will still be active.
+    try {
+      channel.subscribe((status, error) => {
         if (error) {
-          // This error can happen in development with React's Strict Mode, so we can safely ignore it.
-          if (!error.message.includes('multiple times')) {
-            console.error('Notification subscription error:', error);
-          }
+          console.error('Notification subscription async error:', error);
         }
       });
+    } catch (error: any) {
+      if (error.message !== "tried to subscribe multiple times. 'subscribe' can only be called a single time per channel instance") {
+        console.error('Error subscribing to notifications channel:', error);
+      }
+    }
 
     return () => {
       console.log('Cleaning up notification subscription');
