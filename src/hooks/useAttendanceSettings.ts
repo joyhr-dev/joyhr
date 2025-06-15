@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { Company } from "@/types/company";
@@ -15,6 +16,7 @@ export interface AttendanceSettingsData {
   graceTimeMinutes: string;
   lateNotificationEnabled: boolean;
   geofencingEnabled: boolean;
+  workActivities: string[];
 }
 
 const initialSettings: AttendanceSettingsData = {
@@ -27,7 +29,15 @@ const initialSettings: AttendanceSettingsData = {
   locationApprovalRequired: false,
   graceTimeMinutes: "15",
   lateNotificationEnabled: true,
-  geofencingEnabled: true
+  geofencingEnabled: true,
+  workActivities: [
+    "General Work",
+    "Meeting",
+    "Project Development", 
+    "Client Call",
+    "Administrative Tasks",
+    "Training"
+  ]
 };
 
 export const useAttendanceSettings = (currentCompany: Company | null, refreshCompanies: () => Promise<void>) => {
@@ -51,7 +61,7 @@ export const useAttendanceSettings = (currentCompany: Company | null, refreshCom
     }
   }, [currentCompany]);
 
-  const handleAttendanceSettingChange = (key: keyof AttendanceSettingsData, value: boolean | string) => {
+  const handleAttendanceSettingChange = (key: keyof AttendanceSettingsData, value: boolean | string | string[]) => {
     setAttendanceSettings(prev => ({
       ...prev,
       [key]: value

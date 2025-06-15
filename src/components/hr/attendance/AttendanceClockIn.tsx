@@ -78,7 +78,21 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     attendanceSettings,
   } = useAttendanceState(user, currentCompany);
 
-  const [workActivity, setWorkActivity] = useState("General Work");
+  // Get configured activities from settings or use defaults
+  const defaultActivities = [
+    "General Work",
+    "Meeting",
+    "Project Development", 
+    "Client Call",
+    "Administrative Tasks",
+    "Training"
+  ];
+  
+  const activities = attendanceSettings?.workActivities?.length > 0 
+    ? attendanceSettings.workActivities 
+    : defaultActivities;
+
+  const [workActivity, setWorkActivity] = useState(activities[0] || "General Work");
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminAction, setAdminAction] = useState<'clock-in' | 'clock-out' | 'break' | null>(null);
@@ -90,10 +104,12 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
   const isCheckedIn = !!currentRecord;
   const isOnBreak = !!(currentRecord?.break_start_time && !currentRecord.break_end_time);
 
+  // Update workActivity when activities change
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    if (activities.length > 0 && !activities.includes(workActivity)) {
+      setWorkActivity(activities[0]);
+    }
+  }, [activities, workActivity]);
 
   useEffect(() => {
     if (isAdmin && currentCompany) {
@@ -139,15 +155,6 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
         )
     );
   }, [searchTerm, employees]);
-
-  const activities = [
-    "General Work",
-    "Meeting",
-    "Project Development", 
-    "Client Call",
-    "Administrative Tasks",
-    "Training"
-  ];
 
   const onClockIn = () => {
     handleClockIn(workActivity);
@@ -424,6 +431,12 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
                 </Button>
               ))}
             </div>
+            {activities.length === 0 && (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Activity className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                <p>No activities configured. Please contact your administrator.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

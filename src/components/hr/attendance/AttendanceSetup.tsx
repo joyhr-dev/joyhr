@@ -6,6 +6,7 @@ import { WorkHoursSetup } from "./WorkHoursSetup";
 import { SecuritySettings } from './SecuritySettings';
 import { ClockingSettings } from './ClockingSettings';
 import { BreakSettings } from './BreakSettings';
+import { WorkActivitiesSettings } from './WorkActivitiesSettings';
 import { useAttendanceSettings } from '@/hooks/useAttendanceSettings';
 import { SaveSettingsButton } from "./SaveSettingsButton";
 
@@ -46,8 +47,9 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
       </div>
 
       <Tabs defaultValue="work-hours" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
           <TabsTrigger value="work-hours">Work Hours</TabsTrigger>
+          <TabsTrigger value="activities">Activities</TabsTrigger>
           <TabsTrigger value="geofencing">Geofencing</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="clocking">Clocking</TabsTrigger>
@@ -55,6 +57,12 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
         </TabsList>
         <TabsContent value="work-hours">
           <WorkHoursSetup currentCompany={currentCompany} />
+        </TabsContent>
+        <TabsContent value="activities">
+          <WorkActivitiesSettings
+            settings={attendanceSettings}
+            onSettingChange={handleAttendanceSettingChange}
+          />
         </TabsContent>
         <TabsContent value="geofencing">
           <GeofencingSetup
