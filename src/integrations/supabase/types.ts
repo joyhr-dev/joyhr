@@ -9,6 +9,42 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      attendance_activity_changes: {
+        Row: {
+          attendance_record_id: string
+          changed_at: string
+          changed_by: string
+          company_id: string
+          id: string
+          new_activity: string
+          notes: string | null
+          old_activity: string
+          user_id: string
+        }
+        Insert: {
+          attendance_record_id: string
+          changed_at?: string
+          changed_by: string
+          company_id: string
+          id?: string
+          new_activity: string
+          notes?: string | null
+          old_activity: string
+          user_id: string
+        }
+        Update: {
+          attendance_record_id?: string
+          changed_at?: string
+          changed_by?: string
+          company_id?: string
+          id?: string
+          new_activity?: string
+          notes?: string | null
+          old_activity?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       attendance_records: {
         Row: {
           activity_type: string | null

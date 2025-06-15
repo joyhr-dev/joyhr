@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,13 @@ import {
   Activity,
   Coffee,
   LogOut,
-  Loader2
+  Loader2,
+  RefreshCw
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Company } from "@/types/company";
 import { useAttendanceState } from "@/hooks/useAttendanceState";
+import { useActivityChange } from "@/hooks/useActivityChange";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -41,6 +44,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { ActivityChangeDialog } from "./ActivityChangeDialog";
 
 interface User {
   id: string;
@@ -77,6 +81,11 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     handleBreakToggle,
     attendanceSettings,
   } = useAttendanceState(user, currentCompany);
+
+  const { isChangingActivity, changeActivity } = useActivityChange(user, currentCompany);
+
+  // Activity change dialog state
+  const [activityChangeOpen, setActivityChangeOpen] = useState(false);
 
   // Get configured activities from settings or use defaults
   const defaultActivities = [
@@ -178,6 +187,17 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
       title: "Activity Selected",
       description: `Your next clock-in will be for: ${activity}`
     });
+  };
+
+  const handleActivityChangeSubmit = async (newActivity: string, notes?: string) => {
+    if (!currentRecord) return false;
+    
+    const success = await changeActivity(currentRecord, newActivity, notes);
+    if (success) {
+      // Refetch current attendance to get updated record
+      window.location.reload(); // Simple refresh to update the state
+    }
+    return success;
   };
 
   const getWorkDuration = () => {
@@ -306,6 +326,15 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
                   <Activity className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                   <span className="text-sm text-gray-600 dark:text-gray-400">Activity:</span>
                   <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{currentRecord?.activity_type}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setActivityChangeOpen(true)}
+                    className="h-6 px-2 text-xs"
+                  >
+                    <RefreshCw className="w-3 h-3 mr-1" />
+                    Change
+                  </Button>
                 </div>
               )}
             </div>
@@ -440,6 +469,16 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
           </CardContent>
         </Card>
       )}
+      
+      {/* Activity Change Dialog */}
+      <ActivityChangeDialog
+        open={activityChangeOpen}
+        onOpenChange={setActivityChangeOpen}
+        currentRecord={currentRecord}
+        activities={activities}
+        isChanging={isChangingActivity}
+        onActivityChange={handleActivityChangeSubmit}
+      />
       
       {isAdmin && (
         <Dialog open={adminModalOpen} onOpenChange={setAdminModalOpen}>

@@ -14,3 +14,15 @@ export interface AttendanceRecord {
     location_lng: number | null;
     location_address: string | null;
 }
+
+export interface AttendanceActivityChange {
+    id: string;
+    attendance_record_id: string;
+    user_id: string;
+    company_id: string;
+    old_activity: string;
+    new_activity: string;
+    changed_at: string;
+    changed_by: string;
+    notes: string | null;
+}
