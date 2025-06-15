@@ -8,7 +8,3 @@ export interface GeofenceLocation {
   radius: number;
   isActive: boolean;
 }
-
-export interface AttendanceSettings {
-  geofencingEnabled: boolean;
-}

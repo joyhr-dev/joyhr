@@ -1,9 +1,8 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { Company } from "@/types/company";
 import { supabase } from "@/integrations/supabase/client";
-import { GeofenceLocation } from '@/components/hr/attendance/GeofencingSetup';
+import { GeofenceLocation } from '@/components/hr/attendance/geofencing/types';
 
 export interface AttendanceSettingsData {
   biometricEnabled: boolean;

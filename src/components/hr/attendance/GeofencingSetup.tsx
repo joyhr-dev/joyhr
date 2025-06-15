@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -6,15 +5,16 @@ import { MapPin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { GeofenceLocationList } from "./geofencing/GeofenceLocationList";
 import { AddGeofenceForm } from "./geofencing/AddGeofenceForm";
-import { GeofenceLocation, AttendanceSettings } from "./geofencing/types";
+import { GeofenceLocation } from "./geofencing/types";
+import { AttendanceSettingsData } from "@/hooks/useAttendanceSettings";
 
 // Re-export for compatibility with parent components for now.
-export type { GeofenceLocation, AttendanceSettings } from './geofencing/types';
+export type { GeofenceLocation } from './geofencing/types';
 
 interface GeofencingSetupProps {
-  attendanceSettings: AttendanceSettings;
+  attendanceSettings: AttendanceSettingsData;
   geofenceLocations: GeofenceLocation[];
-  onSettingChange: (key: 'geofencingEnabled', value: boolean) => void;
+  onSettingChange: (key: keyof AttendanceSettingsData, value: boolean | string) => void;
   onLocationsChange: (locations: GeofenceLocation[]) => void;
   googleMapsApiKey: string;
 }
