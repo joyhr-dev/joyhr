@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,11 +42,12 @@ const EmployeeRegistration = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const totalSteps = 4;
 
-  // Get company code from URL parameters
+  // Get company code and employeeId from URL parameters
   const companyCode = searchParams.get('company');
+  const employeeId = searchParams.get('employee_id');
 
-  // Show error if no company code provided
-  if (!companyCode) {
+  // Show error if no company code or employeeId provided
+  if (!companyCode && !employeeId) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
@@ -91,6 +91,36 @@ const EmployeeRegistration = () => {
     emergencyContactPhone: "",
   });
 
+  useEffect(() => {
+    if (employeeId) {
+      const fetchEmployeeData = async () => {
+        const { data: userSession } = await supabase.auth.getSession();
+        if (!userSession.session) {
+            toast({ title: "Authentication Required", description: "Please sign up or log in to complete your profile.", variant: "destructive" });
+            navigate('/auth');
+            return;
+        }
+
+        const { data, error } = await supabase
+          .from('employees')
+          .select('full_name, email')
+          .eq('id', employeeId)
+          .single();
+
+        if (error || !data) {
+          toast({ title: "Invalid Invitation", description: "The invitation link is invalid or has expired.", variant: "destructive" });
+          navigate('/auth');
+        } else {
+          updateFormData({
+            fullName: data.full_name || '',
+            email: data.email || '',
+          });
+        }
+      };
+      fetchEmployeeData();
+    }
+  }, [employeeId, navigate, toast]);
+
   const updateFormData = (updates: Partial<RegistrationFormData>) => {
     setFormData(prev => ({ ...prev, ...updates }));
   };
@@ -123,48 +153,83 @@ const EmployeeRegistration = () => {
     setIsSubmitting(true);
 
     try {
-      console.log('Submitting registration with company code:', companyCode);
-      
-      const { error } = await supabase
-        .from('employee_registration_applications')
-        .insert({
-          company_code: companyCode,
-          email: formData.email,
-          full_name: formData.fullName,
-          phone: formData.phone,
-          ic_number: formData.icNumber || null,
-          passport_number: formData.passportNumber || null,
-          date_of_birth: formData.dateOfBirth || null,
-          gender: formData.gender || null,
-          nationality: formData.nationality,
-          marital_status: formData.maritalStatus || null,
-          race: formData.race || null,
-          religion: formData.religion || null,
-          job_title: formData.jobTitle,
-          department: formData.department,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          postcode: formData.postcode || null,
-          emergency_contact_name: formData.emergencyContactName || null,
-          emergency_contact_relation: formData.emergencyContactRelation || null,
-          emergency_contact_phone: formData.emergencyContactPhone || null,
-          application_data: formData as any,
-          status: 'pending'
+      if (employeeId) {
+        // This is a direct invitation flow, update the existing employee record
+        const { error } = await supabase
+          .from('employees')
+          .update({
+            phone: formData.phone,
+            ic_number: formData.icNumber || null,
+            passport_number: formData.passportNumber || null,
+            date_of_birth: formData.dateOfBirth || null,
+            gender: formData.gender || null,
+            nationality: formData.nationality,
+            marital_status: formData.maritalStatus || null,
+            race: formData.race || null,
+            religion: formData.religion || null,
+            job_title: formData.jobTitle,
+            department: formData.department,
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            postcode: formData.postcode || null,
+            emergency_contact_name: formData.emergencyContactName || null,
+            emergency_contact_relation: formData.emergencyContactRelation || null,
+            emergency_contact_phone: formData.emergencyContactPhone || null,
+          })
+          .eq('id', employeeId);
+
+        if (error) throw error;
+        
+        toast({
+          title: "Profile Completed",
+          description: "Your employee profile has been successfully created.",
         });
+        setIsSubmitted(true);
+      } else {
+        // This is the public registration application flow
+        console.log('Submitting registration with company code:', companyCode);
+        
+        const { error } = await supabase
+          .from('employee_registration_applications')
+          .insert({
+            company_code: companyCode,
+            email: formData.email,
+            full_name: formData.fullName,
+            phone: formData.phone,
+            ic_number: formData.icNumber || null,
+            passport_number: formData.passportNumber || null,
+            date_of_birth: formData.dateOfBirth || null,
+            gender: formData.gender || null,
+            nationality: formData.nationality,
+            marital_status: formData.maritalStatus || null,
+            race: formData.race || null,
+            religion: formData.religion || null,
+            job_title: formData.jobTitle,
+            department: formData.department,
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            postcode: formData.postcode || null,
+            emergency_contact_name: formData.emergencyContactName || null,
+            emergency_contact_relation: formData.emergencyContactRelation || null,
+            emergency_contact_phone: formData.emergencyContactPhone || null,
+            application_data: formData as any,
+            status: 'pending'
+          });
 
-      if (error) {
-        console.error('Registration submission error:', error);
-        throw error;
+        if (error) {
+          console.error('Registration submission error:', error);
+          throw error;
+        }
+
+        console.log('Registration submitted successfully');
+        setIsSubmitted(true);
+        toast({
+          title: "Application Submitted",
+          description: "Your employee registration has been submitted successfully. You will be notified once it's reviewed.",
+        });
       }
-
-      console.log('Registration submitted successfully');
-      setIsSubmitted(true);
-      toast({
-        title: "Application Submitted",
-        description: "Your employee registration has been submitted successfully. You will be notified once it's reviewed.",
-      });
-
     } catch (error: any) {
       console.error('Registration error:', error);
       toast({
@@ -206,14 +271,21 @@ const EmployeeRegistration = () => {
           <CardContent className="p-8 text-center">
             <div className="mb-4">
               <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Application Submitted!</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                {employeeId ? "Profile Complete!" : "Application Submitted!"}
+              </h2>
               <p className="text-gray-600 mb-6">
-                Your employee registration application has been submitted successfully. 
-                The HR team will review your application and notify you once it's approved.
+                {employeeId
+                  ? "Your employee profile is now complete. You can now proceed to your dashboard."
+                  : "Your employee registration application has been submitted successfully. The HR team will review your application and notify you once it's approved."
+                }
               </p>
             </div>
-            <Button onClick={() => navigate('/auth')} className="w-full">
-              Return to Login
+            <Button 
+              onClick={() => navigate(employeeId ? '/app' : '/auth')} 
+              className="w-full"
+            >
+              {employeeId ? "Go to Dashboard" : "Return to Login"}
             </Button>
           </CardContent>
         </Card>
@@ -234,6 +306,7 @@ const EmployeeRegistration = () => {
                 onChange={(e) => updateFormData({ fullName: e.target.value })}
                 placeholder="Enter your full name"
                 required
+                disabled={!!employeeId}
               />
             </div>
             <div>
@@ -245,6 +318,7 @@ const EmployeeRegistration = () => {
                 onChange={(e) => updateFormData({ email: e.target.value })}
                 placeholder="Enter your email address"
                 required
+                disabled={!!employeeId}
               />
             </div>
             <div>

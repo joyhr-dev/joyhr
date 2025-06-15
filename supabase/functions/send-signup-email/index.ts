@@ -98,8 +98,8 @@ const handler = async (req: Request): Promise<Response> => {
     // Build the registration URL based on whether an employeeId is present
     let redirectToUrl: string;
     if (employeeId) {
-      // If an employee ID is provided, the employee record exists. Redirect to the app.
-      redirectToUrl = `${baseUrl}/app`;
+      // If an employee ID is provided, this is a direct invite. Redirect to complete profile.
+      redirectToUrl = `${baseUrl}/register?employee_id=${employeeId}`;
     } else {
       // If no employee ID, this is an invitation to the public registration form.
       redirectToUrl = `${baseUrl}/register?company=${companyCode}`;
