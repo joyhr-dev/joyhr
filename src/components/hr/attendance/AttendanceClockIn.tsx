@@ -11,9 +11,13 @@ import {
   AlertCircle,
   Activity,
   Coffee,
-  LogOut
+  LogOut,
+  Loader2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Company } from "@/types/company";
+import { useAttendanceState } from "@/hooks/useAttendanceState";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface User {
   id: string;
@@ -27,42 +31,33 @@ interface User {
 
 interface AttendanceClockInProps {
   user: User;
+  currentCompany: Company;
 }
 
-export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
+export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInProps) => {
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [isCheckedIn, setIsCheckedIn] = useState(false);
-  const [isOnBreak, setIsOnBreak] = useState(false);
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [locationName, setLocationName] = useState("Unknown Location");
-  const [workActivity, setWorkActivity] = useState("General Work");
-  const [clockInTime, setClockInTime] = useState<Date | null>(null);
   const { toast } = useToast();
 
-  // Update time every second
+  const {
+    isLoading,
+    isSubmitting,
+    currentRecord,
+    locationName,
+    isLocationAllowed,
+    handleClockIn,
+    handleClockOut,
+    handleBreakToggle,
+    attendanceSettings,
+  } = useAttendanceState(user, currentCompany);
+
+  const [workActivity, setWorkActivity] = useState("General Work");
+  
+  const isCheckedIn = !!currentRecord;
+  const isOnBreak = !!(currentRecord?.break_start_time && !currentRecord.break_end_time);
+
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
-  }, []);
-
-  // Get user location
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
-          // Mock location name based on coordinates
-          setLocationName("Main Office - Floor 3");
-        },
-        (error) => {
-          console.error("Error getting location:", error);
-          setLocationName("Location unavailable");
-        }
-      );
-    }
   }, []);
 
   const activities = [
@@ -74,98 +69,34 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
     "Training"
   ];
 
-  const allowedLocations = [
-    { name: "Main Office - Floor 3", radius: 50 },
-    { name: "Branch Office", radius: 50 },
-    { name: "Client Site A", radius: 100 }
-  ];
-
-  const isLocationAllowed = () => {
-    // Mock geofencing check
-    return allowedLocations.some(loc => loc.name === locationName);
+  const onClockIn = () => {
+    handleClockIn(workActivity);
   };
 
-  const handleBiometricAuth = async () => {
-    // Mock biometric authentication
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve(Math.random() > 0.1); // 90% success rate
-      }, 2000);
-    });
-  };
-
-  const handleClockIn = async () => {
-    if (!isLocationAllowed()) {
+  const onBreakToggle = () => {
+    if (!attendanceSettings?.breakTimeTracking) {
       toast({
-        title: "Location Not Allowed",
-        description: "You are not in an authorized location for clock-in.",
-        variant: "destructive"
+        title: "Feature Disabled",
+        description: "Break time tracking is not enabled in your company's settings.",
+        variant: "default"
       });
       return;
     }
-
-    toast({
-      title: "Authenticating",
-      description: "Please provide biometric authentication..."
-    });
-
-    const authSuccess = await handleBiometricAuth();
-    
-    if (authSuccess) {
-      setIsCheckedIn(true);
-      setClockInTime(new Date());
-      toast({
-        title: "Clock In Successful",
-        description: `Welcome! You clocked in at ${currentTime.toLocaleTimeString()}`
-      });
-    } else {
-      toast({
-        title: "Authentication Failed",
-        description: "Biometric authentication failed. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleClockOut = async () => {
-    const authSuccess = await handleBiometricAuth();
-    
-    if (authSuccess) {
-      setIsCheckedIn(false);
-      setIsOnBreak(false);
-      setClockInTime(null);
-      toast({
-        title: "Clock Out Successful",
-        description: `You clocked out at ${currentTime.toLocaleTimeString()}`
-      });
-    } else {
-      toast({
-        title: "Authentication Failed",
-        description: "Biometric authentication failed. Please try again.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleBreakToggle = () => {
-    setIsOnBreak(!isOnBreak);
-    toast({
-      title: isOnBreak ? "Break Ended" : "Break Started",
-      description: `Break ${isOnBreak ? 'ended' : 'started'} at ${currentTime.toLocaleTimeString()}`
-    });
+    handleBreakToggle();
   };
 
   const handleActivityChange = (activity: string) => {
     setWorkActivity(activity);
     toast({
-      title: "Activity Updated",
-      description: `Current activity changed to: ${activity}`
+      title: "Activity Selected",
+      description: `Your next clock-in will be for: ${activity}`
     });
   };
 
   const getWorkDuration = () => {
-    if (!clockInTime) return "00:00:00";
+    if (!currentRecord?.clock_in_time) return "00:00:00";
     
+    const clockInTime = new Date(currentRecord.clock_in_time);
     const diff = currentTime.getTime() - clockInTime.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -174,9 +105,24 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-4 w-1/3" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-40 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Current Status */}
       <Card className="hover:shadow-lg transition-shadow">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
@@ -211,10 +157,12 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
                 <MapPin className="w-4 h-4 text-green-600 dark:text-green-400" />
                 <span className="text-sm text-gray-600 dark:text-gray-400">Location:</span>
                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{locationName}</span>
-                {isLocationAllowed() ? (
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 text-red-500" />
+                {attendanceSettings?.geofencingEnabled && (
+                    isLocationAllowed ? (
+                      <CheckCircle className="w-4 h-4 text-green-500" title="Location is authorized" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-red-500" title="Location is not authorized" />
+                    )
                 )}
               </div>
               
@@ -222,7 +170,7 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
                 <div className="flex items-center space-x-2">
                   <Activity className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                   <span className="text-sm text-gray-600 dark:text-gray-400">Activity:</span>
-                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{workActivity}</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{currentRecord?.activity_type}</span>
                 </div>
               )}
             </div>
@@ -230,50 +178,42 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
         </CardContent>
       </Card>
 
-      {/* Clock In/Out Actions */}
       <Card className="hover:shadow-lg transition-shadow">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Fingerprint className="w-5 h-5 text-green-600 dark:text-green-400" />
             <span>Attendance Actions</span>
           </CardTitle>
-          <CardDescription>Use biometric authentication for secure clock in/out</CardDescription>
+          <CardDescription>{attendanceSettings?.biometricEnabled ? "Biometric authentication may be required" : "Clock in, clock out, or take a break"}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {!isCheckedIn ? (
               <Button 
-                onClick={handleClockIn}
-                disabled={!isLocationAllowed()}
-                className="h-16 bg-green-600 hover:bg-green-700"
+                onClick={onClockIn}
+                disabled={isSubmitting || (attendanceSettings?.geofencingEnabled && !isLocationAllowed)}
+                className="h-16 bg-green-600 hover:bg-green-700 col-span-1 md:col-span-3"
               >
-                <div className="text-center">
-                  <Clock className="w-6 h-6 mx-auto mb-1" />
-                  <div>Clock In</div>
-                </div>
+                {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Clock className="w-6 h-6 mx-auto mb-1" /><div>Clock In</div></div>}
               </Button>
             ) : (
               <>
                 <Button 
-                  onClick={handleBreakToggle}
+                  onClick={onBreakToggle}
                   variant={isOnBreak ? "default" : "outline"}
                   className="h-16"
+                  disabled={isSubmitting || !attendanceSettings?.breakTimeTracking}
                 >
-                  <div className="text-center">
-                    <Coffee className="w-6 h-6 mx-auto mb-1" />
-                    <div>{isOnBreak ? "End Break" : "Start Break"}</div>
-                  </div>
+                  {isSubmitting && !isOnBreak ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Coffee className="w-6 h-6 mx-auto mb-1" /><div>{isOnBreak ? "End Break" : "Start Break"}</div></div>}
                 </Button>
                 
                 <Button 
                   onClick={handleClockOut}
                   variant="destructive"
                   className="h-16"
+                  disabled={isSubmitting}
                 >
-                  <div className="text-center">
-                    <LogOut className="w-6 h-6 mx-auto mb-1" />
-                    <div>Clock Out</div>
-                  </div>
+                  {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><LogOut className="w-6 h-6 mx-auto mb-1" /><div>Clock Out</div></div>}
                 </Button>
               </>
             )}
@@ -281,15 +221,14 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
         </CardContent>
       </Card>
 
-      {/* Activity Selection */}
-      {isCheckedIn && (
+      {!isCheckedIn && (
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Activity className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-              <span>Current Activity</span>
+              <span>Select Activity for Clock-In</span>
             </CardTitle>
-            <CardDescription>Select your current work activity</CardDescription>
+            <CardDescription>Choose your activity before clocking in.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -307,42 +246,6 @@ export const AttendanceClockIn = ({ user }: AttendanceClockInProps) => {
           </CardContent>
         </Card>
       )}
-
-      {/* Today's Summary */}
-      <Card className="hover:shadow-lg transition-shadow">
-        <CardHeader>
-          <CardTitle>Today's Summary</CardTitle>
-          <CardDescription>Your attendance summary for today</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 bg-green-50 dark:bg-green-950 rounded-lg">
-              <div className="text-lg font-bold text-green-700 dark:text-green-300">
-                {clockInTime ? clockInTime.toLocaleTimeString() : "--:--"}
-              </div>
-              <div className="text-sm text-green-600 dark:text-green-400">Clock In</div>
-            </div>
-            <div className="text-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
-              <div className="text-lg font-bold text-blue-700 dark:text-blue-300">
-                {getWorkDuration()}
-              </div>
-              <div className="text-sm text-blue-600 dark:text-blue-400">Hours Worked</div>
-            </div>
-            <div className="text-center p-4 bg-yellow-50 dark:bg-yellow-950 rounded-lg">
-              <div className="text-lg font-bold text-yellow-700 dark:text-yellow-300">
-                00:30:00
-              </div>
-              <div className="text-sm text-yellow-600 dark:text-yellow-400">Break Time</div>
-            </div>
-            <div className="text-center p-4 bg-purple-50 dark:bg-purple-950 rounded-lg">
-              <div className="text-lg font-bold text-purple-700 dark:text-purple-300">
-                {workActivity}
-              </div>
-              <div className="text-sm text-purple-600 dark:text-purple-400">Current Activity</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };
