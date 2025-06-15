@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyData } from "@/hooks/useCompanyData";
@@ -61,7 +60,7 @@ export const usePendingApplications = (onApplicationApproved?: () => void) => {
     
     try {
       // Create employee record
-      const { error: employeeError } = await supabase
+      const { data: newEmployee, error: employeeError } = await supabase
         .from('employees')
         .insert([{
           company_id: currentCompany.id,
@@ -71,9 +70,15 @@ export const usePendingApplications = (onApplicationApproved?: () => void) => {
           email: application.email,
           phone: application.phone,
           start_date: application.start_date,
-        }]);
+        }])
+        .select()
+        .single();
 
       if (employeeError) throw employeeError;
+
+      if (!newEmployee) {
+        throw new Error("Failed to create employee record and get the new ID.");
+      }
 
       // Update application status
       const { error: updateError } = await supabase
@@ -94,6 +99,7 @@ export const usePendingApplications = (onApplicationApproved?: () => void) => {
             firstName: application.full_name.split(' ')[0] || application.full_name,
             lastName: application.full_name.split(' ').slice(1).join(' ') || '',
             companyCode: currentCompany.code,
+            employeeId: newEmployee.id,
             siteUrl: window.location.origin
           }
         });

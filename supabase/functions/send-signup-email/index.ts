@@ -1,8 +1,14 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+const supabaseAdmin = createClient(
+  Deno.env.get("SUPABASE_URL") ?? "",
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,6 +21,7 @@ interface SignupEmailRequest {
   firstName: string;
   lastName: string;
   companyCode?: string;
+  employeeId?: string;
   siteUrl?: string;
 }
 
@@ -25,20 +32,37 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, firstName, lastName, companyCode, siteUrl }: SignupEmailRequest = await req.json();
+    const { email, firstName, lastName, companyCode, employeeId, siteUrl }: SignupEmailRequest = await req.json();
 
     const origin = req.headers.get("origin");
     
     console.log(`send-signup-email: received siteUrl: ${siteUrl}, origin: ${origin}`);
 
-    // Create the signup link with company code parameter, prioritizing explicit siteUrl, then request origin
     const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
     
     console.log(`send-signup-email: using baseUrl: ${baseUrl}`);
 
-    const signupLink = companyCode 
-      ? `${baseUrl}/register?company=${companyCode}`
-      : `${baseUrl}/register`;
+    // Generate a signup invitation link
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'signup',
+      email: email,
+      options: {
+        redirectTo: `${baseUrl}/app`, // Redirect to the dashboard after signup
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+          company_code: companyCode,
+          employee_id: employeeId
+        }
+      }
+    });
+
+    if (linkError) {
+      console.error("Error generating signup link:", linkError);
+      throw linkError;
+    }
+
+    const signupLink = linkData.properties.action_link;
 
     const emailResponse = await resend.emails.send({
       from: "HR Portal <onboarding@resend.dev>",

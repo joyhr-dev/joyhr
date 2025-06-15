@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyData } from "@/hooks/useCompanyData";
@@ -82,7 +81,7 @@ export const useEmployeeRegistrationApplications = (onApplicationProcessed?: () 
 
       // Create employee record
       const appData = application.application_data || application;
-      const { error: employeeError } = await supabase
+      const { data: newEmployee, error: employeeError } = await supabase
         .from('employees')
         .insert([{
           company_id: currentCompany?.id,
@@ -108,7 +107,9 @@ export const useEmployeeRegistrationApplications = (onApplicationProcessed?: () 
           emergency_contact_phone: appData.emergencyContactPhone,
           start_date: new Date().toISOString().split('T')[0], // Set start date to today
           employment_type: 'Permanent'
-        }]);
+        }])
+        .select()
+        .single();
 
       if (employeeError) {
         console.error('Error creating employee:', employeeError);
@@ -120,6 +121,10 @@ export const useEmployeeRegistrationApplications = (onApplicationProcessed?: () 
         throw employeeError;
       }
 
+      if (!newEmployee) {
+        throw new Error("Failed to create employee record and get the new ID.");
+      }
+
       // Send invitation email to the employee with company code
       try {
         await supabase.functions.invoke('send-signup-email', {
@@ -128,6 +133,7 @@ export const useEmployeeRegistrationApplications = (onApplicationProcessed?: () 
             firstName: application.full_name.split(' ')[0] || application.full_name,
             lastName: application.full_name.split(' ').slice(1).join(' ') || '',
             companyCode: currentCompany?.code,
+            employeeId: newEmployee.id,
             siteUrl: window.location.origin
           }
         });
