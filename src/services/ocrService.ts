@@ -1,4 +1,3 @@
-
 import Tesseract from 'tesseract.js';
 
 interface ExtractedData {
@@ -19,29 +18,36 @@ export class OCRService {
       throw new Error('Please upload an image file (JPG/PNG) for better OCR accuracy');
     }
 
-    console.log('Processing Malaysian MyKad image with Tesseract.js...');
+    console.log('Processing Malaysian MyKad image with Google Cloud Vision...');
     
     try {
-      // Preprocess the image for better OCR accuracy
-      const preprocessedImage = await this.preprocessImage(file);
+      // Convert image to base64 for Google Cloud Vision
+      const base64Image = await this.convertImageToBase64(file);
       
-      // Perform OCR with optimized settings for Malaysian IC
-      const { data: { text } } = await Tesseract.recognize(
-        preprocessedImage,
-        'eng+msa', // English and Malay languages
-        {
-          logger: m => console.log('OCR Progress:', m),
-          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.,/ ',
-          tessedit_pageseg_mode: Tesseract.PSM.AUTO,
-        }
-      );
+      // Call Google Cloud Vision API via Supabase Edge Function
+      const response = await fetch('/api/ocr-vision', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          image: base64Image,
+          type: 'malaysian_ic'
+        })
+      });
 
-      console.log('=== TESSERACT EXTRACTED TEXT ===');
-      console.log(text);
-      console.log('================================');
+      if (!response.ok) {
+        throw new Error(`OCR API failed with status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      console.log('=== GOOGLE VISION EXTRACTED TEXT ===');
+      console.log(result.text);
+      console.log('====================================');
 
       // Extract Malaysian IC data
-      const extractedData = this.extractMalaysianData(text);
+      const extractedData = this.extractMalaysianData(result.text);
       
       console.log('=== EXTRACTED DATA ===');
       console.log(extractedData);
@@ -51,57 +57,21 @@ export class OCRService {
       
     } catch (error) {
       console.error('OCR processing failed:', error);
-      throw new Error('Failed to process Malaysian IC. Please ensure the image is clear and contains a valid Malaysian IC.');
+      throw new Error('Failed to process Malaysian IC with Google Cloud Vision. Please ensure the image is clear and contains a valid Malaysian IC.');
     }
   }
 
-  private static async preprocessImage(file: File): Promise<string> {
+  private static async convertImageToBase64(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      
-      img.onload = () => {
-        // Set canvas size
-        canvas.width = img.width;
-        canvas.height = img.height;
-        
-        if (!ctx) {
-          reject(new Error('Could not get canvas context'));
-          return;
-        }
-        
-        // Draw image
-        ctx.drawImage(img, 0, 0);
-        
-        // Get image data for preprocessing
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-        
-        // Convert to grayscale and increase contrast
-        for (let i = 0; i < data.length; i += 4) {
-          const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-          
-          // Increase contrast
-          const contrast = 1.5;
-          const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
-          const newGray = Math.min(255, Math.max(0, factor * (gray - 128) + 128));
-          
-          data[i] = newGray;     // Red
-          data[i + 1] = newGray; // Green
-          data[i + 2] = newGray; // Blue
-          // Alpha stays the same
-        }
-        
-        // Put processed image data back
-        ctx.putImageData(imageData, 0, 0);
-        
-        // Return as data URL
-        resolve(canvas.toDataURL());
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        // Remove data URL prefix to get just the base64 string
+        const base64 = result.split(',')[1];
+        resolve(base64);
       };
-      
-      img.onerror = () => reject(new Error('Failed to load image'));
-      img.src = URL.createObjectURL(file);
+      reader.onerror = () => reject(new Error('Failed to convert image to base64'));
+      reader.readAsDataURL(file);
     });
   }
 
