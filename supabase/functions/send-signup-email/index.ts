@@ -18,11 +18,35 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const body: SignupEmailRequest = await req.json();
     const { email, firstName, lastName, companyCode: inputCompanyCode, employeeId, siteUrl } = body;
+    console.log("send-signup-email invoked with body:", JSON.stringify(body, null, 2));
 
     const { companyCode, companyId } = await resolveCompany(supabaseAdmin, inputCompanyCode, req);
 
     const origin = req.headers.get("origin");
-    const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
+    console.log(`Headers: origin='${origin}'`);
+    
+    // Determine the base URL for the redirect link
+    let baseUrl = siteUrl;
+    if (!baseUrl) {
+      console.log("`siteUrl` not provided in request body. Trying SITE_URL env var.");
+      baseUrl = Deno.env.get("SITE_URL");
+    }
+    if (!baseUrl) {
+      console.log("`SITE_URL` env var not set. Trying origin header.");
+      baseUrl = origin;
+    }
+
+    // Clean up baseUrl if it ends with a slash
+    if (baseUrl) {
+      baseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    }
+    
+    console.log("Final baseUrl for redirect:", baseUrl);
+
+    if (!baseUrl) {
+      console.error("Could not determine a valid base URL for the redirect. Aborting. Please provide `siteUrl` in the request or set `SITE_URL` environment variable.");
+      throw new Error("Could not determine a valid base URL for the redirect link.");
+    }
     
     let redirectToUrl: string;
     if (employeeId) {
@@ -70,8 +94,8 @@ const handler = async (req: Request): Promise<Response> => {
 
   } catch (error: any) {
     console.error("Error in send-signup-email function:", error);
-    // Use a more specific status code for client-side errors like invalid company code
-    const status = error.message.includes("company") || error.message.includes("inviter") ? 400 : 500;
+    // Use a more specific status code for client-side errors like invalid company code or URL issues
+    const status = error.message.includes("company") || error.message.includes("inviter") || error.message.includes("URL") ? 400 : 500;
     return new Response(
       JSON.stringify({ error: error.message }),
       {
