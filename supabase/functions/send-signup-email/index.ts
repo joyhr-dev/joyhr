@@ -27,8 +27,15 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const { email, firstName, lastName, companyCode, siteUrl }: SignupEmailRequest = await req.json();
 
-    // Create the signup link with company code parameter
-    const baseUrl = siteUrl || Deno.env.get("SITE_URL") || "http://localhost:5173";
+    const origin = req.headers.get("origin");
+    
+    console.log(`send-signup-email: received siteUrl: ${siteUrl}, origin: ${origin}`);
+
+    // Create the signup link with company code parameter, prioritizing explicit siteUrl, then request origin
+    const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
+    
+    console.log(`send-signup-email: using baseUrl: ${baseUrl}`);
+
     const signupLink = companyCode 
       ? `${baseUrl}/register?company=${companyCode}`
       : `${baseUrl}/register`;
