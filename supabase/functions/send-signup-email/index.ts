@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -199,31 +200,79 @@ const handler = async (req: Request): Promise<Response> => {
         await supabaseAdmin.from('profiles').update({ employee_id: employeeId }).eq('id', user.id);
       }
 
-      const loginLink = `${baseUrl}/app`;
-      const emailResponse = await resend.emails.send({
-        from: "HR Portal <onboarding@resend.dev>",
-        to: [email],
-        subject: "You've been added to a company on HR Portal",
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
-            <p>Hello ${firstName} ${lastName},</p>
-            <p>You have been added to a new company within the HR Portal. Your employee details have been updated.</p>
-            <p>You can log in to your existing account to view the details.</p>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${loginLink}" 
-                 style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                Access Your Account
-              </a>
+      // If an employeeId is present, this is a direct invite for an existing user.
+      // Send a magic link to sign them in and redirect to the registration page to complete their profile.
+      if (employeeId) {
+        const magicLinkRedirectToUrl = `${baseUrl}/register?employee_id=${employeeId}`;
+
+        const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+          type: 'magiclink',
+          email: email,
+          options: {
+            redirectTo: magicLinkRedirectToUrl,
+          }
+        });
+
+        if (linkError) {
+          console.error("Error generating magic link for existing user:", linkError);
+          throw linkError;
+        }
+
+        const magicLink = linkData.properties.action_link;
+
+        const emailResponse = await resend.emails.send({
+          from: "HR Portal <onboarding@resend.dev>",
+          to: [email],
+          subject: "Complete Your Profile on HR Portal",
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
+              <p>Hello ${firstName} ${lastName},</p>
+              <p>You have been added to a new company within the HR Portal. Please click the link below to complete your profile.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${magicLink}" 
+                   style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                  Complete Your Profile
+                </a>
+              </div>
+              <p>Or copy and paste this link into your browser:</p>
+              <p style="word-break: break-all; color: #666;">${magicLink}</p>
+              <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
             </div>
-            <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
-          </div>
-        `,
-      });
-      return new Response(JSON.stringify(emailResponse), {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+          `,
+        });
+        return new Response(JSON.stringify(emailResponse), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      } else {
+        // Fallback for cases where an existing user is added without a specific employee record to complete.
+        const loginLink = `${baseUrl}/app`;
+        const emailResponse = await resend.emails.send({
+          from: "HR Portal <onboarding@resend.dev>",
+          to: [email],
+          subject: "You've been added to a company on HR Portal",
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
+              <p>Hello ${firstName} ${lastName},</p>
+              <p>You have been added to a new company within the HR Portal. Your employee details have been updated.</p>
+              <p>You can log in to your existing account to view the details.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${loginLink}" 
+                   style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                  Access Your Account
+                </a>
+              </div>
+              <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
+            </div>
+          `,
+        });
+        return new Response(JSON.stringify(emailResponse), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
     }
 
   } catch (error: any) {
