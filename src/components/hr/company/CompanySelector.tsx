@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Building2, ChevronDown, Plus } from "lucide-react";
-import { Company, UserCompanyAccess } from "@/hooks/useCompanyData";
+import { Company, UserCompanyAccess } from "@/types/company";
 
 interface CompanySelectorProps {
   currentCompany: Company | null;

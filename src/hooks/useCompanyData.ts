@@ -1,109 +1,41 @@
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-
-export interface Company {
-  id: string;
-  name: string;
-  code: string;
-  description: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  postcode: string | null;
-  country: string | null;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
-  registration_number: string | null;
-  tax_number: string | null;
-  logo_url: string | null;
-  settings: any;
-  is_active: boolean | null;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string | null;
-}
-
-export interface CompanyUser {
-  id: string;
-  company_id: string;
-  user_id: string;
-  role: string;
-  is_active: boolean | null;
-  joined_at: string | null;
-  created_by: string | null;
-}
-
-export interface UserCompanyAccess {
-  company_id: string;
-  role: string;
-  company?: Company;
-}
+import { Company } from "@/types/company";
+import { fetchUserCompanies, createCompany } from "@/services/companyService";
+import { useCompanyState } from "@/hooks/useCompanyState";
 
 export const useCompanyData = () => {
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [userCompanies, setUserCompanies] = useState<UserCompanyAccess[]>([]);
-  const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    companies,
+    setCompanies,
+    userCompanies,
+    setUserCompanies,
+    currentCompany,
+    setCurrentCompany,
+    isLoading,
+    setIsLoading,
+    error,
+    setError
+  } = useCompanyState();
+  
   const { toast } = useToast();
 
-  const fetchUserCompanies = async () => {
+  const fetchData = async () => {
     try {
       setIsLoading(true);
       setError(null);
-
-      console.log("Fetching user companies...");
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         throw new Error("User not authenticated");
       }
 
-      // Get user's company access using the security definer function
-      const { data: companyAccess, error: accessError } = await supabase
-        .rpc('get_user_companies', { check_user_id: user.id });
+      const { userCompanies: userCompaniesData, companies: companiesData } = await fetchUserCompanies(user.id);
 
-      if (accessError) {
-        console.error("Error fetching user companies:", accessError);
-        throw accessError;
-      }
-
-      console.log("User company access:", companyAccess);
-
-      if (!companyAccess || companyAccess.length === 0) {
-        console.log("No company access found for user");
-        setUserCompanies([]);
-        setCurrentCompany(null);
-        return;
-      }
-
-      // Fetch company details for each company the user has access to
-      const companyIds = companyAccess.map((access: any) => access.company_id);
-      const { data: companiesData, error: companiesError } = await supabase
-        .from('companies')
-        .select('*')
-        .in('id', companyIds)
-        .eq('is_active', true);
-
-      if (companiesError) {
-        console.error("Error fetching companies:", companiesError);
-        throw companiesError;
-      }
-
-      console.log("Companies data:", companiesData);
-
-      // Combine access info with company data
-      const userCompaniesWithDetails: UserCompanyAccess[] = companyAccess.map((access: any) => ({
-        company_id: access.company_id,
-        role: access.role,
-        company: companiesData?.find((company: Company) => company.id === access.company_id)
-      }));
-
-      setUserCompanies(userCompaniesWithDetails);
-      setCompanies(companiesData || []);
+      setUserCompanies(userCompaniesData);
+      setCompanies(companiesData);
 
       // Set current company to the first one if not already set
       if (!currentCompany && companiesData && companiesData.length > 0) {
@@ -123,7 +55,7 @@ export const useCompanyData = () => {
     }
   };
 
-  const createCompany = async (companyData: Partial<Company>) => {
+  const handleCreateCompany = async (companyData: Partial<Company>) => {
     try {
       setIsLoading(true);
       
@@ -132,47 +64,7 @@ export const useCompanyData = () => {
         throw new Error("User not authenticated");
       }
 
-      // Ensure required fields are present
-      const companyInsertData = {
-        name: companyData.name || '',
-        code: companyData.code || '',
-        description: companyData.description || null,
-        address: companyData.address || null,
-        city: companyData.city || null,
-        state: companyData.state || null,
-        postcode: companyData.postcode || null,
-        country: companyData.country || 'Malaysia',
-        phone: companyData.phone || null,
-        email: companyData.email || null,
-        website: companyData.website || null,
-        registration_number: companyData.registration_number || null,
-        tax_number: companyData.tax_number || null,
-        logo_url: companyData.logo_url || null,
-        settings: companyData.settings || {},
-        is_active: companyData.is_active ?? true,
-        created_by: user.id
-      };
-
-      // Create the company
-      const { data: newCompany, error: companyError } = await supabase
-        .from('companies')
-        .insert(companyInsertData)
-        .select()
-        .single();
-
-      if (companyError) throw companyError;
-
-      // Add the user as a company admin
-      const { error: userError } = await supabase
-        .from('company_users')
-        .insert({
-          company_id: newCompany.id,
-          user_id: user.id,
-          role: 'company_admin',
-          created_by: user.id
-        });
-
-      if (userError) throw userError;
+      const newCompany = await createCompany(companyData, user.id);
 
       toast({
         title: "Company Created",
@@ -180,7 +72,7 @@ export const useCompanyData = () => {
       });
 
       // Refresh company data
-      await fetchUserCompanies();
+      await fetchData();
 
       return newCompany;
     } catch (error: any) {
@@ -205,7 +97,7 @@ export const useCompanyData = () => {
   };
 
   useEffect(() => {
-    fetchUserCompanies();
+    fetchData();
   }, []);
 
   return {
@@ -214,8 +106,11 @@ export const useCompanyData = () => {
     currentCompany,
     isLoading,
     error,
-    createCompany,
+    createCompany: handleCreateCompany,
     switchCompany,
-    refreshCompanies: fetchUserCompanies
+    refreshCompanies: fetchData
   };
 };
+
+// Re-export types for backward compatibility
+export type { Company, CompanyUser, UserCompanyAccess } from "@/types/company";

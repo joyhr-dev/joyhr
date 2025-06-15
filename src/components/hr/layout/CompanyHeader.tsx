@@ -1,7 +1,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Building2, Globe, Phone, Mail } from "lucide-react";
-import { Company } from "@/hooks/useCompanyData";
+import { Company } from "@/types/company";
 
 interface CompanyHeaderProps {
   company: Company;
