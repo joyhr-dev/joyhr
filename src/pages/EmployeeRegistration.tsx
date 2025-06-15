@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,31 +101,31 @@ const EmployeeRegistration = () => {
     try {
       const { error } = await supabase
         .from('employee_registration_applications')
-        .insert([{
+        .insert({
           company_code: formData.companyCode,
           email: formData.email,
           full_name: formData.fullName,
           phone: formData.phone,
-          ic_number: formData.icNumber,
-          passport_number: formData.passportNumber,
+          ic_number: formData.icNumber || null,
+          passport_number: formData.passportNumber || null,
           date_of_birth: formData.dateOfBirth || null,
-          gender: formData.gender,
+          gender: formData.gender || null,
           nationality: formData.nationality,
-          marital_status: formData.maritalStatus,
-          race: formData.race,
-          religion: formData.religion,
+          marital_status: formData.maritalStatus || null,
+          race: formData.race || null,
+          religion: formData.religion || null,
           job_title: formData.jobTitle,
           department: formData.department,
           address: formData.address,
           city: formData.city,
           state: formData.state,
-          postcode: formData.postcode,
-          emergency_contact_name: formData.emergencyContactName,
-          emergency_contact_relation: formData.emergencyContactRelation,
-          emergency_contact_phone: formData.emergencyContactPhone,
-          application_data: formData,
+          postcode: formData.postcode || null,
+          emergency_contact_name: formData.emergencyContactName || null,
+          emergency_contact_relation: formData.emergencyContactRelation || null,
+          emergency_contact_phone: formData.emergencyContactPhone || null,
+          application_data: formData as any,
           status: 'pending'
-        }]);
+        });
 
       if (error) {
         throw error;
