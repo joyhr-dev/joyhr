@@ -25,6 +25,22 @@ interface SignupEmailRequest {
   siteUrl?: string;
 }
 
+// Helper: Extract inviter UID from JWT in Authorization header
+function extractUidFromAuthHeader(req: Request): string | undefined {
+  const authHeader = req.headers.get("authorization");
+  if (!authHeader) return undefined;
+  const [, token] = authHeader.split(" ");
+  if (!token) return undefined;
+  try {
+    const payload = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    return payload.sub;
+  } catch {
+    return undefined;
+  }
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -32,16 +48,53 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, firstName, lastName, companyCode, employeeId, siteUrl }: SignupEmailRequest = await req.json();
+    const { email, firstName, lastName, companyCode: inputCompanyCode, employeeId, siteUrl }: SignupEmailRequest = await req.json();
+
+    let companyCode = inputCompanyCode;
+    let resolvedCompanyId: string | undefined = undefined;
+
+    // If companyCode is not provided, try to resolve from invitation sender's company
+    if (!companyCode) {
+      const inviterUid = extractUidFromAuthHeader(req);
+      if (!inviterUid) {
+        return new Response(JSON.stringify({ error: "No company code provided and unable to determine inviter's company." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+
+      // Query company_users to find an active company for this inviter
+      const { data: cuRows, error: cuError } = await supabaseAdmin
+        .from('company_users')
+        .select('company_id')
+        .eq('user_id', inviterUid)
+        .eq('is_active', true);
+
+      if (cuError || !cuRows || cuRows.length === 0) {
+        return new Response(JSON.stringify({ error: "Unable to find inviter's active company." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+
+      resolvedCompanyId = cuRows[0].company_id;
+      // Now get the company code for this company_id
+      const { data: companyRow, error: cmpError } = await supabaseAdmin
+        .from('companies')
+        .select('code')
+        .eq('id', resolvedCompanyId)
+        .single();
+      if (cmpError || !companyRow) {
+        return new Response(JSON.stringify({ error: "Unable to find inviter's company code." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+      companyCode = companyRow.code;
+    }
 
     const origin = req.headers.get("origin");
-    
-    console.log(`send-signup-email: received siteUrl: ${siteUrl}, origin: ${origin}`);
-
     const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
-    
-    console.log(`send-signup-email: using baseUrl: ${baseUrl}`);
-
     const { data: listUsersData, error: userError } = await supabaseAdmin.auth.admin.listUsers({ email: email });
 
     if (userError) {
@@ -53,12 +106,11 @@ const handler = async (req: Request): Promise<Response> => {
 
     // User does not exist, send signup invitation
     if (!user) {
-      console.log(`User with email ${email} not found. Sending signup invitation.`);
       const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
         type: 'signup',
         email: email,
         options: {
-          redirectTo: `${baseUrl}/app`, // Redirect to the dashboard after signup
+          redirectTo: `${baseUrl}/app`,
           data: {
             first_name: firstName,
             last_name: lastName,
@@ -100,41 +152,41 @@ const handler = async (req: Request): Promise<Response> => {
         `,
       });
 
-      console.log("Signup email sent successfully:", emailResponse);
       return new Response(JSON.stringify(emailResponse), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
 
     } else { // User already exists
-      console.log(`User with email ${email} already exists. Linking to company and sending notification.`);
-
-      if (!companyCode || !employeeId) {
-        const message = "User already exists but companyCode or employeeId not provided for linking.";
-        console.warn(message);
+      if (!companyCode && !resolvedCompanyId) {
+        const message = "User already exists but unable to resolve companyCode for linking.";
         return new Response(JSON.stringify({ error: message }), {
           status: 400,
           headers: { "Content-Type": "application/json", ...corsHeaders },
         });
       }
 
-      const { data: company, error: companyError } = await supabaseAdmin.from('companies').select('id').eq('code', companyCode).single();
-      if (companyError) {
-        console.error("Error fetching company by code:", companyError);
-        throw companyError;
+      let companyIdToUse = resolvedCompanyId;
+      if (!companyIdToUse) {
+        // companyCode must have been provided then
+        const { data: companyRow, error: companyError } = await supabaseAdmin.from('companies').select('id').eq('code', companyCode).single();
+        if (companyError || !companyRow) {
+          return new Response(JSON.stringify({ error: "Unable to find company for code." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          });
+        }
+        companyIdToUse = companyRow.id;
       }
-      if (!company) throw new Error(`Company with code ${companyCode} not found.`);
 
-      const { error: companyUserError } = await supabaseAdmin.from('company_users').insert({ company_id: company.id, user_id: user.id, role: 'employee' });
+      const { error: companyUserError } = await supabaseAdmin.from('company_users').insert({ company_id: companyIdToUse, user_id: user.id, role: 'employee' });
       if (companyUserError && companyUserError.code !== '23505') { // Ignore unique_violation
-        console.error("Error linking user to company:", companyUserError);
         throw companyUserError;
       }
 
-      const { error: profileError } = await supabaseAdmin.from('profiles').update({ employee_id: employeeId }).eq('id', user.id);
-      if (profileError) {
-        console.error("Error updating profile with employee_id:", profileError);
-        throw profileError;
+      // Only update profile if employeeId is provided
+      if (employeeId) {
+        await supabaseAdmin.from('profiles').update({ employee_id: employeeId }).eq('id', user.id);
       }
 
       const loginLink = `${baseUrl}/app`;
@@ -158,7 +210,6 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
         `,
       });
-      console.log("Existing user notification email sent successfully:", emailResponse);
       return new Response(JSON.stringify(emailResponse), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -178,3 +229,4 @@ const handler = async (req: Request): Promise<Response> => {
 };
 
 serve(handler);
+
