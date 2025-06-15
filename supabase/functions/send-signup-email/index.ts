@@ -42,12 +42,14 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log(`send-signup-email: using baseUrl: ${baseUrl}`);
 
-    const { data: { user }, error: userError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+    const { data: listUsersData, error: userError } = await supabaseAdmin.auth.admin.listUsers({ email: email });
 
-    if (userError && userError.message !== 'User not found') {
+    if (userError) {
         console.error("Error checking for user by email:", userError);
         throw userError;
     }
+
+    const user = listUsersData.users && listUsersData.users.length > 0 ? listUsersData.users[0] : null;
 
     // User does not exist, send signup invitation
     if (!user) {
