@@ -10,6 +10,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Building2, ChevronDown, Plus } from "lucide-react";
 import { Company, UserCompanyAccess } from "@/types/company";
 
@@ -26,6 +36,9 @@ export const CompanySelector = ({
   onCompanySwitch,
   onCreateCompany 
 }: CompanySelectorProps) => {
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'company_admin':
@@ -48,6 +61,26 @@ export const CompanySelector = ({
     }
   };
 
+  const handleCompanyClick = (company: Company) => {
+    if (currentCompany && company.id !== currentCompany.id) {
+      setSelectedCompany(company);
+      setShowConfirmDialog(true);
+    }
+  };
+
+  const confirmCompanySwitch = () => {
+    if (selectedCompany) {
+      onCompanySwitch(selectedCompany);
+    }
+    setShowConfirmDialog(false);
+    setSelectedCompany(null);
+  };
+
+  const cancelCompanySwitch = () => {
+    setShowConfirmDialog(false);
+    setSelectedCompany(null);
+  };
+
   if (!currentCompany) {
     return (
       <div className="flex items-center space-x-2">
@@ -58,50 +91,70 @@ export const CompanySelector = ({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="flex items-center space-x-2">
-          <Building2 className="w-4 h-4" />
-          <span className="max-w-32 truncate">{currentCompany.name}</span>
-          <ChevronDown className="w-4 h-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel>Switch Company</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        
-        {userCompanies.map((userCompany) => {
-          if (!userCompany.company) return null;
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="flex items-center space-x-2">
+            <Building2 className="w-4 h-4" />
+            <span className="max-w-32 truncate">{currentCompany.name}</span>
+            <ChevronDown className="w-4 h-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuLabel>Switch Company</DropdownMenuLabel>
+          <DropdownMenuSeparator />
           
-          const isActive = currentCompany.id === userCompany.company.id;
+          {userCompanies.map((userCompany) => {
+            if (!userCompany.company) return null;
+            
+            const isActive = currentCompany.id === userCompany.company.id;
+            
+            return (
+              <DropdownMenuItem
+                key={userCompany.company.id}
+                className={`flex items-center justify-between ${isActive ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
+                onClick={() => handleCompanyClick(userCompany.company!)}
+              >
+                <div className="flex flex-col">
+                  <span className="font-medium">{userCompany.company.name}</span>
+                  <span className="text-xs text-gray-500">{userCompany.company.code}</span>
+                </div>
+                <Badge className={getRoleBadgeColor(userCompany.role)}>
+                  {formatRoleName(userCompany.role)}
+                </Badge>
+              </DropdownMenuItem>
+            );
+          })}
           
-          return (
-            <DropdownMenuItem
-              key={userCompany.company.id}
-              className={`flex items-center justify-between ${isActive ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
-              onClick={() => onCompanySwitch(userCompany.company!)}
-            >
-              <div className="flex flex-col">
-                <span className="font-medium">{userCompany.company.name}</span>
-                <span className="text-xs text-gray-500">{userCompany.company.code}</span>
-              </div>
-              <Badge className={getRoleBadgeColor(userCompany.role)}>
-                {formatRoleName(userCompany.role)}
-              </Badge>
-            </DropdownMenuItem>
-          );
-        })}
-        
-        {onCreateCompany && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onCreateCompany}>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Company
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {onCreateCompany && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onCreateCompany}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Company
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Switch Company?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to switch from <strong>{currentCompany.name}</strong> to <strong>{selectedCompany?.name}</strong>? 
+              This will change your current workspace and all data will be filtered to the new company context.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelCompanySwitch}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmCompanySwitch}>
+              Switch Company
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 };
