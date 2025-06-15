@@ -1,5 +1,4 @@
 
-```tsx
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { UserManagement } from "@/components/hr/UserManagement";
@@ -115,4 +114,3 @@ const AdminApp = () => {
 };
 
 export default AdminApp;
-```
