@@ -36,7 +36,13 @@ export const EmployeeRegistrationApplications = ({ onApplicationProcessed }: Emp
   const { toast } = useToast();
 
   const fetchApplications = async () => {
-    if (!currentCompany) return;
+    if (!currentCompany) {
+      console.log('No current company found');
+      setIsLoading(false);
+      return;
+    }
+
+    console.log('Fetching applications for company:', currentCompany.code);
 
     try {
       const { data, error } = await supabase
@@ -48,12 +54,23 @@ export const EmployeeRegistrationApplications = ({ onApplicationProcessed }: Emp
 
       if (error) {
         console.error('Error fetching registration applications:', error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch registration applications.",
+          variant: "destructive",
+        });
         return;
       }
 
+      console.log('Found applications:', data?.length || 0);
       setApplications(data || []);
     } catch (error) {
       console.error('Failed to fetch registration applications:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch registration applications.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }

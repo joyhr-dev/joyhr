@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,6 +100,8 @@ const EmployeeRegistration = () => {
     setIsSubmitting(true);
 
     try {
+      console.log('Submitting registration with company code:', formData.companyCode);
+      
       const { error } = await supabase
         .from('employee_registration_applications')
         .insert({
@@ -128,9 +131,11 @@ const EmployeeRegistration = () => {
         });
 
       if (error) {
+        console.error('Registration submission error:', error);
         throw error;
       }
 
+      console.log('Registration submitted successfully');
       setIsSubmitted(true);
       toast({
         title: "Application Submitted",
