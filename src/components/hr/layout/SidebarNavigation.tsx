@@ -38,6 +38,10 @@ interface SidebarNavigationProps {
   onPeopleSubTabChange?: (subTab: string) => void;
   leaveSubTab?: string;
   onLeaveSubTabChange?: (subTab: string) => void;
+  attendanceSubTab?: string;
+  onAttendanceSubTabChange?: (subTab: string) => void;
+  payrollSubTab?: string;
+  onPayrollSubTabChange?: (subTab: string) => void;
   children?: React.ReactNode;
 }
 
@@ -49,9 +53,14 @@ export const SidebarNavigation = ({
   onPeopleSubTabChange,
   leaveSubTab,
   onLeaveSubTabChange,
+  attendanceSubTab,
+  onAttendanceSubTabChange,
+  payrollSubTab,
+  onPayrollSubTabChange,
   children 
 }: SidebarNavigationProps) => {
   const { t } = useLanguage();
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
 
   const navItems: NavigationItem[] = [
     { 
@@ -105,6 +114,12 @@ export const SidebarNavigation = ({
     }
     if (itemId === "leave" && onLeaveSubTabChange) {
       onLeaveSubTabChange("dashboard");
+    }
+    if (itemId === "attendance" && onAttendanceSubTabChange) {
+      onAttendanceSubTabChange("dashboard");
+    }
+    if (itemId === "payroll" && onPayrollSubTabChange) {
+      onPayrollSubTabChange("dashboard");
     }
   };
 
@@ -172,6 +187,27 @@ export const SidebarNavigation = ({
                 type="people"
                 activeSubTab={peopleSubTab}
                 onSubTabChange={onPeopleSubTabChange}
+                isAdmin={isAdmin}
+              />
+            )}
+
+            {/* Payroll Submenu */}
+            {isActive && item.id === "payroll" && payrollSubTab && onPayrollSubTabChange && (
+              <SidebarSubMenu
+                type="payroll"
+                activeSubTab={payrollSubTab}
+                onSubTabChange={onPayrollSubTabChange}
+                isAdmin={isAdmin}
+              />
+            )}
+
+            {/* Attendance Submenu */}
+            {isActive && item.id === "attendance" && attendanceSubTab && onAttendanceSubTabChange && (
+              <SidebarSubMenu
+                type="attendance"
+                activeSubTab={attendanceSubTab}
+                onSubTabChange={onAttendanceSubTabChange}
+                isAdmin={isAdmin}
               />
             )}
 
@@ -181,6 +217,7 @@ export const SidebarNavigation = ({
                 type="leave"
                 activeSubTab={leaveSubTab}
                 onSubTabChange={onLeaveSubTabChange}
+                isAdmin={isAdmin}
               />
             )}
           </div>

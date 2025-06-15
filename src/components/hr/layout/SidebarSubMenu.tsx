@@ -7,7 +7,10 @@ import {
   UserPlus,
   ClipboardList,
   Settings,
-  FileText
+  FileText,
+  Calendar,
+  ClipboardCheck,
+  Calculator
 } from "lucide-react";
 
 interface SubMenuItem {
@@ -18,7 +21,7 @@ interface SubMenuItem {
 }
 
 interface SidebarSubMenuProps {
-  type: "people" | "leave" | "company-settings";
+  type: "people" | "leave" | "company-settings" | "attendance" | "payroll";
   activeSubTab: string;
   onSubTabChange: (subTab: string) => void;
   isAdmin?: boolean;
@@ -33,18 +36,46 @@ export const SidebarSubMenu = ({
   const getSubMenuItems = (): SubMenuItem[] => {
     switch (type) {
       case "people":
-        return [
+        const peopleItems = [
           { id: "overview", label: "Overview & Analytics", icon: BarChart3, color: "text-emerald-600" },
           { id: "directory", label: "Employee Directory", icon: Users, color: "text-teal-600" },
-          { id: "onboarding", label: "Add Employee", icon: UserPlus, color: "text-green-600" }
         ];
+        if (isAdmin) {
+          peopleItems.push({ id: "onboarding", label: "Add Employee", icon: UserPlus, color: "text-green-600" });
+        }
+        return peopleItems;
       case "leave":
-        return [
+        const leaveItems = [
           { id: "dashboard", label: "Dashboard", icon: BarChart3, color: "text-rose-600" },
-          { id: "administration", label: "Administration", icon: ClipboardList, color: "text-pink-600" },
-          { id: "configuration", label: "Configuration", icon: Settings, color: "text-red-600" },
           { id: "reports", label: "Reports", icon: FileText, color: "text-orange-600" }
         ];
+        if (isAdmin) {
+          leaveItems.splice(1, 0, 
+            { id: "administration", label: "Administration", icon: ClipboardList, color: "text-pink-600" },
+            { id: "configuration", label: "Configuration", icon: Settings, color: "text-red-600" },
+          );
+        }
+        return leaveItems;
+      case "attendance":
+        const attendanceItems = [
+          { id: "dashboard", label: "Dashboard", icon: BarChart3, color: "text-purple-600" },
+          { id: "timesheets", label: "Timesheets", icon: Calendar, color: "text-indigo-600" },
+          { id: "reports", label: "Reports", icon: FileText, color: "text-sky-600" }
+        ];
+        if (isAdmin) {
+          attendanceItems.splice(2, 0, { id: "approvals", label: "Approvals", icon: ClipboardCheck, color: "text-blue-600" });
+        }
+        return attendanceItems;
+      case "payroll":
+        const payrollItems = [
+          { id: "dashboard", label: "Dashboard", icon: BarChart3, color: "text-amber-600" },
+          { id: "payslips", label: "Payslips", icon: FileText, color: "text-red-600" },
+          { id: "reports", label: "Reports", icon: FileText, color: "text-orange-600" },
+        ];
+        if (isAdmin) {
+          payrollItems.splice(1, 0, { id: "processing", label: "Run Payroll", icon: Calculator, color: "text-orange-700" });
+        }
+        return payrollItems;
       case "company-settings":
         return isAdmin ? [
           { id: "company-info", label: "Company Info", icon: Settings, color: "text-violet-600" },

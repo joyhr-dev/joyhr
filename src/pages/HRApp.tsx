@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
@@ -21,6 +22,8 @@ const HRApp = () => {
   const [peopleSubTab, setPeopleSubTab] = useState("overview");
   const [companySettingsSubTab, setCompanySettingsSubTab] = useState("company-info");
   const [leaveSubTab, setLeaveSubTab] = useState("dashboard");
+  const [attendanceSubTab, setAttendanceSubTab] = useState("dashboard");
+  const [payrollSubTab, setPayrollSubTab] = useState("dashboard");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
@@ -59,6 +62,7 @@ const HRApp = () => {
 
   const handleClockIn = () => {
     setActiveTab("attendance");
+    setAttendanceSubTab("dashboard");
     toast({
       title: t('nav.attendance'),
       description: "Redirected to Attendance Management for clock in/out.",
@@ -67,6 +71,7 @@ const HRApp = () => {
 
   const handleQuickPayroll = () => {
     setActiveTab("payroll");
+    setPayrollSubTab("dashboard");
     toast({
       title: t('nav.payroll'),
       description: "Redirected to Payroll Management.",
@@ -124,6 +129,10 @@ const HRApp = () => {
           onCompanySettingsSubTabChange={setCompanySettingsSubTab}
           leaveSubTab={leaveSubTab}
           onLeaveSubTabChange={setLeaveSubTab}
+          attendanceSubTab={attendanceSubTab}
+          onAttendanceSubTabChange={setAttendanceSubTab}
+          payrollSubTab={payrollSubTab}
+          onPayrollSubTabChange={setPayrollSubTab}
           currentCompany={currentCompany}
           userCompanies={userCompanies}
           onCompanySwitch={switchCompany}

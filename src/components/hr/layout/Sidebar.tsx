@@ -25,6 +25,10 @@ interface SidebarProps {
   onCompanySettingsSubTabChange?: (subTab: string) => void;
   leaveSubTab?: string;
   onLeaveSubTabChange?: (subTab: string) => void;
+  attendanceSubTab?: string;
+  onAttendanceSubTabChange?: (subTab: string) => void;
+  payrollSubTab?: string;
+  onPayrollSubTabChange?: (subTab: string) => void;
   currentCompany: Company | null;
   userCompanies: UserCompanyAccess[];
   onCompanySwitch: (company: Company) => void;
@@ -40,6 +44,10 @@ export const Sidebar = ({
   onCompanySettingsSubTabChange,
   leaveSubTab,
   onLeaveSubTabChange,
+  attendanceSubTab,
+  onAttendanceSubTabChange,
+  payrollSubTab,
+  onPayrollSubTabChange,
   currentCompany,
   userCompanies,
   onCompanySwitch
@@ -95,6 +103,10 @@ export const Sidebar = ({
             onPeopleSubTabChange={onPeopleSubTabChange}
             leaveSubTab={leaveSubTab}
             onLeaveSubTabChange={onLeaveSubTabChange}
+            attendanceSubTab={attendanceSubTab}
+            onAttendanceSubTabChange={onAttendanceSubTabChange}
+            payrollSubTab={payrollSubTab}
+            onPayrollSubTabChange={onPayrollSubTabChange}
           />
 
           {/* Admin Section */}
