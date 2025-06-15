@@ -95,6 +95,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     const origin = req.headers.get("origin");
     const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
+    
+    // Build the registration URL with company code
+    const registrationUrl = `${baseUrl}/register?company=${companyCode}`;
+    
     const { data: listUsersData, error: userError } = await supabaseAdmin.auth.admin.listUsers({ email: email });
 
     if (userError) {
@@ -110,7 +114,7 @@ const handler = async (req: Request): Promise<Response> => {
         type: 'signup',
         email: email,
         options: {
-          redirectTo: `${baseUrl}/app`,
+          redirectTo: registrationUrl,
           data: {
             first_name: firstName,
             last_name: lastName,
@@ -229,4 +233,3 @@ const handler = async (req: Request): Promise<Response> => {
 };
 
 serve(handler);
-
