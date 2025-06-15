@@ -12,7 +12,7 @@ import {
   Activity
 } from "lucide-react";
 import { useState } from "react";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 interface User {
@@ -179,10 +179,10 @@ export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
           <CardContent>
             <ChartContainer
               config={{
-                present: { label: "Present", color: "#22c55e" },
-                absent: { label: "Absent", color: "#ef4444" },
-                late: { label: "Late", color: "#eab308" },
-                onBreak: { label: "On Break", color: "#3b82f6" }
+                Present: { label: "Present", color: "#22c55e" },
+                Absent: { label: "Absent", color: "#ef4444" },
+                Late: { label: "Late", color: "#eab308" },
+                "On Break": { label: "On Break", color: "#3b82f6" }
               }}
               className="h-64"
             >
@@ -196,12 +196,14 @@ export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
                     outerRadius={80}
                     paddingAngle={5}
                     dataKey="value"
+                    nameKey="name"
                   >
                     {attendanceData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -220,9 +222,9 @@ export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
           <CardContent>
             <ChartContainer
               config={{
-                mainOffice: { label: "Main Office", color: "#8b5cf6" },
-                branchOffice: { label: "Branch Office", color: "#06b6d4" },
-                remote: { label: "Remote Work", color: "#f59e0b" }
+                "Main Office": { label: "Main Office", color: "#8b5cf6" },
+                "Branch Office": { label: "Branch Office", color: "#06b6d4" },
+                "Remote Work": { label: "Remote Work", color: "#f59e0b" }
               }}
               className="h-64"
             >
@@ -234,12 +236,14 @@ export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
                     cy="50%"
                     outerRadius={80}
                     dataKey="value"
+                    nameKey="name"
                   >
                     {locationData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>

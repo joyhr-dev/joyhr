@@ -16,8 +16,8 @@ import {
   BarChart3,
   RefreshCw
 } from "lucide-react";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line, Legend } from "recharts";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
 import { PeopleTable } from "./PeopleTable";
 
@@ -210,6 +210,7 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
                       <XAxis dataKey="month" />
                       <YAxis />
                       <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
                       <Line type="monotone" dataKey="hires" stroke="#22c55e" strokeWidth={2} />
                       <Line type="monotone" dataKey="departures" stroke="#ef4444" strokeWidth={2} />
                       <Line type="monotone" dataKey="net" stroke="#3b82f6" strokeWidth={3} strokeDasharray="5 5" />
@@ -230,7 +231,10 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
               </CardHeader>
               <CardContent>
                 <ChartContainer
-                  config={{}}
+                  config={stats.departmentData.reduce((config, dept) => ({
+                    ...config,
+                    [dept.name]: { label: dept.name, color: dept.color }
+                  }), {})}
                   className="h-64"
                 >
                   <ResponsiveContainer width="100%" height="100%">
@@ -243,12 +247,14 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
                         outerRadius={80}
                         paddingAngle={5}
                         dataKey="count"
+                        nameKey="name"
                       >
                         {stats.departmentData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
                       <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
                     </PieChart>
                   </ResponsiveContainer>
                 </ChartContainer>
@@ -278,6 +284,7 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
                       <XAxis dataKey="department" />
                       <YAxis />
                       <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
                       <Bar dataKey="Q1" fill="#e5e7eb" />
                       <Bar dataKey="Q2" fill="#3b82f6" />
                     </BarChart>
