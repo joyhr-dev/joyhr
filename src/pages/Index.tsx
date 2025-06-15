@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import {
   Mail,
   Lock
 } from "lucide-react";
+import { DemoSignupForm } from '@/components/demo/DemoSignupForm';
 
 const Index = () => {
   const { user, signIn } = useAuth();
@@ -72,7 +74,7 @@ const Index = () => {
                   </Button>
                   <Link to="/auth">
                     <Button>
-                      Sign In / Sign Up
+                      Sign In
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
@@ -83,19 +85,29 @@ const Index = () => {
         </div>
       </header>
 
-      {/* Demo Request Form */}
+      {/* Demo Request Section */}
       {showDemo && !user && (
-        <div className="bg-blue-50 dark:bg-gray-800 border-b">
-          <div className="max-w-md mx-auto p-4">
-            <DemoSignupForm />
-            <div className="mt-4 text-center">
-              <Button 
-                variant="ghost" 
-                onClick={() => setShowDemo(false)}
-                className="text-sm"
-              >
-                Close
-              </Button>
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 border-b">
+          <div className="max-w-4xl mx-auto p-8">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                Ready to Transform Your HR?
+              </h2>
+              <p className="text-lg text-gray-600 dark:text-gray-300">
+                Request a personalized demo and see how our HR system can streamline your operations
+              </p>
+            </div>
+            <div className="max-w-2xl mx-auto">
+              <DemoSignupForm />
+              <div className="mt-6 text-center">
+                <Button 
+                  variant="ghost" 
+                  onClick={() => setShowDemo(false)}
+                  className="text-sm"
+                >
+                  Close Demo Request
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -172,20 +184,19 @@ const Index = () => {
           </p>
           {!user && (
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/auth">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Get Started
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
               <Button 
-                variant="outline" 
                 size="lg" 
                 className="w-full sm:w-auto"
-                onClick={() => setShowLogin(true)}
+                onClick={() => setShowDemo(true)}
               >
-                Quick Login
+                Request Demo
+                <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
+              <Link to="/auth">
+                <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                  Sign In
+                </Button>
+              </Link>
             </div>
           )}
         </div>
@@ -383,12 +394,14 @@ const Index = () => {
             <p className="text-xl mb-6 text-blue-100">
               Join thousands of companies already using our HR portal to streamline their operations.
             </p>
-            <Link to="/auth">
-              <Button size="lg" variant="secondary">
-                Start Your Free Trial
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+            <Button 
+              size="lg" 
+              variant="secondary"
+              onClick={() => setShowDemo(true)}
+            >
+              Request Your Demo
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
           </div>
         )}
       </main>
