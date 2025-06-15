@@ -66,7 +66,7 @@ export const AttendanceCharts = ({
             }}
             className="h-80 w-full"
           >
-            <PieChart width="100%" height={300}>
+            <PieChart>
               <Pie
                 data={attendanceData}
                 cx="50%"
@@ -106,7 +106,7 @@ export const AttendanceCharts = ({
             }}
             className="h-80 w-full"
           >
-            <PieChart width="100%" height={300}>
+            <PieChart>
               <Pie
                 data={locationData}
                 cx="50%"

@@ -44,7 +44,7 @@ export const ChartsGrid = ({ stats, departmentGrowthData, hiringTrendData }: Cha
             }}
             className="h-80 w-full"
           >
-            <LineChart data={hiringTrendData} width="100%" height={300} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+            <LineChart data={hiringTrendData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
               <YAxis />
@@ -75,7 +75,7 @@ export const ChartsGrid = ({ stats, departmentGrowthData, hiringTrendData }: Cha
             }), {})}
             className="h-80 w-full"
           >
-            <PieChart width="100%" height={300}>
+            <PieChart>
               <Pie
                 data={stats.departmentData}
                 cx="50%"
@@ -114,7 +114,7 @@ export const ChartsGrid = ({ stats, departmentGrowthData, hiringTrendData }: Cha
             }}
             className="h-80 w-full"
           >
-            <BarChart data={departmentGrowthData} width="100%" height={300} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+            <BarChart data={departmentGrowthData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="department" />
               <YAxis />
