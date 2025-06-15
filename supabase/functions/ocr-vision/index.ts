@@ -14,6 +14,7 @@ interface OCRRequest {
 interface OCRResponse {
   text: string;
   confidence?: number;
+  error?: string;
 }
 
 Deno.serve(async (req) => {
@@ -36,12 +37,14 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       console.error('Google Cloud Vision API key not configured');
       return new Response(
-        JSON.stringify({ error: 'OCR service not configured' }),
+        JSON.stringify({ 
+          error: 'Google Cloud Vision API key not configured. Please add GOOGLE_CLOUD_VISION_API_KEY to your Supabase project secrets.' 
+        }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('Processing OCR request with Google Cloud Vision');
+    console.log('Processing OCR request with Google Cloud Vision API');
 
     // Call Google Cloud Vision API
     const visionResponse = await fetch(
@@ -72,21 +75,47 @@ Deno.serve(async (req) => {
     if (!visionResponse.ok) {
       const errorText = await visionResponse.text();
       console.error('Google Cloud Vision API error:', errorText);
+      
+      // Parse the error to provide more helpful messages
+      let errorMessage = 'Google Cloud Vision API error';
+      try {
+        const errorData = JSON.parse(errorText);
+        if (errorData.error) {
+          if (errorData.error.code === 403 && errorData.error.message.includes('Vision API has not been used')) {
+            errorMessage = 'Google Cloud Vision API is not enabled. Please enable it in your Google Cloud Console at: https://console.developers.google.com/apis/api/vision.googleapis.com/overview';
+          } else if (errorData.error.code === 400) {
+            errorMessage = 'Invalid request to Google Cloud Vision API. Please check your image format.';
+          } else if (errorData.error.code === 401) {
+            errorMessage = 'Invalid API key for Google Cloud Vision API.';
+          } else {
+            errorMessage = errorData.error.message || 'Google Cloud Vision API error';
+          }
+        }
+      } catch (parseError) {
+        console.error('Failed to parse error response:', parseError);
+      }
+      
       return new Response(
-        JSON.stringify({ error: 'OCR processing failed' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: errorMessage }),
+        { status: visionResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     const visionResult = await visionResponse.json();
     
-    console.log('Google Cloud Vision response:', JSON.stringify(visionResult, null, 2));
+    console.log('Google Cloud Vision response received');
+    console.log('Response structure:', JSON.stringify(visionResult, null, 2));
 
     // Extract text from the response
-    const annotations = visionResult.responses[0]?.textAnnotations;
+    const annotations = visionResult.responses?.[0]?.textAnnotations;
     if (!annotations || annotations.length === 0) {
+      console.log('No text detected in image');
       return new Response(
-        JSON.stringify({ text: '', confidence: 0 }),
+        JSON.stringify({ 
+          text: '', 
+          confidence: 0,
+          error: 'No text detected in the uploaded image. Please ensure the image is clear and contains readable text.'
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -95,11 +124,11 @@ Deno.serve(async (req) => {
     const detectedText = annotations[0].description;
     const confidence = annotations[0].score || 0;
 
-    console.log('Extracted text:', detectedText);
-    console.log('Confidence:', confidence);
+    console.log('Extracted text length:', detectedText?.length || 0);
+    console.log('Confidence score:', confidence);
 
     const response: OCRResponse = {
-      text: detectedText,
+      text: detectedText || '',
       confidence: confidence,
     };
 
@@ -111,7 +140,9 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('OCR processing error:', error);
     return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
+      JSON.stringify({ 
+        error: error instanceof Error ? error.message : 'Internal server error during OCR processing'
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

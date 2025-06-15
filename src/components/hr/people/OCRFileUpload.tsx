@@ -293,12 +293,37 @@ export const OCRFileUpload = ({ onDataExtracted }: OCRFileUploadProps) => {
 
       if (error) {
         console.error('Supabase function error:', error);
-        throw new Error(error.message || 'OCR processing failed');
+        
+        // Handle specific error cases
+        let errorMessage = 'OCR processing failed. Please try again.';
+        
+        if (error.message?.includes('non-2xx status code')) {
+          errorMessage = 'OCR service error. Please check that Google Cloud Vision API is properly configured.';
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
+        toast({
+          title: "OCR Processing Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+        return;
       }
 
       console.log('=== GOOGLE CLOUD VISION RESULT ===');
       console.log(data);
       console.log('==================================');
+
+      // Check if there's an error in the response data
+      if (data?.error) {
+        toast({
+          title: "OCR Service Error",
+          description: data.error,
+          variant: "destructive",
+        });
+        return;
+      }
 
       if (!data?.text) {
         toast({
