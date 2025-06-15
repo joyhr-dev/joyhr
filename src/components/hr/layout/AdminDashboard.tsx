@@ -45,8 +45,9 @@ interface AdminDashboardProps {
 export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompany }: AdminDashboardProps) => {
   const { toast } = useToast();
   const [mapboxToken, setMapboxToken] = useState("");
-  const [isFetchingToken, setIsFetchingToken] = useState(true);
-  const [isSavingToken, setIsSavingToken] = useState(false);
+  const [googleMapsApiKey, setGoogleMapsApiKey] = useState("");
+  const [isFetchingKeys, setIsFetchingKeys] = useState(true);
+  const [isSavingKeys, setIsSavingKeys] = useState(false);
   
   // Mock data for admin dashboard
   const systemStats = {
@@ -68,17 +69,18 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
   ];
 
   useEffect(() => {
-    const fetchToken = async () => {
+    const fetchKeys = async () => {
       if (!selectedCompany) {
         setMapboxToken("");
-        setIsFetchingToken(false);
+        setGoogleMapsApiKey("");
+        setIsFetchingKeys(false);
         return;
       }
       if (selectedCompany.id === 'mock-company-id') {
-        setIsFetchingToken(false);
+        setIsFetchingKeys(false);
         return;
       }
-      setIsFetchingToken(true);
+      setIsFetchingKeys(true);
       try {
         const { data, error } = await supabase
           .from("companies")
@@ -90,37 +92,39 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
           throw error;
         }
 
-        if (data?.settings && typeof data.settings === 'object' && data.settings !== null && 'mapbox_public_token' in data.settings) {
-          const settings = data.settings as { mapbox_public_token?: string };
+        if (data?.settings && typeof data.settings === 'object' && data.settings !== null) {
+          const settings = data.settings as { mapbox_public_token?: string, google_maps_api_key?: string };
           setMapboxToken(settings.mapbox_public_token || "");
+          setGoogleMapsApiKey(settings.google_maps_api_key || "");
         } else {
           setMapboxToken("");
+          setGoogleMapsApiKey("");
         }
       } catch (error) {
         toast({
-          title: "Error fetching Mapbox token",
+          title: "Error fetching API keys",
           description: (error as Error).message,
           variant: "destructive",
         });
       } finally {
-        setIsFetchingToken(false);
+        setIsFetchingKeys(false);
       }
     };
 
-    fetchToken();
+    fetchKeys();
   }, [selectedCompany, toast]);
 
-  const handleSaveToken = async () => {
+  const handleSaveApiKeys = async () => {
     if (!selectedCompany || selectedCompany.id === 'mock-company-id') {
       toast({
-        title: "Cannot Save Token",
+        title: "Cannot Save Keys",
         description: "No valid company selected.",
         variant: "destructive"
       });
       return;
     }
 
-    setIsSavingToken(true);
+    setIsSavingKeys(true);
     try {
       // First, fetch current settings to not overwrite them
       const { data: companyData, error: fetchError } = await supabase
@@ -138,6 +142,7 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
       const newSettings = {
         ...currentSettings,
         mapbox_public_token: mapboxToken,
+        google_maps_api_key: googleMapsApiKey,
       };
       
       const { error: updateError } = await supabase
@@ -148,18 +153,18 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
       if (updateError) throw updateError;
       
       toast({
-        title: "Token Saved",
-        description: `Mapbox token has been updated successfully for ${selectedCompany.name}.`,
+        title: "API Keys Saved",
+        description: `API keys have been updated successfully for ${selectedCompany.name}.`,
       });
 
     } catch (error) {
       toast({
-        title: "Error Saving Token",
+        title: "Error Saving Keys",
         description: (error as Error).message,
         variant: "destructive",
       });
     } finally {
-      setIsSavingToken(false);
+      setIsSavingKeys(false);
     }
   };
 
@@ -407,10 +412,10 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
 
           <div className="space-y-2">
             <Label htmlFor="mapboxToken">Mapbox Public Token</Label>
-            {isFetchingToken ? (
+            {isFetchingKeys ? (
               <div className="flex items-center space-x-2 text-sm text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Loading token...</span>
+                <span>Loading keys...</span>
               </div>
             ) : (
               <Input
@@ -423,12 +428,35 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
               />
             )}
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Used for map features in Geofencing. Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>.
+              Used for legacy map features. Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>.
             </p>
           </div>
-          <Button onClick={handleSaveToken} disabled={isSavingToken || isFetchingToken || !selectedCompany}>
-            {isSavingToken ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-            {isSavingToken ? 'Saving...' : 'Save Mapbox Token'}
+          
+          <div className="space-y-2">
+            <Label htmlFor="googleMapsApiKey">Google Maps API Key</Label>
+            {isFetchingKeys ? (
+              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Loading keys...</span>
+              </div>
+            ) : (
+              <Input
+                id="googleMapsApiKey"
+                placeholder="AIza..."
+                value={googleMapsApiKey}
+                onChange={(e) => setGoogleMapsApiKey(e.target.value)}
+                type="password"
+                disabled={!selectedCompany}
+              />
+            )}
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Used for Geofencing. Enable "Maps JavaScript API" & "Geocoding API" on <a href="https://console.cloud.google.com/google/maps-apis" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">Google Cloud</a>.
+            </p>
+          </div>
+
+          <Button onClick={handleSaveApiKeys} disabled={isSavingKeys || isFetchingKeys || !selectedCompany}>
+            {isSavingKeys ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+            {isSavingKeys ? 'Saving...' : 'Save API Keys'}
           </Button>
         </CardContent>
       </Card>
