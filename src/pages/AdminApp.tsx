@@ -24,7 +24,8 @@ const AdminApp = () => {
     department: profile?.department || "General",
     position: profile?.position || "Employee",
     status: profile?.status || "active",
-    lastLogin: "Recently"
+    lastLogin: "Recently",
+    companyId: profile?.company_id || null
   } : {
     id: "mock-admin",
     name: "Admin User",
@@ -34,7 +35,8 @@ const AdminApp = () => {
     department: "Administration",
     position: "Administrator",
     status: "active",
-    lastLogin: "Recently"
+    lastLogin: "Recently",
+    companyId: "mock-company-id"
   };
 
   return (

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -116,6 +115,8 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
     }
   };
 
+  const mapboxToken = currentCompany?.settings?.mapbox_public_token || '';
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -141,6 +142,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
             geofenceLocations={geofenceLocations}
             onSettingChange={(key, value) => handleAttendanceSettingChange(key, value)}
             onLocationsChange={setGeofenceLocations}
+            mapboxToken={mapboxToken}
           />
         </TabsContent>
         <TabsContent value="security">

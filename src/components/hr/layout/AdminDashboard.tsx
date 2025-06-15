@@ -1,7 +1,11 @@
-
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Users,
   Shield,
@@ -14,7 +18,9 @@ import {
   UserPlus,
   Eye,
   TrendingUp,
-  Zap
+  Zap,
+  KeyRound,
+  Loader2
 } from "lucide-react";
 
 interface User {
@@ -24,6 +30,7 @@ interface User {
   role: string;
   department: string;
   position: string;
+  companyId: string | null;
 }
 
 interface AdminDashboardProps {
@@ -31,6 +38,11 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard = ({ user }: AdminDashboardProps) => {
+  const { toast } = useToast();
+  const [mapboxToken, setMapboxToken] = useState("");
+  const [isFetchingToken, setIsFetchingToken] = useState(true);
+  const [isSavingToken, setIsSavingToken] = useState(false);
+  
   // Mock data for admin dashboard
   const systemStats = {
     totalUsers: 42,
@@ -49,6 +61,92 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
     { action: "Role changed to HR Admin", user: "sarah.wilson@company.com", time: "2 hours ago", type: "warning" },
     { action: "User account deactivated", user: "mike.jones@company.com", time: "3 hours ago", type: "error" }
   ];
+
+  useEffect(() => {
+    const fetchToken = async () => {
+      if (!user.companyId || user.companyId === 'mock-company-id') {
+        setIsFetchingToken(false);
+        return;
+      }
+      setIsFetchingToken(true);
+      try {
+        const { data, error } = await supabase
+          .from("companies")
+          .select("settings")
+          .eq("id", user.companyId)
+          .single();
+        
+        if (error) throw error;
+
+        if (data?.settings?.mapbox_public_token) {
+          setMapboxToken(data.settings.mapbox_public_token);
+        }
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('JSON object requested, multiple (or no) rows returned')) {
+            // No company found, or no settings. This is not a critical error here.
+        } else {
+            toast({
+              title: "Error fetching Mapbox token",
+              description: (error as Error).message,
+              variant: "destructive",
+            });
+        }
+      } finally {
+        setIsFetchingToken(false);
+      }
+    };
+
+    fetchToken();
+  }, [user.companyId, toast]);
+
+  const handleSaveToken = async () => {
+    if (!user.companyId || user.companyId === 'mock-company-id') {
+      toast({
+        title: "Cannot Save Token",
+        description: "No valid company associated with this admin account.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSavingToken(true);
+    try {
+      // First, fetch current settings to not overwrite them
+      const { data: companyData, error: fetchError } = await supabase
+        .from("companies")
+        .select("settings")
+        .eq("id", user.companyId)
+        .single();
+      
+      if (fetchError) throw fetchError;
+
+      const newSettings = {
+        ...companyData?.settings,
+        mapbox_public_token: mapboxToken,
+      };
+      
+      const { error: updateError } = await supabase
+        .from("companies")
+        .update({ settings: newSettings })
+        .eq("id", user.companyId);
+
+      if (updateError) throw updateError;
+      
+      toast({
+        title: "Token Saved",
+        description: "Mapbox token has been updated successfully.",
+      });
+
+    } catch (error) {
+      toast({
+        title: "Error Saving Token",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingToken(false);
+    }
+  };
 
   const getActivityColor = (type: string) => {
     switch (type) {
@@ -254,6 +352,45 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
               </Button>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* API Key Management */}
+      <Card className="bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border-gray-200/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-300">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <div className="p-2 bg-gradient-to-r from-slate-500 to-gray-500 rounded-lg">
+              <KeyRound className="w-5 h-5 text-white" />
+            </div>
+            <span>API Key Management</span>
+          </CardTitle>
+          <CardDescription>Manage third-party service API keys for your company.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="mapboxToken">Mapbox Public Token</Label>
+            {isFetchingToken ? (
+              <div className="flex items-center space-x-2 text-sm text-gray-500">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Loading token...</span>
+              </div>
+            ) : (
+              <Input
+                id="mapboxToken"
+                placeholder="pk.ey..."
+                value={mapboxToken}
+                onChange={(e) => setMapboxToken(e.target.value)}
+                type="password"
+              />
+            )}
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Used for map features in Geofencing. Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>.
+            </p>
+          </div>
+          <Button onClick={handleSaveToken} disabled={isSavingToken || isFetchingToken}>
+            {isSavingToken ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+            {isSavingToken ? 'Saving...' : 'Save Mapbox Token'}
+          </Button>
         </CardContent>
       </Card>
 

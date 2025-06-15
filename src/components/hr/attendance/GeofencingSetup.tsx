@@ -1,11 +1,10 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { MapPin, Plus, Trash2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { GeofenceMap } from "./GeofenceMap";
 
@@ -28,16 +27,17 @@ interface GeofencingSetupProps {
   geofenceLocations: GeofenceLocation[];
   onSettingChange: (key: 'geofencingEnabled', value: boolean) => void;
   onLocationsChange: (locations: GeofenceLocation[]) => void;
+  mapboxToken: string;
 }
 
 export const GeofencingSetup = ({
   attendanceSettings,
   geofenceLocations,
   onSettingChange,
-  onLocationsChange
+  onLocationsChange,
+  mapboxToken
 }: GeofencingSetupProps) => {
   const { toast } = useToast();
-  const [mapboxToken, setMapboxToken] = useState(localStorage.getItem('mapboxToken') || '');
   const [newLocation, setNewLocation] = useState({
     name: "",
     address: "",
@@ -46,12 +46,6 @@ export const GeofencingSetup = ({
     radius: "50"
   });
   const [newLocationCoords, setNewLocationCoords] = useState<{latitude: number, longitude: number} | null>(null);
-
-  useEffect(() => {
-    if (mapboxToken) {
-      localStorage.setItem('mapboxToken', mapboxToken);
-    }
-  }, [mapboxToken]);
 
   const handleMapClick = (coords: { latitude: number; longitude: number }) => {
     setNewLocation(prev => ({
@@ -174,20 +168,7 @@ export const GeofencingSetup = ({
 
             <div className="space-y-3 pt-4 border-t">
               <Label>Add New Location</Label>
-              <div className="space-y-2 p-3 border rounded-md bg-gray-50 dark:bg-gray-800/50">
-                <Label htmlFor="mapboxToken">Mapbox Public Token</Label>
-                <Input
-                  id="mapboxToken"
-                  placeholder="Enter your Mapbox public token"
-                  value={mapboxToken}
-                  onChange={(e) => setMapboxToken(e.target.value)}
-                  type="password"
-                />
-                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>. Your token is stored in your browser's local storage.
-                </p>
-              </div>
-
+              
               {mapboxToken ? (
                 <GeofenceMap 
                   mapboxToken={mapboxToken}
@@ -197,48 +178,53 @@ export const GeofencingSetup = ({
                   onMapClick={handleMapClick}
                 />
               ) : (
-                <div className="h-64 w-full rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                    <p className="text-gray-500">Please provide a Mapbox token to see the map.</p>
+                 <div className="h-64 w-full rounded-lg bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800/50 flex flex-col items-center justify-center text-center p-4">
+                    <AlertCircle className="w-8 h-8 text-yellow-500 mb-2" />
+                    <p className="text-gray-800 dark:text-yellow-200 font-semibold">Mapbox Token Required</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      An administrator needs to set the Mapbox public token in the Admin Dashboard to enable the map.
+                    </p>
                 </div>
               )}
-
-              <Input
-                placeholder="Location name"
-                name="name"
-                value={newLocation.name}
-                onChange={handleLocationInputChange}
-              />
-              <Input
-                placeholder="Address"
-                name="address"
-                value={newLocation.address}
-                onChange={handleLocationInputChange}
-              />
-              <div className="grid grid-cols-3 gap-2">
+              <fieldset disabled={!mapboxToken} className="space-y-3 disabled:opacity-50">
                 <Input
-                  placeholder="Latitude"
-                  name="latitude"
-                  value={newLocation.latitude}
+                  placeholder="Location name"
+                  name="name"
+                  value={newLocation.name}
                   onChange={handleLocationInputChange}
                 />
                 <Input
-                  placeholder="Longitude"
-                  name="longitude"
-                  value={newLocation.longitude}
+                  placeholder="Address"
+                  name="address"
+                  value={newLocation.address}
                   onChange={handleLocationInputChange}
                 />
-                <Input
-                  placeholder="Radius (m)"
-                  name="radius"
-                  type="number"
-                  value={newLocation.radius}
-                  onChange={handleLocationInputChange}
-                />
-              </div>
-              <Button onClick={handleLocationAdd} className="w-full">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Location
-              </Button>
+                <div className="grid grid-cols-3 gap-2">
+                  <Input
+                    placeholder="Latitude"
+                    name="latitude"
+                    value={newLocation.latitude}
+                    onChange={handleLocationInputChange}
+                  />
+                  <Input
+                    placeholder="Longitude"
+                    name="longitude"
+                    value={newLocation.longitude}
+                    onChange={handleLocationInputChange}
+                  />
+                  <Input
+                    placeholder="Radius (m)"
+                    name="radius"
+                    type="number"
+                    value={newLocation.radius}
+                    onChange={handleLocationInputChange}
+                  />
+                </div>
+                <Button onClick={handleLocationAdd} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Location
+                </Button>
+              </fieldset>
             </div>
           </>
         )}
