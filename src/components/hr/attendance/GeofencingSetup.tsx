@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { MapPin, Plus, Trash2, AlertCircle } from "lucide-react";
+import { MapPin, Plus, Trash2, AlertCircle, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { GeofenceMap } from "./GeofenceMap";
 
@@ -46,6 +46,7 @@ export const GeofencingSetup = ({
     radius: "50"
   });
   const [newLocationCoords, setNewLocationCoords] = useState<{latitude: number, longitude: number} | null>(null);
+  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
 
   const handleMapClick = (coords: { latitude: number; longitude: number }) => {
     setNewLocation(prev => ({
@@ -65,6 +66,45 @@ export const GeofencingSetup = ({
       if(!isNaN(lat) && !isNaN(lng)){
           setNewLocationCoords({latitude: lat, longitude: lng});
       }
+    }
+  };
+
+  const handleAddressSearch = async () => {
+    if (!newLocation.address || !mapboxToken) return;
+
+    setIsSearchingAddress(true);
+    try {
+        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(newLocation.address)}.json?access_token=${mapboxToken}&limit=1`);
+        const data = await response.json();
+
+        if (data.features && data.features.length > 0) {
+            const [longitude, latitude] = data.features[0].center;
+            setNewLocation(prev => ({
+                ...prev,
+                latitude: latitude.toFixed(6),
+                longitude: longitude.toFixed(6),
+                address: data.features[0].place_name,
+            }));
+            setNewLocationCoords({ latitude, longitude });
+            toast({
+                title: "Address Found",
+                description: `Map updated to show ${data.features[0].place_name}.`
+            });
+        } else {
+            toast({
+                title: "Address Not Found",
+                description: "Could not find coordinates for the entered address.",
+                variant: "destructive"
+            });
+        }
+    } catch (error) {
+        toast({
+            title: "Geocoding Error",
+            description: (error as Error).message,
+            variant: "destructive"
+        });
+    } finally {
+        setIsSearchingAddress(false);
     }
   };
 
@@ -193,12 +233,18 @@ export const GeofencingSetup = ({
                   value={newLocation.name}
                   onChange={handleLocationInputChange}
                 />
-                <Input
-                  placeholder="Address"
-                  name="address"
-                  value={newLocation.address}
-                  onChange={handleLocationInputChange}
-                />
+                <div className="flex items-center space-x-2">
+                  <Input
+                    placeholder="Address"
+                    name="address"
+                    value={newLocation.address}
+                    onChange={handleLocationInputChange}
+                  />
+                  <Button type="button" onClick={handleAddressSearch} size="icon" variant="outline" disabled={!mapboxToken || !newLocation.address || isSearchingAddress}>
+                    {isSearchingAddress ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+                    <span className="sr-only">Search Address</span>
+                  </Button>
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <Input
                     placeholder="Latitude"
