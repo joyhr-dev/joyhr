@@ -17,7 +17,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [peopleSubTab, setPeopleSubTab] = useState("dashboard");
+  const [peopleSubTab, setPeopleSubTab] = useState("overview");
   const [companySettingsSubTab, setCompanySettingsSubTab] = useState("company-info");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();

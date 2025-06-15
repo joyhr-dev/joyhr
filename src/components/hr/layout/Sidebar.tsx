@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -8,7 +9,9 @@ import {
   Calendar, 
   ClipboardList,
   Building2,
-  UserCheck
+  UserCheck,
+  BarChart3,
+  UserPlus
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -62,7 +65,7 @@ export const Sidebar = ({
     
     // Reset sub-tabs when switching main tabs
     if (itemId === "people" && onPeopleSubTabChange) {
-      onPeopleSubTabChange("dashboard");
+      onPeopleSubTabChange("overview");
     }
     if (itemId === "company-settings" && onCompanySettingsSubTabChange) {
       onCompanySettingsSubTabChange("company-info");
@@ -96,11 +99,21 @@ export const Sidebar = ({
                 {item.id === "people" && isActive && (
                   <div className="ml-8 mt-2 space-y-1">
                     <Button
-                      variant={peopleSubTab === "dashboard" ? "secondary" : "ghost"}
+                      variant={peopleSubTab === "overview" ? "secondary" : "ghost"}
                       size="sm"
                       className="w-full justify-start text-sm"
-                      onClick={() => onPeopleSubTabChange?.("dashboard")}
+                      onClick={() => onPeopleSubTabChange?.("overview")}
                     >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Overview & Analytics
+                    </Button>
+                    <Button
+                      variant={peopleSubTab === "directory" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onPeopleSubTabChange?.("directory")}
+                    >
+                      <Users className="w-4 h-4 mr-2" />
                       Employee Directory
                     </Button>
                     <Button
@@ -109,6 +122,7 @@ export const Sidebar = ({
                       className="w-full justify-start text-sm"
                       onClick={() => onPeopleSubTabChange?.("onboarding")}
                     >
+                      <UserPlus className="w-4 h-4 mr-2" />
                       Add Employee
                     </Button>
                   </div>

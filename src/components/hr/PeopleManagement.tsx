@@ -3,7 +3,9 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeopleDashboard } from "./people/PeopleDashboard";
 import { EmployeeOnboarding } from "./people/EmployeeOnboarding";
+import { PeopleTable } from "./people/PeopleTable";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useEmployeeData } from "@/hooks/useEmployeeData";
 
 interface User {
   id: string;
@@ -22,12 +24,13 @@ interface PeopleManagementProps {
 
 export const PeopleManagement = ({ 
   user, 
-  initialSubTab = "dashboard",
+  initialSubTab = "overview",
   onSubTabChange 
 }: PeopleManagementProps) => {
   const [activeSubTab, setActiveSubTab] = useState(initialSubTab);
   const [refreshKey, setRefreshKey] = useState(0);
   const { t } = useLanguage();
+  const { employees, refreshEmployees } = useEmployeeData();
 
   useEffect(() => {
     setActiveSubTab(initialSubTab);
@@ -39,27 +42,33 @@ export const PeopleManagement = ({
   };
 
   const handleEmployeeAdded = () => {
-    // Refresh the dashboard data by incrementing the key
+    // Refresh the data by incrementing the key
     setRefreshKey(prev => prev + 1);
-    // Switch back to dashboard to show the new employee
-    handleSubTabChange("dashboard");
+    // Switch back to employee directory to show the new employee
+    handleSubTabChange("directory");
   };
 
   const getPageTitle = () => {
     switch (activeSubTab) {
+      case "overview":
+        return "People Overview & Analytics";
+      case "directory":
+        return "Employee Directory";
       case "onboarding":
         return "Add New Employee";
-      case "dashboard":
       default:
-        return "Employee Directory";
+        return "People Management";
     }
   };
 
   const getPageDescription = () => {
     switch (activeSubTab) {
+      case "overview":
+        return "Overview of people metrics, analytics, and insights";
+      case "directory":
+        return "Complete list of all employees with search and filter capabilities";
       case "onboarding":
         return "Complete the onboarding process for new team members";
-      case "dashboard":
       default:
         return t('nav.people');
     }
@@ -74,11 +83,19 @@ export const PeopleManagement = ({
 
       <Card>
         <CardContent className="p-6">
-          {activeSubTab === "dashboard" && (
+          {activeSubTab === "overview" && (
             <PeopleDashboard 
               key={refreshKey} 
               user={user} 
               onAddEmployee={() => handleSubTabChange("onboarding")} 
+            />
+          )}
+
+          {activeSubTab === "directory" && (
+            <PeopleTable 
+              employees={employees} 
+              onEmployeeUpdated={refreshEmployees}
+              onAddEmployee={() => handleSubTabChange("onboarding")}
             />
           )}
 

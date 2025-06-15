@@ -1,9 +1,7 @@
 
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
-import { PeopleTable } from "./PeopleTable";
 import { QuickActions } from "./QuickActions";
 import { CircularMetricsGrid } from "./CircularMetricsGrid";
 import { ChartsGrid } from "./ChartsGrid";
@@ -69,41 +67,24 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="overview">Overview & Analytics</TabsTrigger>
-          <TabsTrigger value="employees">All Employees</TabsTrigger>
-        </TabsList>
+      {/* Quick Actions */}
+      <QuickActions onAddEmployee={onAddEmployee} onRefresh={refreshEmployees} />
 
-        <TabsContent value="overview" className="space-y-6">
-          {/* Quick Actions */}
-          <QuickActions onAddEmployee={onAddEmployee} onRefresh={refreshEmployees} />
+      {/* Circular Metrics */}
+      <CircularMetricsGrid stats={stats} />
 
-          {/* Circular Metrics */}
-          <CircularMetricsGrid stats={stats} />
+      {/* Enhanced Charts Grid */}
+      <ChartsGrid 
+        stats={stats} 
+        departmentGrowthData={departmentGrowthData} 
+        hiringTrendData={hiringTrendData} 
+      />
 
-          {/* Enhanced Charts Grid */}
-          <ChartsGrid 
-            stats={stats} 
-            departmentGrowthData={departmentGrowthData} 
-            hiringTrendData={hiringTrendData} 
-          />
+      {/* Recent Employees */}
+      <RecentEmployees employees={employees} />
 
-          {/* Recent Employees */}
-          <RecentEmployees employees={employees} />
-
-          {/* Department Growth Progress */}
-          <DepartmentGrowthProgress departmentGrowthData={departmentGrowthData} />
-        </TabsContent>
-
-        <TabsContent value="employees" className="space-y-6">
-          <PeopleTable 
-            employees={employees} 
-            onEmployeeUpdated={refreshEmployees}
-            onAddEmployee={onAddEmployee}
-          />
-        </TabsContent>
-      </Tabs>
+      {/* Department Growth Progress */}
+      <DepartmentGrowthProgress departmentGrowthData={departmentGrowthData} />
     </div>
   );
 };
