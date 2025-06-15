@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +17,30 @@ import { useToast } from "@/hooks/use-toast";
 import { Company } from "@/types/company";
 import { useAttendanceState } from "@/hooks/useAttendanceState";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
 
 interface User {
   id: string;
@@ -32,6 +55,11 @@ interface User {
 interface AttendanceClockInProps {
   user: User;
   currentCompany: Company;
+}
+
+interface Employee {
+  id: string;
+  name: string;
 }
 
 export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInProps) => {
@@ -51,6 +79,13 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
   } = useAttendanceState(user, currentCompany);
 
   const [workActivity, setWorkActivity] = useState("General Work");
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminAction, setAdminAction] = useState<'clock-in' | 'clock-out' | 'break' | null>(null);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
+  const [searchTerm, setSearchTerm] = useState("");
   
   const isCheckedIn = !!currentRecord;
   const isOnBreak = !!(currentRecord?.break_start_time && !currentRecord.break_end_time);
@@ -59,6 +94,51 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (isAdmin && currentCompany) {
+      const fetchEmployees = async () => {
+        const { data: companyUsersData, error: companyUsersError } = await supabase
+          .from('company_users')
+          .select('user_id')
+          .eq('company_id', currentCompany.id);
+
+        if (companyUsersError) {
+          toast({ title: "Error", description: "Could not fetch company users.", variant: "destructive" });
+          return;
+        }
+        
+        const userIds = companyUsersData.map(cu => cu.user_id).filter(id => id !== user.id); // Exclude self
+
+        if (userIds.length === 0) return;
+
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, first_name, last_name, email')
+          .in('id', userIds);
+        
+        if (profilesError) {
+          toast({ title: "Error", description: "Could not fetch employee profiles.", variant: "destructive" });
+        } else if (profilesData) {
+          const employeeList = profilesData.map(p => ({
+              id: p.id,
+              name: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.email || p.id,
+          }));
+          setEmployees(employeeList);
+          setFilteredEmployees(employeeList);
+        }
+      };
+      fetchEmployees();
+    }
+  }, [isAdmin, currentCompany, user.id, toast]);
+
+  useEffect(() => {
+    setFilteredEmployees(
+        employees.filter(employee => 
+            employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+    );
+  }, [searchTerm, employees]);
 
   const activities = [
     "General Work",
@@ -103,6 +183,43 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
     
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  const openAdminModal = (action: 'clock-in' | 'clock-out' | 'break') => {
+    setAdminAction(action);
+    setAdminModalOpen(true);
+  };
+
+  const handleAdminAction = async () => {
+    if (!selectedEmployeeId || !adminAction) {
+        toast({ title: "Error", description: "Please select an employee.", variant: "destructive" });
+        return;
+    }
+
+    if (adminAction === 'clock-in') {
+        await handleClockIn(workActivity, selectedEmployeeId);
+    } else if (adminAction === 'clock-out') {
+        await handleClockOut(selectedEmployeeId);
+    } else if (adminAction === 'break') {
+        await handleBreakToggle(selectedEmployeeId);
+    }
+
+    setAdminModalOpen(false);
+    setSelectedEmployeeId("");
+    setAdminAction(null);
+    setSearchTerm("");
+  };
+
+  const adminModalTitle = {
+      'clock-in': 'Clock In for an Employee',
+      'clock-out': 'Clock Out for an Employee',
+      'break': 'Toggle Break for an Employee'
+  };
+
+  const adminModalDescription = {
+      'clock-in': `Select an employee to clock them in with the activity: ${workActivity}.`,
+      'clock-out': 'Select an employee to clock them out.',
+      'break': 'Select an employee to start or end their break.'
   };
 
   if (isLoading) {
@@ -158,11 +275,22 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
                 <span className="text-sm text-gray-600 dark:text-gray-400">Location:</span>
                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{locationName}</span>
                 {attendanceSettings?.geofencingEnabled && (
-                    isLocationAllowed ? (
-                      <CheckCircle className="w-4 h-4 text-green-500" title="Location is authorized" />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 text-red-500" title="Location is not authorized" />
-                    )
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="flex items-center">
+                        {isLocationAllowed ? (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-red-500" />
+                        )}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{isLocationAllowed ? "Location is authorized" : "Location is not authorized"}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 )}
               </div>
               
@@ -189,32 +317,85 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {!isCheckedIn ? (
-              <Button 
-                onClick={onClockIn}
-                disabled={isSubmitting || (attendanceSettings?.geofencingEnabled && !isLocationAllowed)}
-                className="h-16 bg-green-600 hover:bg-green-700 col-span-1 md:col-span-3"
-              >
-                {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Clock className="w-6 h-6 mx-auto mb-1" /><div>Clock In</div></div>}
-              </Button>
+              isAdmin ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      disabled={isSubmitting || (attendanceSettings?.geofencingEnabled && !isLocationAllowed)}
+                      className="h-16 bg-green-600 hover:bg-green-700 col-span-1 md:col-span-3"
+                    >
+                      {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Clock className="w-6 h-6 mx-auto mb-1" /><div>Clock In</div></div>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={onClockIn}>For Myself</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => openAdminModal('clock-in')}>For an Employee...</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button 
+                  onClick={onClockIn}
+                  disabled={isSubmitting || (attendanceSettings?.geofencingEnabled && !isLocationAllowed)}
+                  className="h-16 bg-green-600 hover:bg-green-700 col-span-1 md:col-span-3"
+                >
+                  {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Clock className="w-6 h-6 mx-auto mb-1" /><div>Clock In</div></div>}
+                </Button>
+              )
             ) : (
               <>
-                <Button 
-                  onClick={onBreakToggle}
-                  variant={isOnBreak ? "default" : "outline"}
-                  className="h-16"
-                  disabled={isSubmitting || !attendanceSettings?.breakTimeTracking}
-                >
-                  {isSubmitting && !isOnBreak ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Coffee className="w-6 h-6 mx-auto mb-1" /><div>{isOnBreak ? "End Break" : "Start Break"}</div></div>}
-                </Button>
+                {isAdmin ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant={isOnBreak ? "default" : "outline"}
+                        className="h-16 w-full"
+                        disabled={isSubmitting || !attendanceSettings?.breakTimeTracking}
+                      >
+                        <div className="text-center"><Coffee className="w-6 h-6 mx-auto mb-1" /><div>{isOnBreak ? "End Break" : "Start Break"}</div></div>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onClick={onBreakToggle}>For Myself</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openAdminModal('break')}>For an Employee...</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button 
+                    onClick={onBreakToggle}
+                    variant={isOnBreak ? "default" : "outline"}
+                    className="h-16"
+                    disabled={isSubmitting || !attendanceSettings?.breakTimeTracking}
+                  >
+                    {isSubmitting && !isOnBreak ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><Coffee className="w-6 h-6 mx-auto mb-1" /><div>{isOnBreak ? "End Break" : "Start Break"}</div></div>}
+                  </Button>
+                )}
                 
-                <Button 
-                  onClick={handleClockOut}
-                  variant="destructive"
-                  className="h-16"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><LogOut className="w-6 h-6 mx-auto mb-1" /><div>Clock Out</div></div>}
-                </Button>
+                {isAdmin ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="destructive"
+                        className="h-16 w-full"
+                        disabled={isSubmitting}
+                      >
+                         {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><LogOut className="w-6 h-6 mx-auto mb-1" /><div>Clock Out</div></div>}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onClick={() => handleClockOut()}>For Myself</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openAdminModal('clock-out')}>For an Employee...</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button 
+                    onClick={handleClockOut}
+                    variant="destructive"
+                    className="h-16"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <div className="text-center"><LogOut className="w-6 h-6 mx-auto mb-1" /><div>Clock Out</div></div>}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -245,6 +426,40 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
             </div>
           </CardContent>
         </Card>
+      )}
+      
+      {isAdmin && (
+        <Dialog open={adminModalOpen} onOpenChange={setAdminModalOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{adminModalTitle[adminAction!]}</DialogTitle>
+                    <DialogDescription>{adminModalDescription[adminAction!]}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <Input 
+                        placeholder="Search employee..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <Select onValueChange={setSelectedEmployeeId} value={selectedEmployeeId}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select an employee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {filteredEmployees.length > 0 ? filteredEmployees.map(employee => (
+                                <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>
+                            )) : <div className="p-2 text-sm text-gray-500">No employees found.</div>}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setAdminModalOpen(false)}>Cancel</Button>
+                    <Button onClick={handleAdminAction} disabled={isSubmitting || !selectedEmployeeId}>
+                        {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Action"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
       )}
     </div>
   );

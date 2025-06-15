@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -127,64 +126,126 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
         });
     };
 
-    const handleClockIn = async (activity: string) => {
-        if (!user || !currentCompany) return;
+    const handleClockIn = async (activity: string, forUserId?: string) => {
+        const userIdToClockIn = forUserId || user?.id;
+        if (!userIdToClockIn || !currentCompany) return;
 
-        if (attendanceSettings?.geofencingEnabled && !isLocationAllowed()) {
+        if (attendanceSettings?.geofencingEnabled && !isLocationAllowed() && !forUserId) {
             toast({ title: "Location Not Allowed", description: "You are not within an authorized geofence for clock-in.", variant: "destructive" });
             return;
         }
 
         const authSuccess = await handleBiometricAuth();
-        if (!authSuccess) return;
+        if (!authSuccess && !forUserId) return;
 
         setIsSubmitting(true);
         const { error } = await supabase.from('attendance_records').insert({
-            user_id: user.id,
+            user_id: userIdToClockIn,
             company_id: currentCompany.id,
             clock_in_time: new Date().toISOString(),
             activity_type: activity,
-            location_lat: location?.lat,
-            location_lng: location?.lng,
-            location_address: locationName,
+            location_lat: forUserId ? null : location?.lat,
+            location_lng: forUserId ? null : location?.lng,
+            location_address: forUserId ? "Admin Clock-In" : locationName,
+            notes: forUserId ? "Clocked in by admin" : null,
         });
         
         if (error) {
             toast({ title: 'Clock In Failed', description: error.message, variant: 'destructive' });
         } else {
-            toast({ title: 'Clock In Successful', description: `Welcome! You clocked in.` });
-            await fetchCurrentAttendance();
+            toast({ title: 'Clock In Successful', description: `Clock-in recorded.` });
+            if (!forUserId) {
+                await fetchCurrentAttendance();
+            }
         }
         setIsSubmitting(false);
     };
 
-    const handleClockOut = async () => {
-        if (!currentRecord) return;
-        
-        const authSuccess = await handleBiometricAuth();
-        if (!authSuccess) return;
+    const handleClockOut = async (forUserId?: string) => {
+        const userIdToClockOut = forUserId || user?.id;
+        if (!userIdToClockOut || !currentCompany) return;
         
         setIsSubmitting(true);
+        let recordToClockOut = forUserId ? null : currentRecord;
+
+        if (forUserId) {
+            const { data, error } = await supabase
+                .from('attendance_records')
+                .select('id')
+                .eq('user_id', forUserId)
+                .eq('company_id', currentCompany.id)
+                .is('clock_out_time', null)
+                .order('clock_in_time', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (error) {
+                toast({ title: 'Error', description: "Failed to fetch user's attendance status.", variant: 'destructive' });
+                setIsSubmitting(false);
+                return;
+            }
+            recordToClockOut = data;
+        }
+
+        if (!recordToClockOut) {
+            toast({ title: 'Action Failed', description: 'User is not clocked in.', variant: 'destructive' });
+            setIsSubmitting(false);
+            return;
+        }
+        
+        const authSuccess = await handleBiometricAuth();
+        if (!authSuccess && !forUserId) return;
+        
         const { error } = await supabase
             .from('attendance_records')
-            .update({ clock_out_time: new Date().toISOString() })
-            .eq('id', currentRecord.id);
+            .update({ clock_out_time: new Date().toISOString(), notes: forUserId ? "Clocked out by admin" : currentRecord?.notes })
+            .eq('id', recordToClockOut.id);
         
         if (error) {
             toast({ title: 'Clock Out Failed', description: error.message, variant: 'destructive' });
         } else {
             toast({ title: 'Clock Out Successful', description: `You have clocked out.` });
-            setCurrentRecord(null);
+            if (!forUserId) {
+                setCurrentRecord(null);
+            }
         }
         setIsSubmitting(false);
     };
 
-    const handleBreakToggle = async () => {
-        if (!currentRecord) return;
-
-        const isOnBreak = !!(currentRecord.break_start_time && !currentRecord.break_end_time);
+    const handleBreakToggle = async (forUserId?: string) => {
+        const userIdToToggle = forUserId || user?.id;
+        if (!userIdToToggle || !currentCompany) return;
 
         setIsSubmitting(true);
+        let recordToUpdate = forUserId ? null : currentRecord;
+
+        if (forUserId) {
+             const { data, error } = await supabase
+                .from('attendance_records')
+                .select('*')
+                .eq('user_id', forUserId)
+                .eq('company_id', currentCompany.id)
+                .is('clock_out_time', null)
+                .order('clock_in_time', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (error) {
+                toast({ title: 'Error', description: "Failed to fetch user's attendance status.", variant: 'destructive' });
+                setIsSubmitting(false);
+                return;
+            }
+            recordToUpdate = data;
+        }
+        
+        if (!recordToUpdate) {
+            toast({ title: 'Action Failed', description: 'User is not clocked in.', variant: 'destructive' });
+            setIsSubmitting(false);
+            return;
+        }
+
+        const isOnBreak = !!(recordToUpdate.break_start_time && !recordToUpdate.break_end_time);
+
         const updateData = isOnBreak 
             ? { break_end_time: new Date().toISOString() }
             : { break_start_time: new Date().toISOString() };
@@ -192,7 +253,7 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
         const { data, error } = await supabase
             .from('attendance_records')
             .update(updateData)
-            .eq('id', currentRecord.id)
+            .eq('id', recordToUpdate.id)
             .select()
             .single();
 
@@ -203,7 +264,9 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
                 title: isOnBreak ? "Break Ended" : "Break Started",
                 description: `Break ${isOnBreak ? 'ended' : 'started'}`
             });
-            setCurrentRecord(data);
+            if (!forUserId) {
+                setCurrentRecord(data);
+            }
         }
         setIsSubmitting(false);
     }
