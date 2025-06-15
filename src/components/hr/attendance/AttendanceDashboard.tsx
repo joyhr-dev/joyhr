@@ -4,6 +4,8 @@ import { AttendanceStats } from "./AttendanceStats";
 import { AttendanceCharts } from "./AttendanceCharts";
 import { RecentActivityCard } from "./RecentActivityCard";
 import { CurrentStatusOverview } from "./CurrentStatusOverview";
+import { AttendanceClockIn } from "./AttendanceClockIn";
+import { Company } from "@/types/company";
 
 interface User {
   id: string;
@@ -17,9 +19,10 @@ interface User {
 
 interface AttendanceDashboardProps {
   user: User;
+  currentCompany: Company;
 }
 
-export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
+export const AttendanceDashboard = ({ user, currentCompany }: AttendanceDashboardProps) => {
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
 
   // Mock data for demonstration
@@ -45,6 +48,7 @@ export const AttendanceDashboard = ({ user }: AttendanceDashboardProps) => {
 
   return (
     <div className="space-y-6">
+      <AttendanceClockIn user={user} currentCompany={currentCompany} />
       {/* Attendance Stats */}
       <AttendanceStats stats={attendanceStats} />
 

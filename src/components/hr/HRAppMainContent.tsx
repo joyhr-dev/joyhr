@@ -15,6 +15,7 @@ import { Payslips } from "@/components/hr/payroll/Payslips";
 import { PayrollReports } from "@/components/hr/payroll/PayrollReports";
 import { PayrollSettings } from "@/components/hr/payroll/PayrollSettings";
 import { AppUser } from "@/types/user";
+import { Company } from "@/types/company";
 
 interface HRAppMainContentProps {
   user: AppUser;
@@ -29,6 +30,7 @@ interface HRAppMainContentProps {
   setLeaveSubTab: (subTab: string) => void;
   companySettingsSubTab: string;
   setCompanySettingsSubTab: (subTab: string) => void;
+  currentCompany: Company;
 }
 
 export const HRAppMainContent = ({
@@ -43,7 +45,8 @@ export const HRAppMainContent = ({
   leaveSubTab,
   setLeaveSubTab,
   companySettingsSubTab,
-  setCompanySettingsSubTab
+  setCompanySettingsSubTab,
+  currentCompany
 }: HRAppMainContentProps) => {
   return (
     <main className="flex-1 p-6">
@@ -69,7 +72,7 @@ export const HRAppMainContent = ({
         </TabsContent>
 
         <TabsContent value="attendance" className="mt-0">
-          {attendanceSubTab === 'dashboard' && <AttendanceDashboard user={user} />}
+          {attendanceSubTab === 'dashboard' && <AttendanceDashboard user={user} currentCompany={currentCompany} />}
           {attendanceSubTab === 'timesheets' && <Timesheets user={user} />}
           {isAdmin && attendanceSubTab === 'approvals' && <AttendanceApproval user={user} />}
           {attendanceSubTab === 'reports' && <AttendanceReports user={user} />}

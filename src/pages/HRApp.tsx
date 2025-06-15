@@ -81,6 +81,7 @@ const HRApp = () => {
             setLeaveSubTab={setLeaveSubTab}
             companySettingsSubTab={companySettingsSubTab}
             setCompanySettingsSubTab={setCompanySettingsSubTab}
+            currentCompany={currentCompany}
           />
         )}
       </div>
