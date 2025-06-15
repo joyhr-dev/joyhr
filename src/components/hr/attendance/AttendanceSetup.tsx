@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,12 @@ import {
   Coffee,
   AlertCircle,
   Plus,
-  Trash2
+  Trash2,
+  Loader2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Company } from "@/types/company";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -28,6 +31,8 @@ interface User {
 
 interface AttendanceSetupProps {
   user: User;
+  currentCompany: Company;
+  refreshCompanies: () => Promise<void>;
 }
 
 interface GeofenceLocation {
@@ -40,8 +45,9 @@ interface GeofenceLocation {
   isActive: boolean;
 }
 
-export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
+export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: AttendanceSetupProps) => {
   const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
   
   // Work Hours & Shifts Settings
   const [workStart, setWorkStart] = useState("09:00");
@@ -49,26 +55,7 @@ export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
   const [workingDays, setWorkingDays] = useState(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 
   // Geofencing settings
-  const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([
-    {
-      id: "1",
-      name: "Main Office",
-      address: "123 Business Street, City",
-      latitude: 3.1390,
-      longitude: 101.6869,
-      radius: 50,
-      isActive: true
-    },
-    {
-      id: "2", 
-      name: "Branch Office",
-      address: "456 Commerce Ave, City",
-      latitude: 3.1500,
-      longitude: 101.7000,
-      radius: 75,
-      isActive: true
-    }
-  ]);
+  const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([]);
 
   const [newLocation, setNewLocation] = useState({
     name: "",
@@ -91,6 +78,17 @@ export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
     lateNotificationEnabled: true,
     geofencingEnabled: true
   });
+
+  useEffect(() => {
+    if (currentCompany?.settings) {
+      if (currentCompany.settings.attendance_settings) {
+        setAttendanceSettings(prev => ({ ...prev, ...currentCompany.settings.attendance_settings }));
+      }
+      if (currentCompany.settings.geofence_locations) {
+        setGeofenceLocations(currentCompany.settings.geofence_locations);
+      }
+    }
+  }, [currentCompany]);
 
   const handleLocationAdd = () => {
     if (!newLocation.name || !newLocation.address || !newLocation.latitude || !newLocation.longitude) {
@@ -148,11 +146,44 @@ export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
     }));
   };
 
-  const saveSettings = () => {
-    toast({
-      title: "Settings Saved",
-      description: "Attendance settings have been saved successfully."
-    });
+  const saveSettings = async () => {
+    setIsSaving(true);
+    if (!currentCompany) {
+      toast({
+        title: "Error",
+        description: "No company selected.",
+        variant: "destructive",
+      });
+      setIsSaving(false);
+      return;
+    }
+
+    const newCompanySettings = {
+      ...currentCompany.settings,
+      attendance_settings: attendanceSettings,
+      geofence_locations: geofenceLocations,
+    };
+
+    const { error } = await supabase
+      .from("companies")
+      .update({ settings: newCompanySettings })
+      .eq("id", currentCompany.id);
+
+    setIsSaving(false);
+
+    if (error) {
+      toast({
+        title: "Error Saving Settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Settings Saved",
+        description: "Attendance settings have been saved successfully.",
+      });
+      await refreshCompanies();
+    }
   };
 
   return (
@@ -458,9 +489,13 @@ export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
 
       {/* Save Settings */}
       <div className="flex justify-end">
-        <Button onClick={saveSettings} className="bg-green-600 hover:bg-green-700">
-          <Settings className="w-4 h-4 mr-2" />
-          Save All Settings
+        <Button onClick={saveSettings} className="bg-green-600 hover:bg-green-700" disabled={isSaving}>
+          {isSaving ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            <Settings className="w-4 h-4 mr-2" />
+          )}
+          {isSaving ? 'Saving...' : 'Save All Settings'}
         </Button>
       </div>
     </div>

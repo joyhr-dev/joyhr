@@ -1147,6 +1147,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      auto_clock_out_employees_by_duration: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       cleanup_expired_otp: {
         Args: Record<PropertyKey, never>
         Returns: undefined

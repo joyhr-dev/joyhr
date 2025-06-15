@@ -11,7 +11,7 @@ import { HRNoCompanyAccess } from "@/components/hr/HRNoCompanyAccess";
 import { AttendanceSetup } from "@/components/hr/attendance/AttendanceSetup";
 
 const HRApp = () => {
-  const { currentCompany, userCompanies, isLoading: companyLoading, switchCompany } = useCompanyData();
+  const { currentCompany, userCompanies, isLoading: companyLoading, switchCompany, refreshCompanies } = useCompanyData();
 
   const {
     activeTab, setActiveTab,
@@ -65,7 +65,7 @@ const HRApp = () => {
 
         {isAdmin && activeTab === 'attendance' && attendanceSubTab === 'settings' ? (
           <main className="flex-1 p-6 overflow-y-auto">
-            <AttendanceSetup user={user} />
+            <AttendanceSetup user={user} currentCompany={currentCompany} refreshCompanies={refreshCompanies} />
           </main>
         ) : (
           <HRAppMainContent
