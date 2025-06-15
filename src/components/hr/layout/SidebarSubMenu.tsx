@@ -1,5 +1,6 @@
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { 
   BarChart3,
   Users,
@@ -58,20 +59,26 @@ export const SidebarSubMenu = ({
   const items = getSubMenuItems();
 
   return (
-    <div className="ml-8 mt-2 space-y-1">
+    <div className="ml-6 mt-2 space-y-1 border-l border-gray-200/40 dark:border-gray-700/30 pl-4">
       {items.map((item) => {
         const Icon = item.icon;
+        const isActive = activeSubTab === item.id;
+        
         return (
-          <Button
+          <button
             key={item.id}
-            variant={activeSubTab === item.id ? "secondary" : "ghost"}
-            size="sm"
-            className="w-full justify-start text-sm"
             onClick={() => onSubTabChange(item.id)}
+            className={cn(
+              "w-full text-left p-2 rounded-lg transition-all duration-200 group flex items-center space-x-2",
+              "hover:scale-[1.01] transform",
+              isActive
+                ? "bg-slate-100 dark:bg-gray-700/50 text-slate-700 dark:text-slate-300 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-gray-700/30"
+            )}
           >
-            <Icon className="w-4 h-4 mr-2" />
-            {item.label}
-          </Button>
+            <Icon className="w-4 h-4 flex-shrink-0" />
+            <span className="text-sm font-medium truncate">{item.label}</span>
+          </button>
         );
       })}
     </div>
