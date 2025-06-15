@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,7 @@ import { DocumentsStep } from "./steps/DocumentsStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 import { useEmployees, type EmployeeFormData } from "@/hooks/useEmployees";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -41,6 +41,7 @@ const steps = [
 
 export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboardingProps) => {
   const [currentStep, setCurrentStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<EmployeeFormData>({
     fullName: "",
     icNumber: "",
@@ -85,6 +86,10 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  const handleStepClick = (stepNumber: number) => {
+    setCurrentStep(stepNumber);
+  };
+
   const nextStep = () => {
     if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
@@ -97,9 +102,57 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     }
   };
 
-  const handleSubmit = async () => {
+  const sendInvitationEmail = async (employeeData: EmployeeFormData) => {
+    if (!employeeData.email) {
+      throw new Error("Email address is required to send invitation");
+    }
+
     try {
+      const { error } = await supabase.functions.invoke('send-signup-email', {
+        body: {
+          email: employeeData.email,
+          firstName: employeeData.fullName.split(' ')[0] || employeeData.fullName,
+          lastName: employeeData.fullName.split(' ').slice(1).join(' ') || ''
+        }
+      });
+
+      if (error) {
+        console.error('Error sending invitation email:', error);
+        throw new Error('Failed to send invitation email');
+      }
+
+      toast({
+        title: "Invitation Sent",
+        description: `An invitation email has been sent to ${employeeData.email}`,
+      });
+    } catch (error) {
+      console.error('Error sending invitation:', error);
+      toast({
+        title: "Warning",
+        description: "Employee was created but invitation email could not be sent. Please send manually.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.email) {
+      toast({
+        title: "Email Required",
+        description: "Please provide an email address to send the login invitation.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    
+    try {
+      // Create the employee first
       await createEmployee(formData);
+      
+      // Send invitation email
+      await sendInvitationEmail(formData);
       
       // Reset form
       setFormData({
@@ -145,8 +198,14 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
       onEmployeeAdded?.();
       
     } catch (error) {
-      console.error("Failed to create employee:", error);
+      console.error("Failed to complete onboarding:", error);
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+
+  const handleEmailChange = (email: string) => {
+    updateFormData({ email });
   };
 
   const renderCurrentStep = () => {
@@ -164,7 +223,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
       case 6:
         return <DocumentsStep formData={formData} updateFormData={updateFormData} />;
       case 7:
-        return <ReviewSubmitStep formData={formData} />;
+        return <ReviewSubmitStep formData={formData} onEmailChange={handleEmailChange} />;
       default:
         return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
     }
@@ -177,7 +236,11 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
         <p className="text-gray-600">Complete all steps to add a new employee to the system</p>
       </div>
 
-      <OnboardingProgressIndicator steps={steps} currentStep={currentStep} />
+      <OnboardingProgressIndicator 
+        steps={steps} 
+        currentStep={currentStep}
+        onStepClick={handleStepClick}
+      />
 
       <Card>
         <CardHeader>
@@ -199,19 +262,19 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
         />
       ) : (
         <div className="flex justify-between">
-          <Button variant="outline" onClick={prevStep} disabled={isLoading}>
+          <Button variant="outline" onClick={prevStep} disabled={isSubmitting}>
             Previous
           </Button>
-          <Button onClick={handleSubmit} disabled={isLoading}>
-            {isLoading ? (
+          <Button onClick={handleSubmit} disabled={isSubmitting || isLoading}>
+            {isSubmitting || isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Submitting...
+                {isSubmitting ? "Sending Invitation..." : "Submitting..."}
               </>
             ) : (
               <>
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Submit & Complete Onboarding
+                Submit & Send Invitation
               </>
             )}
           </Button>
