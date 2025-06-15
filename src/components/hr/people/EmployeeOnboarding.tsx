@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -113,7 +112,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     try {
       const { error } = await supabase
         .from('onboarding_applications')
-        .insert([{
+        .insert({
           company_id: currentCompany.id,
           full_name: applicationData.fullName,
           ic_number: applicationData.icNumber,
@@ -149,10 +148,10 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
           account_number: applicationData.accountNumber,
           basic_salary: applicationData.basicSalary ? parseFloat(applicationData.basicSalary) : null,
           allowances: applicationData.allowances ? parseFloat(applicationData.allowances) : null,
-          application_data: applicationData,
+          application_data: applicationData as any,
           submitted_by: user.id,
           status: 'pending'
-        }]);
+        });
 
       if (error) {
         console.error('Error saving onboarding application:', error);
