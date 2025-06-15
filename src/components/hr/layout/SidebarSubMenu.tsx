@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { 
@@ -64,6 +63,7 @@ export const SidebarSubMenu = ({
         ];
         if (isAdmin) {
           attendanceItems.splice(2, 0, { id: "approvals", label: "Approvals", icon: ClipboardCheck, color: "text-blue-600" });
+          attendanceItems.push({ id: "settings", label: "Settings", icon: Settings, color: "text-slate-600" });
         }
         return attendanceItems;
       case "payroll":

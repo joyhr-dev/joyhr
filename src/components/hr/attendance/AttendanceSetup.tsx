@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,6 +43,11 @@ interface GeofenceLocation {
 export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
   const { toast } = useToast();
   
+  // Work Hours & Shifts Settings
+  const [workStart, setWorkStart] = useState("09:00");
+  const [workEnd, setWorkEnd] = useState("18:00");
+  const [workingDays, setWorkingDays] = useState(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+
   // Geofencing settings
   const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([
     {
@@ -160,6 +164,41 @@ export const AttendanceSetup = ({ user }: AttendanceSetupProps) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Work Hours & Shifts Settings */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
+              <span>Work Hours & Shifts</span>
+            </CardTitle>
+            <CardDescription>Define standard work schedules and shifts for the company</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="work-start-time">Standard Work Start Time</Label>
+              <Input id="work-start-time" type="time" defaultValue={workStart} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="work-end-time">Standard Work End Time</Label>
+              <Input id="work-end-time" type="time" defaultValue={workEnd} />
+            </div>
+            <div className="space-y-2">
+              <Label>Working Days</Label>
+              <div className="flex flex-wrap gap-2">
+                {workingDays.map(day => (
+                  <Button key={day} variant={['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(day) ? "default" : "outline"}>{day}</Button>
+                ))}
+              </div>
+            </div>
+            <div className="pt-4 border-t">
+              <Label>Shift Management (Coming Soon)</Label>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Advanced shift scheduling will be available in a future update.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Geofencing Settings */}
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader>

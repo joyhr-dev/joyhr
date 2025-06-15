@@ -8,6 +8,7 @@ import { useHRAppState } from "@/hooks/useHRAppState";
 import { HRAppMainContent } from "@/components/hr/HRAppMainContent";
 import { HRLoadingSpinner } from "@/components/hr/HRLoadingSpinner";
 import { HRNoCompanyAccess } from "@/components/hr/HRNoCompanyAccess";
+import { AttendanceSetup } from "@/components/hr/attendance/AttendanceSetup";
 
 const HRApp = () => {
   const { currentCompany, userCompanies, isLoading: companyLoading, switchCompany } = useCompanyData();
@@ -62,20 +63,26 @@ const HRApp = () => {
           onCompanySwitch={switchCompany}
         />
 
-        <HRAppMainContent
-          user={user}
-          isAdmin={isAdmin}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          peopleSubTab={peopleSubTab}
-          setPeopleSubTab={setPeopleSubTab}
-          payrollSubTab={payrollSubTab}
-          attendanceSubTab={attendanceSubTab}
-          leaveSubTab={leaveSubTab}
-          setLeaveSubTab={setLeaveSubTab}
-          companySettingsSubTab={companySettingsSubTab}
-          setCompanySettingsSubTab={setCompanySettingsSubTab}
-        />
+        {isAdmin && activeTab === 'attendance' && attendanceSubTab === 'settings' ? (
+          <main className="flex-1 p-6 overflow-y-auto">
+            <AttendanceSetup user={user} />
+          </main>
+        ) : (
+          <HRAppMainContent
+            user={user}
+            isAdmin={isAdmin}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            peopleSubTab={peopleSubTab}
+            setPeopleSubTab={setPeopleSubTab}
+            payrollSubTab={payrollSubTab}
+            attendanceSubTab={attendanceSubTab}
+            leaveSubTab={leaveSubTab}
+            setLeaveSubTab={setLeaveSubTab}
+            companySettingsSubTab={companySettingsSubTab}
+            setCompanySettingsSubTab={setCompanySettingsSubTab}
+          />
+        )}
       </div>
 
       <FloatingActionButtons
