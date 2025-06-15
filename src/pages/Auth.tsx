@@ -1,13 +1,13 @@
 
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { UserPlus, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -143,25 +143,19 @@ const Auth = () => {
           </CardContent>
         </Card>
 
-        {/* Employee Registration Link */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-3">
-              <div className="flex items-center justify-center space-x-2 text-gray-600">
-                <UserPlus className="w-5 h-5" />
-                <span className="text-sm font-medium">New Employee?</span>
+        {/* Information for new employees */}
+        {!isSignUp && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-3">
+                <p className="text-sm text-gray-600 font-medium">New Employee?</p>
+                <p className="text-sm text-gray-500">
+                  If you're a new employee, please wait for an invitation email from your HR department with a registration link.
+                </p>
               </div>
-              <p className="text-sm text-gray-500">
-                If you're a new employee, register first before logging in
-              </p>
-              <Link to="/register">
-                <Button variant="outline" className="w-full">
-                  Employee Registration
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

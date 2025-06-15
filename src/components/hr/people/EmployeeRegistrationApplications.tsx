@@ -133,13 +133,14 @@ export const EmployeeRegistrationApplications = ({ onApplicationProcessed }: Emp
         throw employeeError;
       }
 
-      // Send invitation email to the employee
+      // Send invitation email to the employee with company code
       try {
         await supabase.functions.invoke('send-signup-email', {
           body: {
             email: application.email,
             firstName: application.full_name.split(' ')[0] || application.full_name,
-            lastName: application.full_name.split(' ').slice(1).join(' ') || ''
+            lastName: application.full_name.split(' ').slice(1).join(' ') || '',
+            companyCode: currentCompany?.code
           }
         });
       } catch (emailError) {

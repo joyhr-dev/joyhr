@@ -32,7 +32,6 @@ interface RegistrationFormData {
   emergencyContactName: string;
   emergencyContactRelation: string;
   emergencyContactPhone: string;
-  companyCode: string;
 }
 
 const EmployeeRegistration = () => {
@@ -43,6 +42,31 @@ const EmployeeRegistration = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const totalSteps = 4;
+
+  // Get company code from URL parameters
+  const companyCode = searchParams.get('company');
+
+  // Show error if no company code provided
+  if (!companyCode) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-8 text-center">
+            <div className="mb-4">
+              <Building2 className="w-16 h-16 text-red-500 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Invalid Registration Link</h2>
+              <p className="text-gray-600 mb-6">
+                This registration link is invalid or expired. Please contact your HR department for a new invitation link.
+              </p>
+            </div>
+            <Button onClick={() => navigate('/auth')} className="w-full">
+              Go to Login
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const [formData, setFormData] = useState<RegistrationFormData>({
     email: "",
@@ -65,7 +89,6 @@ const EmployeeRegistration = () => {
     emergencyContactName: "",
     emergencyContactRelation: "",
     emergencyContactPhone: "",
-    companyCode: searchParams.get('company') || ""
   });
 
   const updateFormData = (updates: Partial<RegistrationFormData>) => {
@@ -75,7 +98,7 @@ const EmployeeRegistration = () => {
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
-        return !!(formData.companyCode && formData.fullName && formData.email && formData.phone);
+        return !!(formData.fullName && formData.email && formData.phone);
       case 2:
         return !!(formData.icNumber || formData.passportNumber);
       case 3:
@@ -100,12 +123,12 @@ const EmployeeRegistration = () => {
     setIsSubmitting(true);
 
     try {
-      console.log('Submitting registration with company code:', formData.companyCode);
+      console.log('Submitting registration with company code:', companyCode);
       
       const { error } = await supabase
         .from('employee_registration_applications')
         .insert({
-          company_code: formData.companyCode,
+          company_code: companyCode,
           email: formData.email,
           full_name: formData.fullName,
           phone: formData.phone,
@@ -203,16 +226,6 @@ const EmployeeRegistration = () => {
       case 1:
         return (
           <div className="space-y-4">
-            <div>
-              <Label htmlFor="companyCode">Company Code *</Label>
-              <Input
-                id="companyCode"
-                value={formData.companyCode}
-                onChange={(e) => updateFormData({ companyCode: e.target.value })}
-                placeholder="Enter your company code"
-                required
-              />
-            </div>
             <div>
               <Label htmlFor="fullName">Full Name *</Label>
               <Input
