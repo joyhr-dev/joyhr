@@ -44,6 +44,7 @@ export const CompanyManagementSettings = () => {
           <CompanyManagement 
             userCompanies={userCompanies}
             onRefresh={refreshCompanies}
+            onCompanySelect={handleCompanySelect}
           />
         </TabsContent>
 

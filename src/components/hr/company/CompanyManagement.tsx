@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,9 +22,10 @@ import {
 interface CompanyManagementProps {
   userCompanies: UserCompanyAccess[];
   onRefresh: () => void;
+  onCompanySelect?: (companyId: string) => void;
 }
 
-export const CompanyManagement = ({ userCompanies, onRefresh }: CompanyManagementProps) => {
+export const CompanyManagement = ({ userCompanies, onRefresh, onCompanySelect }: CompanyManagementProps) => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -378,7 +378,11 @@ export const CompanyManagement = ({ userCompanies, onRefresh }: CompanyManagemen
                         >
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="sm">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => onCompanySelect?.(company.id)}
+                        >
                           <Users className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="sm">
