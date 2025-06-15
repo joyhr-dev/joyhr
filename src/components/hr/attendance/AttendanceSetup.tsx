@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,6 +46,15 @@ interface GeofenceLocation {
   isActive: boolean;
 }
 
+interface AttendanceShift {
+  id: string;
+  company_id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  is_active: boolean;
+}
+
 export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: AttendanceSetupProps) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -55,6 +63,10 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
   const [workStart, setWorkStart] = useState("09:00");
   const [workEnd, setWorkEnd] = useState("18:00");
   const [workingDays, setWorkingDays] = useState(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+
+  // Shift management
+  const [shifts, setShifts] = useState<AttendanceShift[]>([]);
+  const [newShift, setNewShift] = useState({ name: "", start_time: "09:00", end_time: "18:00" });
 
   // Geofencing settings
   const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([]);
@@ -91,6 +103,28 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
       }
     }
   }, [currentCompany]);
+
+  useEffect(() => {
+    const fetchShifts = async () => {
+      if (!currentCompany) return;
+      const { data, error } = await supabase
+        .from('attendance_shifts')
+        .select('*')
+        .eq('company_id', currentCompany.id)
+        .order('created_at');
+
+      if (error) {
+        toast({ title: "Error fetching shifts", description: error.message, variant: "destructive" });
+      } else if (data) {
+        setShifts(data.map(d => ({
+          ...d,
+          start_time: d.start_time.substring(0, 5),
+          end_time: d.end_time.substring(0, 5)
+        })));
+      }
+    };
+    fetchShifts();
+  }, [currentCompany, toast]);
 
   const handleLocationAdd = () => {
     if (!newLocation.name || !newLocation.address || !newLocation.latitude || !newLocation.longitude) {
@@ -231,10 +265,76 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 </div>
               </div>
               <div className="pt-4 border-t">
-                <Label>Shift Management (Coming Soon)</Label>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Advanced shift scheduling will be available in a future update.
+                <Label className="text-base font-semibold">Shift Management</Label>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                  Create and manage work shifts for your employees.
                 </p>
+                
+                <div className="space-y-3">
+                  {shifts.map((shift) => (
+                    <div key={shift.id} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                           <Switch
+                            checked={shift.is_active}
+                            onCheckedChange={() => toggleShiftStatus(shift.id)}
+                          />
+                          <div>
+                            <p className="font-medium text-gray-900 dark:text-gray-100">{shift.name}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {shift.start_time} - {shift.end_time}
+                            </p>
+                          </div>
+                        </div>
+
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => handleShiftDelete(shift.id)}
+                          className="text-gray-500 hover:text-red-600 dark:hover:text-red-500"
+                          disabled={isSaving}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {shifts.length === 0 && <p className="text-sm text-center text-gray-500 py-4">No shifts created yet.</p>}
+                </div>
+
+                <div className="space-y-3 pt-4 mt-4 border-t">
+                  <Label>Add New Shift</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Input
+                      placeholder="Shift name (e.g., Morning Shift)"
+                      value={newShift.name}
+                      onChange={(e) => setNewShift({...newShift, name: e.target.value})}
+                      className="sm:col-span-3"
+                    />
+                    <div>
+                      <Label htmlFor="shift-start" className="text-xs text-gray-500">Start Time</Label>
+                      <Input
+                        id="shift-start"
+                        type="time"
+                        value={newShift.start_time}
+                        onChange={(e) => setNewShift({...newShift, start_time: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="shift-end" className="text-xs text-gray-500">End Time</Label>
+                      <Input
+                        id="shift-end"
+                        type="time"
+                        value={newShift.end_time}
+                        onChange={(e) => setNewShift({...newShift, end_time: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                  <Button onClick={handleShiftAdd} className="w-full" disabled={isSaving}>
+                    {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                    Add Shift
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
