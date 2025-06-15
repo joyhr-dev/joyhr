@@ -53,7 +53,7 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
         .from('company_users')
         .select(`
           *,
-          profiles:user_id (
+          profiles!inner (
             first_name,
             last_name,
             email
