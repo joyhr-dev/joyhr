@@ -25,8 +25,8 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const { email, firstName, lastName }: SignupEmailRequest = await req.json();
 
-    // Create the signup link - pointing to lovable.com for testing
-    const signupLink = `https://lovable.com/auth`;
+    // Create the signup link - pointing to the registration form for internal testing
+    const signupLink = `${Deno.env.get("SITE_URL") || "http://localhost:5173"}/register`;
 
     const emailResponse = await resend.emails.send({
       from: "HR Portal <onboarding@resend.dev>",
