@@ -34,28 +34,40 @@ export const AdminSidebar = ({ user, activeTab, onTabChange }: AdminSidebarProps
       label: "Admin Dashboard",
       icon: LayoutDashboard,
       description: "System overview and analytics",
-      color: "from-blue-500 to-cyan-500"
+      colorFrom: "from-blue-500",
+      colorTo: "to-cyan-500",
+      bgColor: "bg-gradient-to-r from-blue-500 to-cyan-500",
+      hoverColor: "hover:from-blue-600 hover:to-cyan-600"
     },
     {
       id: "company-management",
       label: "Company Management", 
       icon: Building2,
       description: "Create and manage companies",
-      color: "from-purple-500 to-pink-500"
+      colorFrom: "from-purple-500",
+      colorTo: "to-pink-500",
+      bgColor: "bg-gradient-to-r from-purple-500 to-pink-500",
+      hoverColor: "hover:from-purple-600 hover:to-pink-600"
     },
     {
       id: "individual-management",
       label: "Individual Management",
       icon: Users,
       description: "Manage individual users",
-      color: "from-green-500 to-emerald-500"
+      colorFrom: "from-green-500",
+      colorTo: "to-emerald-500",
+      bgColor: "bg-gradient-to-r from-green-500 to-emerald-500",
+      hoverColor: "hover:from-green-600 hover:to-emerald-600"
     },
     {
       id: "admin-management",
       label: "Admin Management",
       icon: Shield,
       description: "Manage admin users and permissions",
-      color: "from-red-500 to-orange-500"
+      colorFrom: "from-red-500",
+      colorTo: "to-orange-500",
+      bgColor: "bg-gradient-to-r from-red-500 to-orange-500",
+      hoverColor: "hover:from-red-600 hover:to-orange-600"
     }
   ];
 
@@ -88,7 +100,7 @@ export const AdminSidebar = ({ user, activeTab, onTabChange }: AdminSidebarProps
             className="w-full justify-start bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border-gray-200/50 hover:bg-white/80 hover:shadow-lg transform hover:scale-105 transition-all duration-300 group"
           >
             <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform duration-300" />
-            <span className="font-medium">Back to HR App</span>
+            <span className="font-medium text-gray-700 dark:text-gray-200">Back to HR App</span>
           </Button>
         </Link>
 
@@ -105,22 +117,10 @@ export const AdminSidebar = ({ user, activeTab, onTabChange }: AdminSidebarProps
                   "w-full text-left p-4 rounded-2xl transition-all duration-300 group relative overflow-hidden",
                   "hover:shadow-xl hover:scale-105 transform",
                   isActive
-                    ? "bg-gradient-to-r shadow-2xl scale-105"
+                    ? `${item.bgColor} ${item.hoverColor} shadow-2xl scale-105`
                     : "bg-white/60 dark:bg-gray-800/40 backdrop-blur-sm hover:bg-white/80 dark:hover:bg-gray-700/60"
                 )}
-                style={isActive ? {
-                  backgroundImage: `linear-gradient(135deg, var(--tw-gradient-stops))`,
-                  '--tw-gradient-from': item.color.split(' ')[0].replace('from-', ''),
-                  '--tw-gradient-to': item.color.split(' ')[1].replace('to-', ''),
-                } : {}}
               >
-                {/* Animated background for active item */}
-                {isActive && (
-                  <div className="absolute inset-0 bg-gradient-to-r opacity-90" style={{
-                    backgroundImage: `linear-gradient(135deg, ${item.color.replace('from-', '').replace('to-', ', ')})`
-                  }}></div>
-                )}
-                
                 {/* Hover glow effect */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-300 bg-gradient-to-r from-white to-blue-100 rounded-2xl"></div>
                 
