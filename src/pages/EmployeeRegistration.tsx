@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ const EmployeeRegistration = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerifyingAuth, setIsVerifyingAuth] = useState(true);
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const totalSteps = 4;
@@ -45,28 +46,6 @@ const EmployeeRegistration = () => {
   // Get company code and employeeId from URL parameters
   const companyCode = searchParams.get('company');
   const employeeId = searchParams.get('employee_id');
-
-  // Show error if no company code or employeeId provided
-  if (!companyCode && !employeeId) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="p-8 text-center">
-            <div className="mb-4">
-              <Building2 className="w-16 h-16 text-red-500 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Invalid Registration Link</h2>
-              <p className="text-gray-600 mb-6">
-                This registration link is invalid or expired. Please contact your HR department for a new invitation link.
-              </p>
-            </div>
-            <Button onClick={() => navigate('/auth')} className="w-full">
-              Go to Login
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   const [formData, setFormData] = useState<RegistrationFormData>({
     email: "",
@@ -91,39 +70,92 @@ const EmployeeRegistration = () => {
     emergencyContactPhone: "",
   });
 
+  const updateFormData = useCallback((updates: Partial<RegistrationFormData>) => {
+    setFormData(prev => ({ ...prev, ...updates }));
+  }, []);
+
   useEffect(() => {
     if (employeeId) {
-      const fetchEmployeeData = async () => {
-        const { data: userSession } = await supabase.auth.getSession();
-        if (!userSession.session) {
-            toast({ title: "Authentication Required", description: "Please sign up or log in to complete your profile.", variant: "destructive" });
+      const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        // This listener will fire when the user is signed in via the magic link.
+        if (session) {
+          authListener?.subscription.unsubscribe(); // We have a session, we don't need to listen anymore.
+          
+          const { data, error } = await supabase
+            .from('employees')
+            .select('full_name, email')
+            .eq('id', employeeId)
+            .single();
+
+          if (error || !data) {
+            toast({ title: "Invalid Invitation", description: "The invitation link is invalid or has expired.", variant: "destructive" });
             navigate('/auth');
-            return;
+          } else {
+            updateFormData({
+              fullName: data.full_name || '',
+              email: data.email || '',
+            });
+            setIsVerifyingAuth(false);
+          }
         }
+      });
+      
+      // Failsafe in case the auth event doesn't fire.
+      const timer = setTimeout(() => {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (!session) {
+            setIsVerifyingAuth(false);
+            toast({
+              title: 'Authentication Failed',
+              description: 'Could not sign you in. The invitation link may have expired or there was a network issue.',
+              variant: 'destructive',
+            });
+            navigate('/auth');
+          }
+        });
+      }, 5000);
 
-        const { data, error } = await supabase
-          .from('employees')
-          .select('full_name, email')
-          .eq('id', employeeId)
-          .single();
-
-        if (error || !data) {
-          toast({ title: "Invalid Invitation", description: "The invitation link is invalid or has expired.", variant: "destructive" });
-          navigate('/auth');
-        } else {
-          updateFormData({
-            fullName: data.full_name || '',
-            email: data.email || '',
-          });
-        }
+      return () => {
+        authListener?.subscription.unsubscribe();
+        clearTimeout(timer);
       };
-      fetchEmployeeData();
+    } else {
+      // If not a direct invite, we don't need to check for auth.
+      setIsVerifyingAuth(false);
     }
-  }, [employeeId, navigate, toast]);
+  }, [employeeId, navigate, toast, updateFormData]);
 
-  const updateFormData = (updates: Partial<RegistrationFormData>) => {
-    setFormData(prev => ({ ...prev, ...updates }));
-  };
+  if (isVerifyingAuth) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex flex-col items-center justify-center p-4 text-center">
+        <Loader2 className="w-12 h-12 animate-spin text-blue-600 mb-4" />
+        <h2 className="text-xl font-semibold text-gray-700">Verifying your invitation...</h2>
+        <p className="text-gray-500">Please wait a moment.</p>
+      </div>
+    );
+  }
+
+  // Show error if no company code or employeeId provided
+  if (!companyCode && !employeeId) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-8 text-center">
+            <div className="mb-4">
+              <Building2 className="w-16 h-16 text-red-500 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Invalid Registration Link</h2>
+              <p className="text-gray-600 mb-6">
+                This registration link is invalid or expired. Please contact your HR department for a new invitation link.
+              </p>
+            </div>
+            <Button onClick={() => navigate('/auth')} className="w-full">
+              Go to Login
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const validateStep = (step: number): boolean => {
     switch (step) {
@@ -227,7 +259,7 @@ const EmployeeRegistration = () => {
         setIsSubmitted(true);
         toast({
           title: "Application Submitted",
-          description: "Your employee registration has been submitted successfully. You will be notified once it's reviewed.",
+          description: "Your employee registration has been submitted successfully. The HR team will review your application and notify you once it's approved.",
         });
       }
     } catch (error: any) {
