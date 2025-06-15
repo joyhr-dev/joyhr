@@ -48,7 +48,6 @@ export const useOnboardingSubmission = ({ user, onEmployeeAdded }: UseOnboarding
     setIsSubmitting(true);
     
     try {
-      // Check if user role allows direct employee creation or requires approval
       const { data: userRole } = await supabase
         .from('user_roles')
         .select('role')
@@ -60,7 +59,14 @@ export const useOnboardingSubmission = ({ user, onEmployeeAdded }: UseOnboarding
       if (canCreateDirectly) {
         // Create employee directly and send invitation
         await createEmployee(formData);
-        await sendInvitationEmail(formData.email, formData.fullName);
+
+        // Provide companyCode and employeeId to the invitation!
+        await sendInvitationEmail(
+          formData.email,
+          formData.fullName,
+          currentCompany.code,
+          formData.employeeId // This may be undefined but will be provided if available
+        );
       } else {
         // Save as pending application for review
         await saveOnboardingApplication({
@@ -75,7 +81,6 @@ export const useOnboardingSubmission = ({ user, onEmployeeAdded }: UseOnboarding
         });
       }
       
-      // Reset form and notify parent
       resetForm();
       onEmployeeAdded?.();
       

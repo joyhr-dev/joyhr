@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { type EmployeeFormData } from "@/hooks/useEmployees";
 
@@ -62,9 +61,12 @@ export const saveOnboardingApplication = async (applicationData: OnboardingAppli
   }
 };
 
-export const sendInvitationEmail = async (email: string, fullName: string) => {
+export const sendInvitationEmail = async (email: string, fullName: string, companyCode: string, employeeId?: string, siteUrl?: string) => {
   if (!email) {
     throw new Error("Email address is required to send invitation");
+  }
+  if (!companyCode) {
+    throw new Error("Company code is required to invite employee.");
   }
 
   try {
@@ -72,7 +74,10 @@ export const sendInvitationEmail = async (email: string, fullName: string) => {
       body: {
         email: email,
         firstName: fullName.split(' ')[0] || fullName,
-        lastName: fullName.split(' ').slice(1).join(' ') || ''
+        lastName: fullName.split(' ').slice(1).join(' ') || '',
+        companyCode,
+        employeeId,
+        siteUrl: siteUrl || window.location.origin,
       }
     });
 

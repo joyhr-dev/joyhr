@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { sendInvitationEmail } from "./onboardingService";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 export const useOnboardingInvitation = () => {
   const [isSendingInvitation, setIsSendingInvitation] = useState(false);
   const { toast } = useToast();
+  const { currentCompany } = useCompanyData();
 
-  const sendInvitation = async (email: string, fullName: string) => {
+  const sendInvitation = async (email: string, fullName: string, employeeId?: string) => {
     if (!email) {
       toast({
         title: "Email Required",
@@ -26,10 +28,19 @@ export const useOnboardingInvitation = () => {
       return;
     }
 
+    if (!currentCompany?.code) {
+      toast({
+        title: "Company Required",
+        description: "No company selected, cannot send invitation.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSendingInvitation(true);
     
     try {
-      await sendInvitationEmail(email, fullName);
+      await sendInvitationEmail(email, fullName, currentCompany.code, employeeId, window.location.origin);
       
       toast({
         title: "Invitation Sent",
