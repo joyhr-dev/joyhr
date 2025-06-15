@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -96,8 +95,15 @@ const handler = async (req: Request): Promise<Response> => {
     const origin = req.headers.get("origin");
     const baseUrl = siteUrl || origin || Deno.env.get("SITE_URL") || "http://localhost:5173";
     
-    // Build the registration URL with company code
-    const registrationUrl = `${baseUrl}/register?company=${companyCode}`;
+    // Build the registration URL based on whether an employeeId is present
+    let redirectToUrl: string;
+    if (employeeId) {
+      // If an employee ID is provided, the employee record exists. Redirect to the app.
+      redirectToUrl = `${baseUrl}/app`;
+    } else {
+      // If no employee ID, this is an invitation to the public registration form.
+      redirectToUrl = `${baseUrl}/register?company=${companyCode}`;
+    }
     
     const { data: listUsersData, error: userError } = await supabaseAdmin.auth.admin.listUsers({ email: email });
 
@@ -114,7 +120,7 @@ const handler = async (req: Request): Promise<Response> => {
         type: 'signup',
         email: email,
         options: {
-          redirectTo: registrationUrl,
+          redirectTo: redirectToUrl,
           data: {
             first_name: firstName,
             last_name: lastName,

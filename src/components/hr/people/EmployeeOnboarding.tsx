@@ -37,7 +37,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
   
   const { formData, updateFormData, resetForm, handleEmailChange } = useOnboardingForm();
   const { handleSubmit, isSubmitting } = useOnboardingSubmission({ user, onEmployeeAdded });
-  const { sendInvitation, isSendingInvitation } = useOnboardingInvitation();
+  const { sendInvitation, isSendingInvitation } = useOnboardingInvitation(onEmployeeAdded);
 
   const handleStepClick = (stepNumber: number) => setCurrentStep(stepNumber);
   const nextStep = () => currentStep < steps.length && setCurrentStep(currentStep + 1);
@@ -60,7 +60,6 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     await sendInvitation(directInviteEmail, directInviteName);
     setDirectInviteEmail('');
     setDirectInviteName('');
-    onEmployeeAdded?.();
   };
 
   return (
