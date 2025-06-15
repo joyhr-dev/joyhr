@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +33,12 @@ interface CompanyUser {
   };
 }
 
+interface PendingInvitation {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
 interface CompanyUserManagementProps {
   companyId: string;
   companyName: string;
@@ -41,17 +46,18 @@ interface CompanyUserManagementProps {
 
 export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserManagementProps) => {
   const [companyUsers, setCompanyUsers] = useState<CompanyUser[]>([]);
+  const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("employee");
   const { toast } = useToast();
 
-  const fetchCompanyUsers = async () => {
+  const fetchData = async () => {
     try {
       setIsLoading(true);
       
-      const { data, error } = await supabase
+      const { data: usersData, error: usersError } = await supabase
         .from('company_users')
         .select(`
           *,
@@ -64,22 +70,35 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
         .eq('company_id', companyId)
         .eq('is_active', true);
 
-      if (error) {
-        throw error;
+      if (usersError) {
+        throw usersError;
       }
 
-      // Transform the data to handle the profiles relationship properly
-      const transformedData: CompanyUser[] = (data || []).map(user => ({
+      const transformedData: CompanyUser[] = (usersData || []).map(user => ({
         ...user,
         profiles: Array.isArray(user.profiles) ? user.profiles[0] : user.profiles
       }));
 
       setCompanyUsers(transformedData);
+
+      // Fetch pending invitations
+      const { data: invitationsData, error: invitesError } = await supabase
+        .from('employees')
+        .select('id, full_name, email')
+        .eq('company_id', companyId)
+        .eq('job_title', 'Invited');
+
+      if (invitesError) {
+        throw invitesError;
+      }
+
+      setPendingInvitations(invitationsData || []);
+
     } catch (error: any) {
       console.error('Error fetching company users:', error);
       toast({
         title: "Error",
-        description: "Failed to load company users",
+        description: "Failed to load company users and invitations",
         variant: "destructive",
       });
     } finally {
@@ -167,7 +186,7 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
         description: `${newUserEmail} has been added to ${companyName}`,
       });
 
-      fetchCompanyUsers();
+      fetchData();
     } catch (error: any) {
       console.error('Error inviting user:', error);
       toast({
@@ -195,12 +214,39 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
         description: `${userEmail} has been removed from ${companyName}`,
       });
 
-      fetchCompanyUsers();
+      fetchData();
     } catch (error: any) {
       console.error('Error removing user:', error);
       toast({
         title: "Error",
         description: "Failed to remove user from company",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRevokeInvitation = async (invitationId: string, email: string) => {
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .delete()
+        .eq('id', invitationId);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Invitation Revoked",
+        description: `The invitation for ${email} has been successfully revoked.`,
+      });
+
+      fetchData();
+    } catch (error: any) {
+      console.error('Error revoking invitation:', error);
+      toast({
+        title: "Error",
+        description: "Failed to revoke invitation.",
         variant: "destructive",
       });
     }
@@ -230,7 +276,7 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
 
   useEffect(() => {
     if (companyId) {
-      fetchCompanyUsers();
+      fetchData();
     }
   }, [companyId]);
 
@@ -341,14 +387,61 @@ export const CompanyUserManagement = ({ companyId, companyName }: CompanyUserMan
           </Card>
         ))}
 
-        {companyUsers.length === 0 && (
+        {pendingInvitations.length > 0 && (
+          <div className="space-y-4 pt-6">
+            <div>
+              <h3 className="text-lg font-semibold">Pending Invitations</h3>
+              <p className="text-gray-600">These employees have been invited but have not completed their registration.</p>
+            </div>
+            <div className="grid gap-4">
+              {pendingInvitations.map((invite) => (
+                <Card key={invite.id}>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-orange-100 rounded-lg">
+                          <Mail className="w-5 h-5 text-orange-600" />
+                        </div>
+                        <div>
+                          <h4 className="font-medium">
+                            {invite.full_name}
+                          </h4>
+                          <div className="flex items-center space-x-2 text-sm text-gray-600">
+                            <Mail className="w-3 h-3" />
+                            <span>{invite.email}</span>
+                            <Badge variant="secondary" className="bg-orange-100 text-orange-700">
+                              Invited
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRevokeInvitation(invite.id, invite.email)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span className="sr-only">Revoke Invitation</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {companyUsers.length === 0 && pendingInvitations.length === 0 && (
           <Card>
             <CardContent className="pt-6">
               <div className="text-center py-8">
                 <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No Users</h3>
                 <p className="text-gray-600 mb-4">
-                  This company doesn't have any users yet.
+                  This company doesn't have any users or pending invitations yet.
                 </p>
                 <Button onClick={() => setIsInviteDialogOpen(true)}>
                   <Plus className="w-4 h-4 mr-2" />
