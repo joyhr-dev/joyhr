@@ -3,6 +3,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { SidebarNavigation } from "./SidebarNavigation";
 import { SidebarSubMenu } from "./SidebarSubMenu";
 import { SidebarAdminSection } from "./SidebarAdminSection";
+import { CompanySelector } from "../company/CompanySelector";
+import { Company, UserCompanyAccess } from "@/types/company";
 
 interface User {
   id: string;
@@ -23,6 +25,9 @@ interface SidebarProps {
   onCompanySettingsSubTabChange?: (subTab: string) => void;
   leaveSubTab?: string;
   onLeaveSubTabChange?: (subTab: string) => void;
+  currentCompany: Company | null;
+  userCompanies: UserCompanyAccess[];
+  onCompanySwitch: (company: Company) => void;
 }
 
 export const Sidebar = ({ 
@@ -34,7 +39,10 @@ export const Sidebar = ({
   companySettingsSubTab,
   onCompanySettingsSubTabChange,
   leaveSubTab,
-  onLeaveSubTabChange 
+  onLeaveSubTabChange,
+  currentCompany,
+  userCompanies,
+  onCompanySwitch
 }: SidebarProps) => {
   const { t } = useLanguage();
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
@@ -49,6 +57,15 @@ export const Sidebar = ({
       <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-indigo-50/40 to-transparent dark:from-indigo-950/20 rounded-full blur-2xl"></div>
       
       <div className="relative z-10 p-6">
+        {/* Company Selector */}
+        <div className="mb-6">
+          <CompanySelector
+            currentCompany={currentCompany}
+            userCompanies={userCompanies}
+            onCompanySwitch={onCompanySwitch}
+          />
+        </div>
+
         {/* User Profile Section */}
         <div className="mb-8 p-4 bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm rounded-2xl border border-gray-200/50 dark:border-gray-700/30 shadow-sm">
           <div className="flex items-center space-x-3">

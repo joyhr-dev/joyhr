@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
@@ -25,7 +24,7 @@ const HRApp = () => {
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
-  const { currentCompany, userCompanies, isLoading: companyLoading } = useCompanyData();
+  const { currentCompany, userCompanies, isLoading: companyLoading, switchCompany } = useCompanyData();
 
   // Create user object compatible with existing components
   const user = {
@@ -125,6 +124,9 @@ const HRApp = () => {
           onCompanySettingsSubTabChange={setCompanySettingsSubTab}
           leaveSubTab={leaveSubTab}
           onLeaveSubTabChange={setLeaveSubTab}
+          currentCompany={currentCompany}
+          userCompanies={userCompanies}
+          onCompanySwitch={switchCompany}
         />
 
         {/* Main Content */}
