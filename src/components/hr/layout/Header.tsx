@@ -34,7 +34,7 @@ interface HeaderProps {
 }
 
 export const Header = ({ user }: HeaderProps) => {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { signOut } = useAuth();
   const { t } = useLanguage();
   const [notifications] = useState(3);
@@ -52,6 +52,10 @@ export const Header = ({ user }: HeaderProps) => {
     } catch (error) {
       console.error('Error signing out:', error);
     }
+  };
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   const getUserRole = () => {

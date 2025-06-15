@@ -132,13 +132,31 @@ export const useCompanyData = () => {
         throw new Error("User not authenticated");
       }
 
+      // Ensure required fields are present
+      const companyInsertData = {
+        name: companyData.name || '',
+        code: companyData.code || '',
+        description: companyData.description || null,
+        address: companyData.address || null,
+        city: companyData.city || null,
+        state: companyData.state || null,
+        postcode: companyData.postcode || null,
+        country: companyData.country || 'Malaysia',
+        phone: companyData.phone || null,
+        email: companyData.email || null,
+        website: companyData.website || null,
+        registration_number: companyData.registration_number || null,
+        tax_number: companyData.tax_number || null,
+        logo_url: companyData.logo_url || null,
+        settings: companyData.settings || {},
+        is_active: companyData.is_active ?? true,
+        created_by: user.id
+      };
+
       // Create the company
       const { data: newCompany, error: companyError } = await supabase
         .from('companies')
-        .insert({
-          ...companyData,
-          created_by: user.id
-        })
+        .insert(companyInsertData)
         .select()
         .single();
 
