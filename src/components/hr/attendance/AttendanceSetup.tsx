@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,14 +13,13 @@ import {
   Settings,
   Coffee,
   AlertCircle,
-  Plus,
-  Trash2,
   Loader2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Company } from "@/types/company";
 import { supabase } from "@/integrations/supabase/client";
 import { GeofencingSetup, GeofenceLocation } from "./GeofencingSetup";
+import { WorkHoursSetup } from "./WorkHoursSetup";
 
 interface User {
   id: string;
@@ -37,38 +37,10 @@ interface AttendanceSetupProps {
   refreshCompanies: () => Promise<void>;
 }
 
-interface GeofenceLocation {
-  id: string;
-  name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  radius: number;
-  isActive: boolean;
-}
-
-interface AttendanceShift {
-  id: string;
-  company_id: string;
-  name: string;
-  start_time: string;
-  end_time: string;
-  is_active: boolean;
-}
-
 export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: AttendanceSetupProps) => {
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   
-  // Work Hours & Shifts Settings
-  const [workStart, setWorkStart] = useState("09:00");
-  const [workEnd, setWorkEnd] = useState("18:00");
-  const [workingDays, setWorkingDays] = useState(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-
-  // Shift management
-  const [shifts, setShifts] = useState<AttendanceShift[]>([]);
-  const [newShift, setNewShift] = useState({ name: "", start_time: "09:00", end_time: "18:00" });
-
   // Geofencing settings
   const [geofenceLocations, setGeofenceLocations] = useState<GeofenceLocation[]>([]);
 
@@ -97,99 +69,11 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
     }
   }, [currentCompany]);
 
-  useEffect(() => {
-    const fetchShifts = async () => {
-      if (!currentCompany) return;
-      const { data, error } = await supabase
-        .from('attendance_shifts' as any)
-        .select('*')
-        .eq('company_id', currentCompany.id)
-        .order('created_at');
-
-      if (error) {
-        toast({ title: "Error fetching shifts", description: error.message, variant: "destructive" });
-      } else if (data) {
-        setShifts((data as AttendanceShift[]).map(d => ({
-          ...d,
-          start_time: d.start_time.substring(0, 5),
-          end_time: d.end_time.substring(0, 5)
-        })));
-      }
-    };
-    fetchShifts();
-  }, [currentCompany, toast]);
-
-  const handleSettingChange = (key: string, value: boolean | string) => {
+  const handleAttendanceSettingChange = (key: keyof typeof attendanceSettings, value: boolean | string) => {
     setAttendanceSettings(prev => ({
       ...prev,
       [key]: value
     }));
-  };
-
-  const handleShiftAdd = async () => {
-    if (!currentCompany) return;
-    if (!newShift.name || !newShift.start_time || !newShift.end_time) {
-        toast({ title: "Validation Error", description: "Please fill all shift fields.", variant: "destructive" });
-        return;
-    }
-
-    setIsSaving(true);
-    const { data, error } = await supabase
-        .from('attendance_shifts' as any)
-        .insert({
-            ...newShift,
-            company_id: currentCompany.id,
-        })
-        .select()
-        .single();
-    setIsSaving(false);
-
-    if (error) {
-        toast({ title: "Error adding shift", description: error.message, variant: "destructive" });
-    } else if (data) {
-        const typedData = data as AttendanceShift;
-        const addedShift = {
-            ...typedData,
-            start_time: typedData.start_time.substring(0, 5),
-            end_time: typedData.end_time.substring(0, 5),
-        };
-        setShifts([...shifts, addedShift]);
-        setNewShift({ name: "", start_time: "09:00", end_time: "18:00" });
-        toast({ title: "Shift Added", description: `Shift "${typedData.name}" has been added.` });
-    }
-  };
-
-  const handleShiftDelete = async (id: string) => {
-      setIsSaving(true);
-      const { error } = await supabase.from('attendance_shifts' as any).delete().eq('id', id);
-      setIsSaving(false);
-
-      if (error) {
-          toast({ title: "Error deleting shift", description: error.message, variant: "destructive" });
-      } else {
-          setShifts(shifts.filter(s => s.id !== id));
-          toast({ title: "Shift Deleted", description: "The shift has been deleted." });
-      }
-  };
-
-  const toggleShiftStatus = async (id: string) => {
-      const shiftToUpdate = shifts.find(s => s.id === id);
-      if (!shiftToUpdate) return;
-
-      const newStatus = !shiftToUpdate.is_active;
-
-      const { data, error } = await supabase
-          .from('attendance_shifts' as any)
-          .update({ is_active: newStatus })
-          .eq('id', id)
-          .select()
-          .single();
-      
-      if (error) {
-          toast({ title: "Error updating shift", description: error.message, variant: "destructive" });
-      } else if (data) {
-          setShifts(shifts.map(s => s.id === id ? { ...s, is_active: newStatus } : s));
-      }
   };
 
   const saveSettings = async () => {
@@ -249,111 +133,13 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
           <TabsTrigger value="breaks">Breaks</TabsTrigger>
         </TabsList>
         <TabsContent value="work-hours">
-          <Card className="mt-4 hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Clock className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-                <span>Work Hours & Shifts</span>
-              </CardTitle>
-              <CardDescription>Define standard work schedules and shifts for the company</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="work-start-time">Standard Work Start Time</Label>
-                <Input id="work-start-time" type="time" defaultValue={workStart} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="work-end-time">Standard Work End Time</Label>
-                <Input id="work-end-time" type="time" defaultValue={workEnd} />
-              </div>
-              <div className="space-y-2">
-                <Label>Working Days</Label>
-                <div className="flex flex-wrap gap-2">
-                  {workingDays.map(day => (
-                    <Button key={day} variant={['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(day) ? "default" : "outline"}>{day}</Button>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t">
-                <Label className="text-base font-semibold">Shift Management</Label>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                  Create and manage work shifts for your employees.
-                </p>
-                
-                <div className="space-y-3">
-                  {shifts.map((shift) => (
-                    <div key={shift.id} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800/50">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                           <Switch
-                            checked={shift.is_active}
-                            onCheckedChange={() => toggleShiftStatus(shift.id)}
-                          />
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-gray-100">{shift.name}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {shift.start_time} - {shift.end_time}
-                            </p>
-                          </div>
-                        </div>
-
-                        <Button 
-                          variant="ghost" 
-                          size="icon"
-                          onClick={() => handleShiftDelete(shift.id)}
-                          className="text-gray-500 hover:text-red-600 dark:hover:text-red-500"
-                          disabled={isSaving}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                  {shifts.length === 0 && <p className="text-sm text-center text-gray-500 py-4">No shifts created yet.</p>}
-                </div>
-
-                <div className="space-y-3 pt-4 mt-4 border-t">
-                  <Label>Add New Shift</Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Input
-                      placeholder="Shift name (e.g., Morning Shift)"
-                      value={newShift.name}
-                      onChange={(e) => setNewShift({...newShift, name: e.target.value})}
-                      className="sm:col-span-3"
-                    />
-                    <div>
-                      <Label htmlFor="shift-start" className="text-xs text-gray-500">Start Time</Label>
-                      <Input
-                        id="shift-start"
-                        type="time"
-                        value={newShift.start_time}
-                        onChange={(e) => setNewShift({...newShift, start_time: e.target.value})}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="shift-end" className="text-xs text-gray-500">End Time</Label>
-                      <Input
-                        id="shift-end"
-                        type="time"
-                        value={newShift.end_time}
-                        onChange={(e) => setNewShift({...newShift, end_time: e.target.value})}
-                      />
-                    </div>
-                  </div>
-                  <Button onClick={handleShiftAdd} className="w-full" disabled={isSaving}>
-                    {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-                    Add Shift
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <WorkHoursSetup currentCompany={currentCompany} />
         </TabsContent>
         <TabsContent value="geofencing">
           <GeofencingSetup
             attendanceSettings={attendanceSettings}
             geofenceLocations={geofenceLocations}
-            onSettingChange={handleSettingChange}
+            onSettingChange={(key, value) => handleAttendanceSettingChange(key, value)}
             onLocationsChange={setGeofenceLocations}
           />
         </TabsContent>
@@ -375,7 +161,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="biometric"
                   checked={attendanceSettings.biometricEnabled}
-                  onCheckedChange={(checked) => handleSettingChange('biometricEnabled', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('biometricEnabled', checked)}
                 />
               </div>
 
@@ -387,7 +173,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="locationApproval"
                   checked={attendanceSettings.locationApprovalRequired}
-                  onCheckedChange={(checked) => handleSettingChange('locationApprovalRequired', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('locationApprovalRequired', checked)}
                 />
               </div>
 
@@ -397,7 +183,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                   id="graceTime"
                   type="number"
                   value={attendanceSettings.graceTimeMinutes}
-                  onChange={(e) => handleSettingChange('graceTimeMinutes', e.target.value)}
+                  onChange={(e) => handleAttendanceSettingChange('graceTimeMinutes', e.target.value)}
                   placeholder="15"
                 />
               </div>
@@ -410,7 +196,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="lateNotification"
                   checked={attendanceSettings.lateNotificationEnabled}
-                  onCheckedChange={(checked) => handleSettingChange('lateNotificationEnabled', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('lateNotificationEnabled', checked)}
                 />
               </div>
             </CardContent>
@@ -434,7 +220,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="autoClockOut"
                   checked={attendanceSettings.autoClockOutEnabled}
-                  onCheckedChange={(checked) => handleSettingChange('autoClockOutEnabled', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('autoClockOutEnabled', checked)}
                 />
               </div>
 
@@ -445,7 +231,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                     id="autoClockOutHours"
                     type="number"
                     value={attendanceSettings.autoClockOutHours}
-                    onChange={(e) => handleSettingChange('autoClockOutHours', e.target.value)}
+                    onChange={(e) => handleAttendanceSettingChange('autoClockOutHours', e.target.value)}
                     placeholder="12"
                   />
                 </div>
@@ -459,7 +245,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="multipleClockIn"
                   checked={attendanceSettings.multipleClockInEnabled}
-                  onCheckedChange={(checked) => handleSettingChange('multipleClockInEnabled', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('multipleClockInEnabled', checked)}
                 />
               </div>
 
@@ -495,7 +281,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                 <Switch 
                   id="breakTracking"
                   checked={attendanceSettings.breakTimeTracking}
-                  onCheckedChange={(checked) => handleSettingChange('breakTimeTracking', checked)}
+                  onCheckedChange={(checked) => handleAttendanceSettingChange('breakTimeTracking', checked)}
                 />
               </div>
 
@@ -506,7 +292,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
                     id="maxBreakDuration"
                     type="number"
                     value={attendanceSettings.maxBreakDuration}
-                    onChange={(e) => handleSettingChange('maxBreakDuration', e.target.value)}
+                    onChange={(e) => handleAttendanceSettingChange('maxBreakDuration', e.target.value)}
                     placeholder="60"
                   />
                 </div>
