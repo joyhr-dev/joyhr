@@ -11,7 +11,10 @@ import {
   Building2,
   UserCheck,
   BarChart3,
-  UserPlus
+  UserPlus,
+  Settings,
+  FileText,
+  Shield
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -32,6 +35,8 @@ interface SidebarProps {
   onPeopleSubTabChange?: (subTab: string) => void;
   companySettingsSubTab?: string;
   onCompanySettingsSubTabChange?: (subTab: string) => void;
+  leaveSubTab?: string;
+  onLeaveSubTabChange?: (subTab: string) => void;
 }
 
 export const Sidebar = ({ 
@@ -41,7 +46,9 @@ export const Sidebar = ({
   peopleSubTab, 
   onPeopleSubTabChange,
   companySettingsSubTab,
-  onCompanySettingsSubTabChange 
+  onCompanySettingsSubTabChange,
+  leaveSubTab,
+  onLeaveSubTabChange 
 }: SidebarProps) => {
   const { t } = useLanguage();
 
@@ -69,6 +76,9 @@ export const Sidebar = ({
     }
     if (itemId === "company-settings" && onCompanySettingsSubTabChange) {
       onCompanySettingsSubTabChange("company-info");
+    }
+    if (itemId === "leave" && onLeaveSubTabChange) {
+      onLeaveSubTabChange("dashboard");
     }
   };
 
@@ -124,6 +134,48 @@ export const Sidebar = ({
                     >
                       <UserPlus className="w-4 h-4 mr-2" />
                       Add Employee
+                    </Button>
+                  </div>
+                )}
+
+                {/* Leave Submenu */}
+                {item.id === "leave" && isActive && (
+                  <div className="ml-8 mt-2 space-y-1">
+                    <Button
+                      variant={leaveSubTab === "dashboard" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onLeaveSubTabChange?.("dashboard")}
+                    >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Dashboard
+                    </Button>
+                    <Button
+                      variant={leaveSubTab === "administration" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onLeaveSubTabChange?.("administration")}
+                    >
+                      <ClipboardList className="w-4 h-4 mr-2" />
+                      Administration
+                    </Button>
+                    <Button
+                      variant={leaveSubTab === "configuration" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onLeaveSubTabChange?.("configuration")}
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Configuration
+                    </Button>
+                    <Button
+                      variant={leaveSubTab === "reports" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => onLeaveSubTabChange?.("reports")}
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      Reports
                     </Button>
                   </div>
                 )}

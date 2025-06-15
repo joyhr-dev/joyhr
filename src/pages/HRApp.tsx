@@ -19,6 +19,7 @@ const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [peopleSubTab, setPeopleSubTab] = useState("overview");
   const [companySettingsSubTab, setCompanySettingsSubTab] = useState("company-info");
+  const [leaveSubTab, setLeaveSubTab] = useState("dashboard");
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
@@ -46,6 +47,7 @@ const HRApp = () => {
   };
 
   const handleQuickLeave = () => {
+    setLeaveSubTab("dashboard");
     setActiveTab("leave");
     toast({
       title: t('nav.leave'),
@@ -82,6 +84,8 @@ const HRApp = () => {
           onPeopleSubTabChange={setPeopleSubTab}
           companySettingsSubTab={companySettingsSubTab}
           onCompanySettingsSubTabChange={setCompanySettingsSubTab}
+          leaveSubTab={leaveSubTab}
+          onLeaveSubTabChange={setLeaveSubTab}
         />
 
         {/* Main Content */}
@@ -108,7 +112,11 @@ const HRApp = () => {
             </TabsContent>
 
             <TabsContent value="leave" className="mt-0">
-              <LeaveManagement user={user} />
+              <LeaveManagement 
+                user={user} 
+                initialSubTab={leaveSubTab}
+                onSubTabChange={setLeaveSubTab}
+              />
             </TabsContent>
 
             {/* Only show User Management for HR/Company admins */}
