@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
+  Building2,
   Users,
-  Settings,
   Shield,
   ArrowLeft
 } from "lucide-react";
@@ -35,16 +35,22 @@ export const AdminSidebar = ({ user, activeTab, onTabChange }: AdminSidebarProps
       description: "System overview and analytics"
     },
     {
-      id: "users",
-      label: "User Management", 
-      icon: Users,
-      description: "Manage users, roles & permissions"
+      id: "company-management",
+      label: "Company Management", 
+      icon: Building2,
+      description: "Create and manage companies"
     },
     {
-      id: "settings",
-      label: "System Settings",
-      icon: Settings,
-      description: "Configure system preferences"
+      id: "individual-management",
+      label: "Individual Management",
+      icon: Users,
+      description: "Manage individual users"
+    },
+    {
+      id: "admin-management",
+      label: "Admin Management",
+      icon: Shield,
+      description: "Manage admin users and permissions"
     }
   ];
 
