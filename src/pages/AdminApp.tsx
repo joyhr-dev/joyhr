@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+```tsx
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { UserManagement } from "@/components/hr/UserManagement";
 import { Header } from "@/components/hr/layout/Header";
@@ -8,10 +9,42 @@ import { AdminDashboard } from "@/components/hr/layout/AdminDashboard";
 import { CompanyManagementSettings } from "@/components/hr/settings/sections/CompanyManagementSettings";
 import { AdminManagement } from "@/components/hr/admin/AdminManagement";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Company } from "@/types/company";
 
 const AdminApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { profile, userRole } = useAuth();
+  const [userCompanies, setUserCompanies] = useState<Company[]>([]);
+  const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
+
+  useEffect(() => {
+    const fetchUserCompanies = async () => {
+      if (profile?.id) {
+        const { data, error } = await supabase
+          .from('company_users')
+          .select('companies!inner(*)')
+          .eq('user_id', profile.id)
+          .eq('companies.is_active', true);
+
+        if (error) {
+          console.error("Error fetching user companies:", error);
+          return;
+        }
+        
+        if (data) {
+          const companies = data.map(item => item.companies).filter(Boolean) as Company[];
+          setUserCompanies(companies);
+          if (companies.length > 0) {
+            setSelectedCompany(companies[0]);
+          }
+        }
+      }
+    };
+    if (profile?.id) {
+        fetchUserCompanies();
+    }
+  }, [profile?.id]);
 
   // Create user object compatible with existing components
   // If no authenticated user, create a mock admin user for testing
@@ -25,7 +58,7 @@ const AdminApp = () => {
     position: profile?.position || "Employee",
     status: profile?.status || "active",
     lastLogin: "Recently",
-    companyId: profile?.company_id || null
+    companyId: selectedCompany?.id || null
   } : {
     id: "mock-admin",
     name: "Admin User",
@@ -52,7 +85,7 @@ const AdminApp = () => {
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsContent value="dashboard" className="mt-0">
                 <div className="animate-fade-in">
-                  <AdminDashboard user={user} />
+                  <AdminDashboard user={user} companies={userCompanies} selectedCompany={selectedCompany} onSelectCompany={setSelectedCompany} />
                 </div>
               </TabsContent>
 
@@ -82,3 +115,4 @@ const AdminApp = () => {
 };
 
 export default AdminApp;
+```

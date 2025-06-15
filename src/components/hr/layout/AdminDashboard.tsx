@@ -22,6 +22,8 @@ import {
   KeyRound,
   Loader2
 } from "lucide-react";
+import { Company } from "@/types/company";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 interface User {
   id: string;
@@ -35,9 +37,12 @@ interface User {
 
 interface AdminDashboardProps {
   user: User;
+  companies: Company[];
+  selectedCompany: Company | null;
+  onSelectCompany: (company: Company) => void;
 }
 
-export const AdminDashboard = ({ user }: AdminDashboardProps) => {
+export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompany }: AdminDashboardProps) => {
   const { toast } = useToast();
   const [mapboxToken, setMapboxToken] = useState("");
   const [isFetchingToken, setIsFetchingToken] = useState(true);
@@ -64,7 +69,12 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
 
   useEffect(() => {
     const fetchToken = async () => {
-      if (!user.companyId || user.companyId === 'mock-company-id') {
+      if (!selectedCompany) {
+        setMapboxToken("");
+        setIsFetchingToken(false);
+        return;
+      }
+      if (selectedCompany.id === 'mock-company-id') {
         setIsFetchingToken(false);
         return;
       }
@@ -73,37 +83,38 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
         const { data, error } = await supabase
           .from("companies")
           .select("settings")
-          .eq("id", user.companyId)
+          .eq("id", selectedCompany.id)
           .single();
         
-        if (error) throw error;
+        if (error && !error.message.includes('multiple (or no) rows returned')) {
+          throw error;
+        }
 
-        if (data?.settings?.mapbox_public_token) {
-          setMapboxToken(data.settings.mapbox_public_token);
+        if (data?.settings && typeof data.settings === 'object' && data.settings !== null && 'mapbox_public_token' in data.settings) {
+          const settings = data.settings as { mapbox_public_token?: string };
+          setMapboxToken(settings.mapbox_public_token || "");
+        } else {
+          setMapboxToken("");
         }
       } catch (error) {
-        if (error instanceof Error && error.message.includes('JSON object requested, multiple (or no) rows returned')) {
-            // No company found, or no settings. This is not a critical error here.
-        } else {
-            toast({
-              title: "Error fetching Mapbox token",
-              description: (error as Error).message,
-              variant: "destructive",
-            });
-        }
+        toast({
+          title: "Error fetching Mapbox token",
+          description: (error as Error).message,
+          variant: "destructive",
+        });
       } finally {
         setIsFetchingToken(false);
       }
     };
 
     fetchToken();
-  }, [user.companyId, toast]);
+  }, [selectedCompany, toast]);
 
   const handleSaveToken = async () => {
-    if (!user.companyId || user.companyId === 'mock-company-id') {
+    if (!selectedCompany || selectedCompany.id === 'mock-company-id') {
       toast({
         title: "Cannot Save Token",
-        description: "No valid company associated with this admin account.",
+        description: "No valid company selected.",
         variant: "destructive"
       });
       return;
@@ -115,26 +126,30 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
       const { data: companyData, error: fetchError } = await supabase
         .from("companies")
         .select("settings")
-        .eq("id", user.companyId)
+        .eq("id", selectedCompany.id)
         .single();
       
-      if (fetchError) throw fetchError;
+      if (fetchError && !fetchError.message.includes('multiple (or no) rows returned')) {
+          throw fetchError;
+      }
 
+      const currentSettings = (companyData?.settings && typeof companyData.settings === 'object' && companyData.settings !== null && !Array.isArray(companyData.settings)) ? companyData.settings : {};
+      
       const newSettings = {
-        ...companyData?.settings,
+        ...currentSettings,
         mapbox_public_token: mapboxToken,
       };
       
       const { error: updateError } = await supabase
         .from("companies")
         .update({ settings: newSettings })
-        .eq("id", user.companyId);
+        .eq("id", selectedCompany.id);
 
       if (updateError) throw updateError;
       
       toast({
         title: "Token Saved",
-        description: "Mapbox token has been updated successfully.",
+        description: `Mapbox token has been updated successfully for ${selectedCompany.name}.`,
       });
 
     } catch (error) {
@@ -367,6 +382,29 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
           <CardDescription>Manage third-party service API keys for your company.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {companies && companies.length > 1 && (
+            <div className="space-y-2">
+              <Label>Select Company</Label>
+              <RadioGroup
+                value={selectedCompany?.id || ""}
+                onValueChange={(companyId) => {
+                  const company = companies.find(c => c.id === companyId);
+                  if (company) {
+                    onSelectCompany(company);
+                  }
+                }}
+                className="flex flex-wrap items-center gap-x-6 gap-y-2"
+              >
+                {companies.map(company => (
+                  <div key={company.id} className="flex items-center space-x-2">
+                    <RadioGroupItem value={company.id} id={`company-${company.id}`} />
+                    <Label htmlFor={`company-${company.id}`} className="font-normal cursor-pointer">{company.name}</Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="mapboxToken">Mapbox Public Token</Label>
             {isFetchingToken ? (
@@ -381,13 +419,14 @@ export const AdminDashboard = ({ user }: AdminDashboardProps) => {
                 value={mapboxToken}
                 onChange={(e) => setMapboxToken(e.target.value)}
                 type="password"
+                disabled={!selectedCompany}
               />
             )}
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Used for map features in Geofencing. Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>.
             </p>
           </div>
-          <Button onClick={handleSaveToken} disabled={isSavingToken || isFetchingToken}>
+          <Button onClick={handleSaveToken} disabled={isSavingToken || isFetchingToken || !selectedCompany}>
             {isSavingToken ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
             {isSavingToken ? 'Saving...' : 'Save Mapbox Token'}
           </Button>
