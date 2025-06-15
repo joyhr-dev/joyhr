@@ -9,11 +9,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { Building2, Lock, Mail, User } from 'lucide-react';
 import { AdminUtility } from "@/components/AdminUtility";
+import { DemoSignupForm } from '@/components/demo/DemoSignupForm';
 
 const Auth = () => {
   const { user, signIn, signUp, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('signin');
+  const [activeTab, setActiveTab] = useState('demo');
 
   // Redirect if already authenticated
   if (user && !loading) {
@@ -87,14 +88,15 @@ const Auth = () => {
             </h1>
           </div>
           <p className="text-gray-600 dark:text-gray-400">
-            Sign in to your account or create a new one
+            Request a demo or sign in to your account
           </p>
         </div>
 
         <Card>
           <CardHeader>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="demo">Demo</TabsTrigger>
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 <TabsTrigger value="admin">Admin</TabsTrigger>
@@ -104,6 +106,10 @@ const Auth = () => {
 
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsContent value="demo" className="space-y-4">
+                <DemoSignupForm />
+              </TabsContent>
+
               <TabsContent value="signin" className="space-y-4">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">

@@ -178,6 +178,48 @@ export type Database = {
           },
         ]
       }
+      demo_requests: {
+        Row: {
+          company_name: string
+          company_registration_number: string | null
+          contact_name: string
+          created_at: string
+          email: string
+          id: string
+          notes: string | null
+          phone_number: string
+          phone_verified: boolean | null
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_name: string
+          company_registration_number?: string | null
+          contact_name: string
+          created_at?: string
+          email: string
+          id?: string
+          notes?: string | null
+          phone_number: string
+          phone_verified?: boolean | null
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_name?: string
+          company_registration_number?: string | null
+          contact_name?: string
+          created_at?: string
+          email?: string
+          id?: string
+          notes?: string | null
+          phone_number?: string
+          phone_verified?: boolean | null
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       employee_activity_log: {
         Row: {
           action_type: string
@@ -716,6 +758,36 @@ export type Database = {
           },
         ]
       }
+      phone_otp: {
+        Row: {
+          attempts: number | null
+          created_at: string
+          expires_at: string
+          id: string
+          otp_code: string
+          phone_number: string
+          verified: boolean | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          otp_code: string
+          phone_number: string
+          verified?: boolean | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          otp_code?: string
+          phone_number?: string
+          verified?: boolean | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -793,6 +865,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_expired_otp: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_user_companies: {
         Args: { check_user_id: string }
         Returns: {

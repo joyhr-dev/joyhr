@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +21,7 @@ import {
 const Index = () => {
   const { user, signIn } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleQuickLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -60,6 +60,12 @@ const Index = () => {
                 <div className="flex items-center space-x-2">
                   <Button 
                     variant="outline" 
+                    onClick={() => setShowDemo(!showDemo)}
+                  >
+                    Request Demo
+                  </Button>
+                  <Button 
+                    variant="outline" 
                     onClick={() => setShowLogin(!showLogin)}
                   >
                     Quick Login
@@ -76,6 +82,24 @@ const Index = () => {
           </div>
         </div>
       </header>
+
+      {/* Demo Request Form */}
+      {showDemo && !user && (
+        <div className="bg-blue-50 dark:bg-gray-800 border-b">
+          <div className="max-w-md mx-auto p-4">
+            <DemoSignupForm />
+            <div className="mt-4 text-center">
+              <Button 
+                variant="ghost" 
+                onClick={() => setShowDemo(false)}
+                className="text-sm"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quick Login Form */}
       {showLogin && !user && (
