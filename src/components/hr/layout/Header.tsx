@@ -1,32 +1,32 @@
-import { useState } from 'react';
-import { Badge } from "@/components/ui/badge";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuLabel, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Building, Shield, User, Bell, HelpCircle, Sun, Moon, Monitor, Globe, LogOut, Settings as SettingsIcon } from "lucide-react";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { Bell, Settings, LogOut, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { NotificationCenter } from "@/components/notifications/NotificationCenter";
-import { HelpGuide } from "@/components/help/HelpGuide";
-import { Settings } from "./Settings";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { CompanySelector } from "../company/CompanySelector";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 interface User {
   id: string;
   name: string;
   email: string;
   role: string;
-  avatar: string;
+  avatar?: string;
   department: string;
   position: string;
+  status: string;
+  lastLogin: string;
 }
 
 interface HeaderProps {
@@ -34,218 +34,121 @@ interface HeaderProps {
 }
 
 export const Header = ({ user }: HeaderProps) => {
-  const { language, setLanguage, t } = useLanguage();
-  const { theme, setTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const { signOut } = useAuth();
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'company_admin':
-        return <Building className="w-4 h-4" />;
-      case 'hr_admin':
-        return <Shield className="w-4 h-4" />;
-      default:
-        return <User className="w-4 h-4" />;
-    }
-  };
-
-  const getRoleBadgeColor = (role: string) => {
-    switch (role) {
-      case 'company_admin':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
-      case 'hr_admin':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
-    }
-  };
-
-  const getLanguageLabel = (lang: string) => {
-    switch (lang) {
-      case 'en': return 'English';
-      case 'ms': return 'Bahasa Malaysia';
-      case 'zh': return '中文';
-      default: return 'English';
-    }
-  };
-
-  const getThemeIcon = () => {
-    switch (theme) {
-      case 'light': return <Sun className="w-4 h-4" />;
-      case 'dark': return <Moon className="w-4 h-4" />;
-      default: return <Monitor className="w-4 h-4" />;
-    }
-  };
+  const { t } = useLanguage();
+  const [notifications] = useState(3);
+  
+  const { 
+    currentCompany, 
+    userCompanies, 
+    switchCompany,
+    isLoading: companyLoading 
+  } = useCompanyData();
 
   const handleSignOut = async () => {
-    await signOut();
+    try {
+      await signOut();
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  };
+
+  const getUserRole = () => {
+    if (!currentCompany) return undefined;
+    const userCompany = userCompanies.find(uc => uc.company_id === currentCompany.id);
+    return userCompany?.role;
   };
 
   return (
-    <>
-      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 transition-colors">
-        <div className="px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">JH</span>
-              </div>
-              <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-                {t('portal.title')}
-              </h1>
-            </div>
+    <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            HR Management System
+          </h1>
+          
+          {!companyLoading && (
+            <CompanySelector
+              currentCompany={currentCompany}
+              userCompanies={userCompanies}
+              onCompanySwitch={switchCompany}
+            />
+          )}
+        </div>
 
-            <div className="flex items-center space-x-3">
-              {/* Language Selector */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative">
-                    <Globe className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel>{t('language')}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    onClick={() => setLanguage('en')}
-                    className={language === 'en' ? 'bg-blue-50 dark:bg-blue-950' : ''}
-                  >
-                    English
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => setLanguage('ms')}
-                    className={language === 'ms' ? 'bg-blue-50 dark:bg-blue-950' : ''}
-                  >
-                    Bahasa Malaysia
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => setLanguage('zh')}
-                    className={language === 'zh' ? 'bg-blue-50 dark:bg-blue-950' : ''}
-                  >
-                    中文
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+        <div className="flex items-center space-x-4">
+          {/* Theme Toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="w-9 h-9"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </Button>
 
-              {/* Theme Selector */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon">
-                    {getThemeIcon()}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>{t('theme')}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setTheme('light')}>
-                    <Sun className="w-4 h-4 mr-2" />
-                    {t('light')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setTheme('dark')}>
-                    <Moon className="w-4 h-4 mr-2" />
-                    {t('dark')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setTheme('system')}>
-                    <Monitor className="w-4 h-4 mr-2" />
-                    {t('system')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+          {/* Notifications */}
+          <Button variant="ghost" size="icon" className="relative w-9 h-9">
+            <Bell className="w-4 h-4" />
+            {notifications > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {notifications}
+              </span>
+            )}
+          </Button>
 
-              {/* Help Button */}
-              <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={() => setShowHelp(true)}
-                className="relative"
-              >
-                <HelpCircle className="w-4 h-4" />
-              </Button>
-
-              {/* Notifications */}
-              <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={() => setShowNotifications(true)}
-                className="relative"
-              >
-                <Bell className="w-4 h-4" />
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center">
-                  2
+          {/* User Menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="flex items-center space-x-2 px-2">
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src={user.avatar} />
+                  <AvatarFallback>
+                    {user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="hidden md:block text-sm font-medium">
+                  {user.name}
                 </span>
               </Button>
-
-              {/* User Role Badge */}
-              <Badge className={getRoleBadgeColor(user.role)}>
-                {getRoleIcon(user.role)}
-                <span className="ml-1 capitalize">{t(user.role.replace('_', '.'))}</span>
-              </Badge>
-
-              {/* User Avatar and Info */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-auto rounded-md px-3">
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="w-8 h-8">
-                        <AvatarImage src={user.avatar} />
-                        <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                      </Avatar>
-                      <div className="text-sm">
-                        <div className="font-medium text-gray-900 dark:text-gray-100">{user.name}</div>
-                        <div className="text-gray-500 dark:text-gray-400">{user.position}</div>
-                      </div>
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.name}</p>
-                      <p className="text-xs leading-none text-muted-foreground">
-                        {user.email}
-                      </p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setShowSettings(true)}>
-                    <SettingsIcon className="mr-2 h-4 w-4" />
-                    <span>{t('nav.settings')}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Sign out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <div>
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-xs text-gray-500">{user.email}</p>
+                  {currentCompany && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {getUserRole() === 'company_admin' ? 'Company Admin' : 
+                       getUserRole() === 'hr_admin' ? 'HR Admin' : 'Employee'} 
+                      at {currentCompany.name}
+                    </p>
+                  )}
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <User className="w-4 h-4 mr-2" />
+                {t('profile')}
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Settings className="w-4 h-4 mr-2" />
+                {t('settings')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleSignOut}>
+                <LogOut className="w-4 h-4 mr-2" />
+                {t('logout')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </header>
-
-      {/* Notification Center */}
-      <NotificationCenter 
-        isOpen={showNotifications} 
-        onClose={() => setShowNotifications(false)} 
-      />
-
-      {/* Help Guide */}
-      <HelpGuide 
-        isOpen={showHelp} 
-        onClose={() => setShowHelp(false)} 
-      />
-
-      {/* Settings Modal */}
-      <Dialog open={showSettings} onOpenChange={setShowSettings}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0">
-          <div className="h-full overflow-y-auto">
-            <Settings user={user} />
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+      </div>
+    </header>
   );
 };

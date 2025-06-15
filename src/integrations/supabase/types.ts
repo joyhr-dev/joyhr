@@ -16,6 +16,7 @@ export type Database = {
           break_start_time: string | null
           clock_in_time: string | null
           clock_out_time: string | null
+          company_id: string | null
           created_at: string | null
           id: string
           location_address: string | null
@@ -32,6 +33,7 @@ export type Database = {
           break_start_time?: string | null
           clock_in_time?: string | null
           clock_out_time?: string | null
+          company_id?: string | null
           created_at?: string | null
           id?: string
           location_address?: string | null
@@ -48,6 +50,7 @@ export type Database = {
           break_start_time?: string | null
           clock_in_time?: string | null
           clock_out_time?: string | null
+          company_id?: string | null
           created_at?: string | null
           id?: string
           location_address?: string | null
@@ -58,11 +61,127 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          address: string | null
+          city: string | null
+          code: string
+          country: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          email: string | null
+          id: string
+          is_active: boolean | null
+          logo_url: string | null
+          name: string
+          phone: string | null
+          postcode: string | null
+          registration_number: string | null
+          settings: Json | null
+          state: string | null
+          tax_number: string | null
+          updated_at: string | null
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          code: string
+          country?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          name: string
+          phone?: string | null
+          postcode?: string | null
+          registration_number?: string | null
+          settings?: Json | null
+          state?: string | null
+          tax_number?: string | null
+          updated_at?: string | null
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          code?: string
+          country?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
+          name?: string
+          phone?: string | null
+          postcode?: string | null
+          registration_number?: string | null
+          settings?: Json | null
+          state?: string | null
+          tax_number?: string | null
+          updated_at?: string | null
+          website?: string | null
+        }
         Relationships: []
+      }
+      company_users: {
+        Row: {
+          company_id: string
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          joined_at: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          joined_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          joined_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_users_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       employee_activity_log: {
         Row: {
           action_type: string
+          company_id: string | null
           description: string
           employee_id: string
           field_name: string | null
@@ -75,6 +194,7 @@ export type Database = {
         }
         Insert: {
           action_type: string
+          company_id?: string | null
           description: string
           employee_id: string
           field_name?: string | null
@@ -87,6 +207,7 @@ export type Database = {
         }
         Update: {
           action_type?: string
+          company_id?: string | null
           description?: string
           employee_id?: string
           field_name?: string | null
@@ -99,6 +220,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "employee_activity_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "employee_activity_log_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
@@ -110,6 +238,7 @@ export type Database = {
       employee_credentials: {
         Row: {
           auth_user_id: string | null
+          company_id: string | null
           created_at: string | null
           employee_id: string
           id: string
@@ -122,6 +251,7 @@ export type Database = {
         }
         Insert: {
           auth_user_id?: string | null
+          company_id?: string | null
           created_at?: string | null
           employee_id: string
           id?: string
@@ -134,6 +264,7 @@ export type Database = {
         }
         Update: {
           auth_user_id?: string | null
+          company_id?: string | null
           created_at?: string | null
           employee_id?: string
           id?: string
@@ -146,6 +277,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "employee_credentials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "employee_credentials_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: true
@@ -157,6 +295,7 @@ export type Database = {
       employee_notes: {
         Row: {
           category: string
+          company_id: string | null
           content: string
           created_at: string | null
           created_by: string
@@ -168,6 +307,7 @@ export type Database = {
         }
         Insert: {
           category: string
+          company_id?: string | null
           content: string
           created_at?: string | null
           created_by: string
@@ -179,6 +319,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          company_id?: string | null
           content?: string
           created_at?: string | null
           created_by?: string
@@ -189,6 +330,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "employee_notes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "employee_notes_employee_id_fkey"
             columns: ["employee_id"]
@@ -201,6 +349,7 @@ export type Database = {
       employee_skills: {
         Row: {
           certification_details: string | null
+          company_id: string | null
           created_at: string | null
           employee_id: string
           id: string
@@ -212,6 +361,7 @@ export type Database = {
         }
         Insert: {
           certification_details?: string | null
+          company_id?: string | null
           created_at?: string | null
           employee_id: string
           id?: string
@@ -223,6 +373,7 @@ export type Database = {
         }
         Update: {
           certification_details?: string | null
+          company_id?: string | null
           created_at?: string | null
           employee_id?: string
           id?: string
@@ -233,6 +384,13 @@ export type Database = {
           years_of_experience?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "employee_skills_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "employee_skills_employee_id_fkey"
             columns: ["employee_id"]
@@ -245,6 +403,7 @@ export type Database = {
       employee_training: {
         Row: {
           certificate_number: string | null
+          company_id: string | null
           completion_date: string | null
           created_at: string | null
           employee_id: string
@@ -258,6 +417,7 @@ export type Database = {
         }
         Insert: {
           certificate_number?: string | null
+          company_id?: string | null
           completion_date?: string | null
           created_at?: string | null
           employee_id: string
@@ -271,6 +431,7 @@ export type Database = {
         }
         Update: {
           certificate_number?: string | null
+          company_id?: string | null
           completion_date?: string | null
           created_at?: string | null
           employee_id?: string
@@ -284,6 +445,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "employee_training_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "employee_training_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
@@ -295,6 +463,7 @@ export type Database = {
       employee_work_experience: {
         Row: {
           achievements: string | null
+          company_id: string | null
           company_name: string
           created_at: string | null
           employee_id: string
@@ -309,6 +478,7 @@ export type Database = {
         }
         Insert: {
           achievements?: string | null
+          company_id?: string | null
           company_name: string
           created_at?: string | null
           employee_id: string
@@ -323,6 +493,7 @@ export type Database = {
         }
         Update: {
           achievements?: string | null
+          company_id?: string | null
           company_name?: string
           created_at?: string | null
           employee_id?: string
@@ -336,6 +507,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "employee_work_experience_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "employee_work_experience_employee_id_fkey"
             columns: ["employee_id"]
@@ -353,6 +531,7 @@ export type Database = {
           bank_name: string | null
           basic_salary: number | null
           city: string | null
+          company_id: string | null
           created_at: string
           created_by: string | null
           date_of_birth: string | null
@@ -393,6 +572,7 @@ export type Database = {
           bank_name?: string | null
           basic_salary?: number | null
           city?: string | null
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
@@ -433,6 +613,7 @@ export type Database = {
           bank_name?: string | null
           basic_salary?: number | null
           city?: string | null
+          company_id?: string | null
           created_at?: string
           created_by?: string | null
           date_of_birth?: string | null
@@ -466,12 +647,21 @@ export type Database = {
           updated_at?: string
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       leave_requests: {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          company_id: string | null
           created_at: string | null
           days_requested: number
           end_date: string
@@ -487,6 +677,7 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          company_id?: string | null
           created_at?: string | null
           days_requested: number
           end_date: string
@@ -502,6 +693,7 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          company_id?: string | null
           created_at?: string | null
           days_requested?: number
           end_date?: string
@@ -514,7 +706,15 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -593,9 +793,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_user_companies: {
+        Args: { check_user_id: string }
+        Returns: {
+          company_id: string
+          role: string
+        }[]
+      }
       get_user_role: {
         Args: { check_user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      user_has_company_access: {
+        Args: { check_user_id: string; check_company_id: string }
+        Returns: boolean
       }
     }
     Enums: {

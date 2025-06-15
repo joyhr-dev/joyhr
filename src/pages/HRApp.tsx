@@ -11,9 +11,11 @@ import { Sidebar } from "@/components/hr/layout/Sidebar";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
 import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 import { FloatingActionButtons } from "@/components/hr/layout/FloatingActionButtons";
+import { CompanyHeader } from "@/components/hr/layout/CompanyHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 const HRApp = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -23,6 +25,7 @@ const HRApp = () => {
   const { profile, userRole } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
+  const { currentCompany, userCompanies, isLoading: companyLoading } = useCompanyData();
 
   // Create user object compatible with existing components
   const user = {
@@ -71,9 +74,45 @@ const HRApp = () => {
     });
   };
 
+  const getCurrentUserRole = () => {
+    if (!currentCompany) return undefined;
+    const userCompany = userCompanies.find(uc => uc.company_id === currentCompany.id);
+    return userCompany?.role;
+  };
+
+  if (companyLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Loading company data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentCompany) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <Header user={user} />
+        <div className="flex items-center justify-center min-h-[80vh]">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              No Company Access
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              You don't have access to any companies yet. Please contact your administrator.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Header user={user} />
+      <CompanyHeader company={currentCompany} userRole={getCurrentUserRole()} />
 
       <div className="flex">
         <Sidebar 
