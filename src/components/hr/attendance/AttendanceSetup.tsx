@@ -115,7 +115,6 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
     }
   };
 
-  const mapboxToken = currentCompany?.settings?.mapbox_public_token || '';
   const googleMapsApiKey = currentCompany?.settings?.google_maps_api_key || '';
 
   return (

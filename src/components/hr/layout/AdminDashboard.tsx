@@ -44,7 +44,6 @@ interface AdminDashboardProps {
 
 export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompany }: AdminDashboardProps) => {
   const { toast } = useToast();
-  const [mapboxToken, setMapboxToken] = useState("");
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState("");
   const [isFetchingKeys, setIsFetchingKeys] = useState(true);
   const [isSavingKeys, setIsSavingKeys] = useState(false);
@@ -71,7 +70,6 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
   useEffect(() => {
     const fetchKeys = async () => {
       if (!selectedCompany) {
-        setMapboxToken("");
         setGoogleMapsApiKey("");
         setIsFetchingKeys(false);
         return;
@@ -93,11 +91,9 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
         }
 
         if (data?.settings && typeof data.settings === 'object' && data.settings !== null) {
-          const settings = data.settings as { mapbox_public_token?: string, google_maps_api_key?: string };
-          setMapboxToken(settings.mapbox_public_token || "");
+          const settings = data.settings as { google_maps_api_key?: string };
           setGoogleMapsApiKey(settings.google_maps_api_key || "");
         } else {
-          setMapboxToken("");
           setGoogleMapsApiKey("");
         }
       } catch (error) {
@@ -139,9 +135,10 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
 
       const currentSettings = (companyData?.settings && typeof companyData.settings === 'object' && companyData.settings !== null && !Array.isArray(companyData.settings)) ? companyData.settings : {};
       
+      const { mapbox_public_token, ...restOfSettings } = currentSettings;
+
       const newSettings = {
-        ...currentSettings,
-        mapbox_public_token: mapboxToken,
+        ...restOfSettings,
         google_maps_api_key: googleMapsApiKey,
       };
       
@@ -410,28 +407,6 @@ export const AdminDashboard = ({ user, companies, selectedCompany, onSelectCompa
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="mapboxToken">Mapbox Public Token</Label>
-            {isFetchingKeys ? (
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Loading keys...</span>
-              </div>
-            ) : (
-              <Input
-                id="mapboxToken"
-                placeholder="pk.ey..."
-                value={mapboxToken}
-                onChange={(e) => setMapboxToken(e.target.value)}
-                type="password"
-                disabled={!selectedCompany}
-              />
-            )}
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Used for legacy map features. Get your token from <a href="https://account.mapbox.com/access-tokens" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">mapbox.com</a>.
-            </p>
-          </div>
-          
           <div className="space-y-2">
             <Label htmlFor="googleMapsApiKey">Google Maps API Key</Label>
             {isFetchingKeys ? (
