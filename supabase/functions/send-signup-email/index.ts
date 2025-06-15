@@ -42,75 +42,127 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log(`send-signup-email: using baseUrl: ${baseUrl}`);
 
-    // Generate a signup invitation link
-    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
-      type: 'signup',
-      email: email,
-      options: {
-        redirectTo: `${baseUrl}/app`, // Redirect to the dashboard after signup
-        data: {
-          first_name: firstName,
-          last_name: lastName,
-          company_code: companyCode,
-          employee_id: employeeId
-        }
-      }
-    });
+    const { data: { user }, error: userError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
 
-    if (linkError) {
-      console.error("Error generating signup link:", linkError);
-      throw linkError;
+    if (userError && userError.message !== 'User not found') {
+        console.error("Error checking for user by email:", userError);
+        throw userError;
     }
 
-    const signupLink = linkData.properties.action_link;
+    // User does not exist, send signup invitation
+    if (!user) {
+      console.log(`User with email ${email} not found. Sending signup invitation.`);
+      const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+        type: 'signup',
+        email: email,
+        options: {
+          redirectTo: `${baseUrl}/app`, // Redirect to the dashboard after signup
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+            company_code: companyCode,
+            employee_id: employeeId
+          }
+        }
+      });
 
-    const emailResponse = await resend.emails.send({
-      from: "HR Portal <onboarding@resend.dev>",
-      to: [email],
-      subject: "Welcome to HR Portal - Complete Your Registration",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h1 style="color: #333; text-align: center;">Welcome to HR Portal!</h1>
-          
-          <p>Hello ${firstName} ${lastName},</p>
-          
-          <p>You have been invited to join our HR Portal. To complete your registration and set up your account, please click the link below:</p>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${signupLink}" 
-               style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-              Complete Your Registration
-            </a>
+      if (linkError) {
+        console.error("Error generating signup link:", linkError);
+        throw linkError;
+      }
+
+      const signupLink = linkData.properties.action_link;
+
+      const emailResponse = await resend.emails.send({
+        from: "HR Portal <onboarding@resend.dev>",
+        to: [email],
+        subject: "Welcome to HR Portal - Complete Your Registration",
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #333; text-align: center;">Welcome to HR Portal!</h1>
+            <p>Hello ${firstName} ${lastName},</p>
+            <p>You have been invited to join our HR Portal. To complete your registration and set up your account, please click the link below:</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${signupLink}" 
+                 style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                Complete Your Registration
+              </a>
+            </div>
+            <p>Or copy and paste this link into your browser:</p>
+            <p style="word-break: break-all; color: #666;">${signupLink}</p>
+            <p>Your email address for login is: <strong>${email}</strong></p>
+            <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
+            <p style="color: #666; font-size: 14px;">If you did not expect this invitation, please contact your HR administrator.</p>
+            <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
           </div>
-          
-          <p>Or copy and paste this link into your browser:</p>
-          <p style="word-break: break-all; color: #666;">${signupLink}</p>
-          
-          <p>Your email address for login is: <strong>${email}</strong></p>
-          
-          <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
-          
-          <p style="color: #666; font-size: 14px;">
-            If you did not expect this invitation, please contact your HR administrator.
-          </p>
-          
-          <p style="color: #666; font-size: 14px;">
-            Best regards,<br>
-            The HR Portal Team
-          </p>
-        </div>
-      `,
-    });
+        `,
+      });
 
-    console.log("Signup email sent successfully:", emailResponse);
+      console.log("Signup email sent successfully:", emailResponse);
+      return new Response(JSON.stringify(emailResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
 
-    return new Response(JSON.stringify(emailResponse), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        ...corsHeaders,
-      },
-    });
+    } else { // User already exists
+      console.log(`User with email ${email} already exists. Linking to company and sending notification.`);
+
+      if (!companyCode || !employeeId) {
+        const message = "User already exists but companyCode or employeeId not provided for linking.";
+        console.warn(message);
+        return new Response(JSON.stringify({ error: message }), {
+          status: 400,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+
+      const { data: company, error: companyError } = await supabaseAdmin.from('companies').select('id').eq('code', companyCode).single();
+      if (companyError) {
+        console.error("Error fetching company by code:", companyError);
+        throw companyError;
+      }
+      if (!company) throw new Error(`Company with code ${companyCode} not found.`);
+
+      const { error: companyUserError } = await supabaseAdmin.from('company_users').insert({ company_id: company.id, user_id: user.id, role: 'employee' });
+      if (companyUserError && companyUserError.code !== '23505') { // Ignore unique_violation
+        console.error("Error linking user to company:", companyUserError);
+        throw companyUserError;
+      }
+
+      const { error: profileError } = await supabaseAdmin.from('profiles').update({ employee_id: employeeId }).eq('id', user.id);
+      if (profileError) {
+        console.error("Error updating profile with employee_id:", profileError);
+        throw profileError;
+      }
+
+      const loginLink = `${baseUrl}/app`;
+      const emailResponse = await resend.emails.send({
+        from: "HR Portal <onboarding@resend.dev>",
+        to: [email],
+        subject: "You've been added to a company on HR Portal",
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
+            <p>Hello ${firstName} ${lastName},</p>
+            <p>You have been added to a new company within the HR Portal. Your employee details have been updated.</p>
+            <p>You can log in to your existing account to view the details.</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${loginLink}" 
+                 style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                Access Your Account
+              </a>
+            </div>
+            <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
+          </div>
+        `,
+      });
+      console.log("Existing user notification email sent successfully:", emailResponse);
+      return new Response(JSON.stringify(emailResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
   } catch (error: any) {
     console.error("Error in send-signup-email function:", error);
     return new Response(
