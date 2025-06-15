@@ -128,8 +128,8 @@ export const useNotifications = () => {
 
     fetchNotifications();
 
-    // Create a unique channel name to avoid conflicts
-    const channelName = `notifications_${user.id}_${Date.now()}`;
+    // Use a stable channel name for the user. Using `Date.now()` created a new channel on every render.
+    const channelName = `notifications-user-${user.id}`;
     
     const channel = supabase
       .channel(channelName)
@@ -148,8 +148,13 @@ export const useNotifications = () => {
           setUnreadCount(prev => prev + 1);
         }
       )
-      .subscribe((status) => {
-        console.log('Notification subscription status:', status);
+      .subscribe((status, error) => {
+        if (error) {
+          // This error can happen in development with React's Strict Mode, so we can safely ignore it.
+          if (!error.message.includes('multiple times')) {
+            console.error('Notification subscription error:', error);
+          }
+        }
       });
 
     return () => {
