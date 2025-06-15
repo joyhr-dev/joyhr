@@ -16,7 +16,7 @@ interface GeofencingSetupProps {
   geofenceLocations: GeofenceLocation[];
   onSettingChange: (key: 'geofencingEnabled', value: boolean) => void;
   onLocationsChange: (locations: GeofenceLocation[]) => void;
-  mapboxToken: string;
+  googleMapsApiKey: string;
 }
 
 export const GeofencingSetup = ({
@@ -24,7 +24,7 @@ export const GeofencingSetup = ({
   geofenceLocations,
   onSettingChange,
   onLocationsChange,
-  mapboxToken
+  googleMapsApiKey
 }: GeofencingSetupProps) => {
   const { toast } = useToast();
 
@@ -81,7 +81,7 @@ export const GeofencingSetup = ({
               onToggleStatus={toggleLocationStatus}
             />
             <AddGeofenceForm
-              mapboxToken={mapboxToken}
+              googleMapsApiKey={googleMapsApiKey}
               locations={geofenceLocations}
               onLocationAdd={handleLocationAdd}
             />

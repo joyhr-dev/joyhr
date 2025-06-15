@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,12 +9,12 @@ import { GeofenceLocation } from "./types";
 import { useToast } from "@/hooks/use-toast";
 
 interface AddGeofenceFormProps {
-  mapboxToken: string;
+  googleMapsApiKey: string;
   locations: GeofenceLocation[];
   onLocationAdd: (location: GeofenceLocation) => void;
 }
 
-export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGeofenceFormProps) => {
+export const AddGeofenceForm = ({ googleMapsApiKey, locations, onLocationAdd }: AddGeofenceFormProps) => {
   const { toast } = useToast();
   const [newLocation, setNewLocation] = useState({
     name: "",
@@ -49,25 +50,25 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
   };
 
   const handleAddressSearch = async () => {
-    if (!newLocation.address || !mapboxToken) return;
+    if (!newLocation.address || !googleMapsApiKey) return;
 
     setIsSearchingAddress(true);
     try {
-        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(newLocation.address)}.json?access_token=${mapboxToken}&limit=1&country=MY`);
+        const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(newLocation.address)}&key=${googleMapsApiKey}&components=country:MY`);
         const data = await response.json();
 
-        if (data.features && data.features.length > 0) {
-            const [longitude, latitude] = data.features[0].center;
+        if (data.results && data.results.length > 0) {
+            const { lat, lng } = data.results[0].geometry.location;
             setNewLocation(prev => ({
                 ...prev,
-                latitude: latitude.toFixed(6),
-                longitude: longitude.toFixed(6),
-                address: data.features[0].place_name,
+                latitude: lat.toFixed(6),
+                longitude: lng.toFixed(6),
+                address: data.results[0].formatted_address,
             }));
-            setNewLocationCoords({ latitude, longitude });
+            setNewLocationCoords({ latitude: lat, longitude: lng });
             toast({
                 title: "Address Found",
-                description: `Map updated to show ${data.features[0].place_name}.`
+                description: `Map updated to show ${data.results[0].formatted_address}.`
             });
         } else {
             toast({
@@ -122,9 +123,9 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
     <div className="space-y-3 pt-4 border-t">
       <Label>Add New Location</Label>
       
-      {mapboxToken ? (
+      {googleMapsApiKey ? (
         <GeofenceMap 
-          mapboxToken={mapboxToken}
+          googleMapsApiKey={googleMapsApiKey}
           locations={locations}
           newLocationCoords={newLocationCoords}
           newLocationRadius={parseInt(newLocation.radius) || 50}
@@ -133,13 +134,13 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
       ) : (
          <div className="h-64 w-full rounded-lg bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800/50 flex flex-col items-center justify-center text-center p-4">
             <AlertCircle className="w-8 h-8 text-yellow-500 mb-2" />
-            <p className="text-gray-800 dark:text-yellow-200 font-semibold">Mapbox Token Required</p>
+            <p className="text-gray-800 dark:text-yellow-200 font-semibold">Google Maps API Key Required</p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              An administrator needs to set the Mapbox public token in the Admin Dashboard to enable the map.
+              An administrator needs to set the Google Maps API key in the Admin Dashboard to enable the map.
             </p>
         </div>
       )}
-      <fieldset disabled={!mapboxToken} className="space-y-3 disabled:opacity-50">
+      <fieldset disabled={!googleMapsApiKey} className="space-y-3 disabled:opacity-50">
         <Input
           placeholder="Location name"
           name="name"
@@ -153,7 +154,7 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
             value={newLocation.address}
             onChange={handleLocationInputChange}
           />
-          <Button type="button" onClick={handleAddressSearch} size="icon" variant="outline" disabled={!mapboxToken || !newLocation.address || isSearchingAddress}>
+          <Button type="button" onClick={handleAddressSearch} size="icon" variant="outline" disabled={!googleMapsApiKey || !newLocation.address || isSearchingAddress}>
             {isSearchingAddress ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
             <span className="sr-only">Search Address</span>
           </Button>

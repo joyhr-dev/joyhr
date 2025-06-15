@@ -116,6 +116,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
   };
 
   const mapboxToken = currentCompany?.settings?.mapbox_public_token || '';
+  const googleMapsApiKey = currentCompany?.settings?.google_maps_api_key || '';
 
   return (
     <div className="space-y-6">
@@ -142,7 +143,7 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
             geofenceLocations={geofenceLocations}
             onSettingChange={(key, value) => handleAttendanceSettingChange(key, value)}
             onLocationsChange={setGeofenceLocations}
-            mapboxToken={mapboxToken}
+            googleMapsApiKey={googleMapsApiKey}
           />
         </TabsContent>
         <TabsContent value="security">
