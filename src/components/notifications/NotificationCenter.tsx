@@ -1,20 +1,11 @@
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, X, AlertCircle, CheckCircle, Info, Clock } from "lucide-react";
+import { Bell, X, AlertCircle, CheckCircle, Info, Clock, CheckCheck, Trash2 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-
-interface Notification {
-  id: string;
-  type: 'system' | 'user' | 'warning' | 'success';
-  title: string;
-  message: string;
-  timestamp: Date;
-  read: boolean;
-  priority: 'low' | 'medium' | 'high';
-}
+import { useNotifications } from "@/hooks/useNotifications";
 
 interface NotificationCenterProps {
   isOpen: boolean;
@@ -23,53 +14,25 @@ interface NotificationCenterProps {
 
 export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps) => {
   const { t } = useLanguage();
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: '1',
-      type: 'system',
-      title: 'System Maintenance',
-      message: 'Scheduled maintenance tonight from 11 PM to 1 AM',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      read: false,
-      priority: 'high'
-    },
-    {
-      id: '2',
-      type: 'user',
-      title: 'Leave Request Approved',
-      message: 'Your leave request for Dec 25-27 has been approved',
-      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000),
-      read: false,
-      priority: 'medium'
-    },
-    {
-      id: '3',
-      type: 'warning',
-      title: 'Timesheet Reminder',
-      message: 'Please submit your timesheet for this week',
-      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000),
-      read: true,
-      priority: 'medium'
-    },
-    {
-      id: '4',
-      type: 'success',
-      title: 'Payroll Processed',
-      message: 'Your salary for November has been processed',
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      read: true,
-      priority: 'low'
-    }
-  ]);
+  const { 
+    notifications, 
+    unreadCount, 
+    isLoading, 
+    markAsRead, 
+    markAllAsRead, 
+    deleteNotification 
+  } = useNotifications();
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'system':
+      case 'onboarding_pending':
         return <Info className="w-4 h-4 text-blue-500" />;
-      case 'warning':
+      case 'leave_request':
         return <AlertCircle className="w-4 h-4 text-yellow-500" />;
-      case 'success':
-        return <CheckCircle className="w-4 h-4 text-green-500" />;
+      case 'document_required':
+        return <AlertCircle className="w-4 h-4 text-red-500" />;
+      case 'timesheet_missing':
+        return <Clock className="w-4 h-4 text-orange-500" />;
       default:
         return <Bell className="w-4 h-4 text-gray-500" />;
     }
@@ -86,19 +49,8 @@ export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps)
     }
   };
 
-  const markAsRead = (id: string) => {
-    setNotifications(prev => 
-      prev.map(notif => 
-        notif.id === id ? { ...notif, read: true } : notif
-      )
-    );
-  };
-
-  const removeNotification = (id: string) => {
-    setNotifications(prev => prev.filter(notif => notif.id !== id));
-  };
-
-  const formatTimestamp = (date: Date) => {
+  const formatTimestamp = (dateString: string) => {
+    const date = new Date(dateString);
     const now = new Date();
     const diff = now.getTime() - date.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
@@ -124,14 +76,38 @@ export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps)
       >
         <Card className="border-0 shadow-none">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-            <CardTitle className="text-lg">{t('notifications')}</CardTitle>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center space-x-2">
+              <CardTitle className="text-lg">Notifications</CardTitle>
+              {unreadCount > 0 && (
+                <Badge variant="secondary" className="bg-red-100 text-red-700">
+                  {unreadCount}
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              {unreadCount > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={markAllAsRead}
+                  className="text-xs"
+                >
+                  <CheckCheck className="w-3 h-3 mr-1" />
+                  Mark all read
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" onClick={onClose}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <div className="max-h-96 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {isLoading ? (
+                <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+                  Loading notifications...
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="p-4 text-center text-gray-500 dark:text-gray-400">
                   No notifications
                 </div>
@@ -140,9 +116,9 @@ export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps)
                   <div
                     key={notification.id}
                     className={`p-4 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer ${
-                      !notification.read ? 'bg-blue-50 dark:bg-blue-950' : ''
+                      !notification.is_read ? 'bg-blue-50 dark:bg-blue-950' : ''
                     }`}
-                    onClick={() => markAsRead(notification.id)}
+                    onClick={() => !notification.is_read && markAsRead(notification.id)}
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-3 flex-1">
@@ -162,7 +138,7 @@ export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps)
                           <div className="flex items-center space-x-2 mt-2">
                             <Clock className="w-3 h-3 text-gray-400" />
                             <span className="text-xs text-gray-400">
-                              {formatTimestamp(notification.timestamp)}
+                              {formatTimestamp(notification.created_at)}
                             </span>
                           </div>
                         </div>
@@ -173,10 +149,10 @@ export const NotificationCenter = ({ isOpen, onClose }: NotificationCenterProps)
                         className="h-6 w-6 ml-2"
                         onClick={(e) => {
                           e.stopPropagation();
-                          removeNotification(notification.id);
+                          deleteNotification(notification.id);
                         }}
                       >
-                        <X className="w-3 h-3" />
+                        <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>

@@ -758,6 +758,202 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          priority: string | null
+          reference_id: string | null
+          reference_type: string | null
+          title: string
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          priority?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          title: string
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          priority?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          title?: string
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_applications: {
+        Row: {
+          account_number: string | null
+          address: string | null
+          allowances: number | null
+          application_data: Json | null
+          bank_name: string | null
+          basic_salary: number | null
+          city: string | null
+          company_id: string | null
+          created_at: string
+          date_of_birth: string | null
+          department: string
+          eis_number: string | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          emergency_contact_relation: string | null
+          employee_id: string | null
+          employment_type: string | null
+          epf_number: string | null
+          full_name: string
+          gender: string | null
+          ic_number: string | null
+          id: string
+          job_title: string
+          marital_status: string | null
+          nationality: string | null
+          passport_number: string | null
+          phone: string | null
+          postcode: string | null
+          probation_period: number | null
+          race: string | null
+          religion: string | null
+          reporting_manager: string | null
+          reviewed_by: string | null
+          socso_number: string | null
+          start_date: string
+          state: string | null
+          status: string | null
+          submitted_by: string | null
+          tax_number: string | null
+          updated_at: string
+          work_location: string | null
+        }
+        Insert: {
+          account_number?: string | null
+          address?: string | null
+          allowances?: number | null
+          application_data?: Json | null
+          bank_name?: string | null
+          basic_salary?: number | null
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          department: string
+          eis_number?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          employee_id?: string | null
+          employment_type?: string | null
+          epf_number?: string | null
+          full_name: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title: string
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          probation_period?: number | null
+          race?: string | null
+          religion?: string | null
+          reporting_manager?: string | null
+          reviewed_by?: string | null
+          socso_number?: string | null
+          start_date: string
+          state?: string | null
+          status?: string | null
+          submitted_by?: string | null
+          tax_number?: string | null
+          updated_at?: string
+          work_location?: string | null
+        }
+        Update: {
+          account_number?: string | null
+          address?: string | null
+          allowances?: number | null
+          application_data?: Json | null
+          bank_name?: string | null
+          basic_salary?: number | null
+          city?: string | null
+          company_id?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          department?: string
+          eis_number?: string | null
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          employee_id?: string | null
+          employment_type?: string | null
+          epf_number?: string | null
+          full_name?: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title?: string
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          probation_period?: number | null
+          race?: string | null
+          religion?: string | null
+          reporting_manager?: string | null
+          reviewed_by?: string | null
+          socso_number?: string | null
+          start_date?: string
+          state?: string | null
+          status?: string | null
+          submitted_by?: string | null
+          tax_number?: string | null
+          updated_at?: string
+          work_location?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_applications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       phone_otp: {
         Row: {
           attempts: number | null

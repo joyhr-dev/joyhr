@@ -2,11 +2,13 @@
 import { Button } from "@/components/ui/button";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
+import { useAuth } from "@/contexts/AuthContext";
 import { QuickActions } from "./QuickActions";
 import { CircularMetricsGrid } from "./CircularMetricsGrid";
 import { ChartsGrid } from "./ChartsGrid";
 import { DepartmentGrowthProgress } from "./DepartmentGrowthProgress";
 import { RecentEmployees } from "./RecentEmployees";
+import { PendingApplications } from "./PendingApplications";
 
 interface User {
   id: string;
@@ -34,6 +36,10 @@ const hiringTrendData = [
 
 export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) => {
   const { employees, stats, isLoading, error, refreshEmployees } = useEmployeeData();
+  const { userRole } = useAuth();
+
+  // Check if user is admin
+  const isAdmin = userRole?.role === 'company_admin' || userRole?.role === 'hr_admin';
 
   // Generate department growth data from real data
   const departmentGrowthData = stats.departmentData.map(dept => ({
@@ -69,6 +75,11 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
     <div className="space-y-6">
       {/* Quick Actions */}
       <QuickActions onAddEmployee={onAddEmployee} onRefresh={refreshEmployees} />
+
+      {/* Pending Applications (Only for Admins) */}
+      {isAdmin && (
+        <PendingApplications onApplicationApproved={refreshEmployees} />
+      )}
 
       {/* Circular Metrics */}
       <CircularMetricsGrid stats={stats} />

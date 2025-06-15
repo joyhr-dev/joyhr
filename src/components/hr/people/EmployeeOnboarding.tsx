@@ -15,6 +15,7 @@ import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
 import { useEmployees, type EmployeeFormData } from "@/hooks/useEmployees";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 interface User {
   id: string;
@@ -82,6 +83,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
 
   const { createEmployee, isLoading } = useEmployees();
   const { toast } = useToast();
+  const { currentCompany } = useCompanyData();
 
   const updateFormData = (updates: Partial<EmployeeFormData>) => {
     setFormData(prev => ({ ...prev, ...updates }));
@@ -100,6 +102,70 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
   const prevStep = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const saveOnboardingApplication = async (applicationData: EmployeeFormData) => {
+    if (!currentCompany) {
+      throw new Error("No company selected");
+    }
+
+    try {
+      const { error } = await supabase
+        .from('onboarding_applications')
+        .insert([{
+          company_id: currentCompany.id,
+          full_name: applicationData.fullName,
+          ic_number: applicationData.icNumber,
+          passport_number: applicationData.passportNumber,
+          date_of_birth: applicationData.dateOfBirth,
+          gender: applicationData.gender,
+          nationality: applicationData.nationality,
+          marital_status: applicationData.maritalStatus,
+          race: applicationData.race,
+          religion: applicationData.religion,
+          employee_id: applicationData.employeeId,
+          job_title: applicationData.jobTitle,
+          department: applicationData.department,
+          start_date: applicationData.startDate,
+          employment_type: applicationData.employmentType,
+          probation_period: parseInt(applicationData.probationPeriod || "3"),
+          reporting_manager: applicationData.reportingManager,
+          work_location: applicationData.workLocation,
+          epf_number: applicationData.epfNumber,
+          socso_number: applicationData.socsoNumber,
+          eis_number: applicationData.eisNumber,
+          tax_number: applicationData.taxNumber,
+          address: applicationData.address,
+          city: applicationData.city,
+          state: applicationData.state,
+          postcode: applicationData.postcode,
+          phone: applicationData.phone,
+          email: applicationData.email,
+          emergency_contact_name: applicationData.emergencyContactName,
+          emergency_contact_relation: applicationData.emergencyContactRelation,
+          emergency_contact_phone: applicationData.emergencyContactPhone,
+          bank_name: applicationData.bankName,
+          account_number: applicationData.accountNumber,
+          basic_salary: applicationData.basicSalary ? parseFloat(applicationData.basicSalary) : null,
+          allowances: applicationData.allowances ? parseFloat(applicationData.allowances) : null,
+          application_data: applicationData,
+          submitted_by: user.id,
+          status: 'pending'
+        }]);
+
+      if (error) {
+        console.error('Error saving onboarding application:', error);
+        throw error;
+      }
+
+      toast({
+        title: "Application Submitted",
+        description: "The onboarding application has been submitted for review. HR admins will be notified.",
+      });
+    } catch (error) {
+      console.error('Failed to save onboarding application:', error);
+      throw error;
     }
   };
 
@@ -130,7 +196,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
       console.error('Error sending invitation:', error);
       toast({
         title: "Warning",
-        description: "Employee was created but invitation email could not be sent. Please send manually.",
+        description: "Application was saved but invitation email could not be sent. Please send manually.",
         variant: "destructive",
       });
     }
@@ -146,14 +212,35 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
       return;
     }
 
+    if (!currentCompany) {
+      toast({
+        title: "Error",
+        description: "No company selected. Please contact your administrator.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
-      // Create the employee first
-      await createEmployee(formData);
-      
-      // Send invitation email
-      await sendInvitationEmail(formData);
+      // Check if user role allows direct employee creation or requires approval
+      const { data: userRole } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+
+      const canCreateDirectly = userRole?.role === 'company_admin' || userRole?.role === 'hr_admin';
+
+      if (canCreateDirectly) {
+        // Create employee directly and send invitation
+        await createEmployee(formData);
+        await sendInvitationEmail(formData);
+      } else {
+        // Save as pending application for review
+        await saveOnboardingApplication(formData);
+      }
       
       // Reset form
       setFormData({
@@ -270,12 +357,12 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
             {isSubmitting || isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {isSubmitting ? "Sending Invitation..." : "Submitting..."}
+                {isSubmitting ? "Submitting Application..." : "Processing..."}
               </>
             ) : (
               <>
                 <CheckCircle className="w-4 h-4 mr-2" />
-                Submit & Send Invitation
+                Submit Application
               </>
             )}
           </Button>
