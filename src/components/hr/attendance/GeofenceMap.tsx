@@ -77,7 +77,9 @@ export const GeofenceMap = ({
         <AlertCircle className="w-8 h-8 text-red-500 mb-2" />
         <p className="text-gray-800 dark:text-red-200 font-semibold">Map Loading Error</p>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          Could not load Google Maps. Please check the API key and internet connection.
+          Could not load Google Maps. The API key might be invalid or missing. 
+          An administrator should verify the key in the Admin Dashboard.
+          Also ensure "Maps JavaScript API" & "Geocoding API" are enabled on your Google Cloud project.
         </p>
       </div>
     );
