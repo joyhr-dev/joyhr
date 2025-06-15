@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +53,7 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
 
     setIsSearchingAddress(true);
     try {
-        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(newLocation.address)}.json?access_token=${mapboxToken}&limit=1`);
+        const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(newLocation.address)}.json?access_token=${mapboxToken}&limit=1&country=MY`);
         const data = await response.json();
 
         if (data.features && data.features.length > 0) {
@@ -73,7 +72,7 @@ export const AddGeofenceForm = ({ mapboxToken, locations, onLocationAdd }: AddGe
         } else {
             toast({
                 title: "Address Not Found",
-                description: "Could not find coordinates for the entered address.",
+                description: "Could not find coordinates for the entered address in Malaysia.",
                 variant: "destructive"
             });
         }
