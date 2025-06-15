@@ -13,7 +13,7 @@ import {
   BarChart3
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, AreaChart, Area, BarChart, Bar } from "recharts";
 
 interface User {
@@ -215,6 +215,7 @@ export const Dashboard = ({ user }: DashboardProps) => {
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -245,6 +246,7 @@ export const Dashboard = ({ user }: DashboardProps) => {
                   <XAxis dataKey="day" />
                   <YAxis />
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                   <Bar dataKey="present" stackId="a" fill="#22c55e" />
                   <Bar dataKey="late" stackId="a" fill="#eab308" />
                   <Bar dataKey="absent" stackId="a" fill="#ef4444" />
@@ -287,6 +289,7 @@ export const Dashboard = ({ user }: DashboardProps) => {
                     ))}
                   </Pie>
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                 </PieChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -317,6 +320,7 @@ export const Dashboard = ({ user }: DashboardProps) => {
                   <XAxis dataKey="month" />
                   <YAxis />
                   <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
                   <Area type="monotone" dataKey="productivity" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
                   <Area type="monotone" dataKey="satisfaction" stackId="2" stroke="#22c55e" fill="#22c55e" fillOpacity={0.6} />
                   <Area type="monotone" dataKey="retention" stackId="3" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} />
