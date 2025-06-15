@@ -2,7 +2,7 @@
 import { useRef, useEffect } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { GeofenceLocation } from './GeofencingSetup';
+import { GeofenceLocation } from './geofencing/types';
 import type { Feature, Polygon } from 'geojson';
 
 interface GeofenceMapProps {
