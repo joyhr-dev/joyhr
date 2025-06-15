@@ -38,7 +38,8 @@ function createGeoJSONCircle(center: [number, number], radiusInMeters: number, p
         geometry: {
             type: "Polygon",
             coordinates: [ret]
-        }
+        },
+        properties: {}
     };
 };
 
