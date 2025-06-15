@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Loader2 } from "lucide-react";
+import { CheckCircle, Loader2, Mail, Send } from "lucide-react";
 import { OnboardingProgressIndicator } from "./OnboardingProgressIndicator";
 import { OnboardingNavigation } from "./OnboardingNavigation";
 import { OnboardingStepRenderer } from "./onboarding/OnboardingStepRenderer";
 import { useOnboardingForm } from "./onboarding/useOnboardingForm";
 import { useOnboardingSubmission } from "./onboarding/useOnboardingSubmission";
+import { useOnboardingInvitation } from "./onboarding/useOnboardingInvitation";
 import { steps } from "./onboarding/stepConfig";
 
 interface User {
@@ -28,6 +29,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
   const [currentStep, setCurrentStep] = useState(1);
   const { formData, updateFormData, resetForm, handleEmailChange } = useOnboardingForm();
   const { handleSubmit, isSubmitting } = useOnboardingSubmission({ user, onEmployeeAdded });
+  const { sendInvitation, isSendingInvitation } = useOnboardingInvitation();
 
   const handleStepClick = (stepNumber: number) => {
     setCurrentStep(stepNumber);
@@ -52,6 +54,13 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     });
   };
 
+  const handleSendInvitation = async () => {
+    if (!formData.email) {
+      return;
+    }
+    await sendInvitation(formData.email, formData.fullName);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -67,8 +76,33 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
 
       <Card>
         <CardHeader>
-          <CardTitle>{steps[currentStep - 1]?.title}</CardTitle>
-          <CardDescription>{steps[currentStep - 1]?.description}</CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle>{steps[currentStep - 1]?.title}</CardTitle>
+              <CardDescription>{steps[currentStep - 1]?.description}</CardDescription>
+            </div>
+            {formData.email && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSendInvitation}
+                disabled={isSendingInvitation || !formData.fullName}
+                className="flex items-center gap-2"
+              >
+                {isSendingInvitation ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Send Invitation
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <OnboardingStepRenderer
