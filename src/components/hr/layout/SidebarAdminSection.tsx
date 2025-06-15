@@ -3,8 +3,9 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { UserCheck, Building2 } from "lucide-react";
+import { UserCheck, Building2, Shield, Sparkles } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Link } from "react-router-dom";
 
 interface User {
   id: string;
@@ -19,8 +20,9 @@ interface AdminItem {
   id: string;
   label: string;
   icon: any;
-  color: string;
-  hoverColor: string;
+  gradient: string;
+  hoverGradient: string;
+  shadowColor: string;
 }
 
 interface SidebarAdminSectionProps {
@@ -40,6 +42,7 @@ export const SidebarAdminSection = ({
 }: SidebarAdminSectionProps) => {
   const { t } = useLanguage();
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
+  const isCompanyAdmin = user.role === 'company_admin';
 
   if (!isAdmin) return null;
 
@@ -48,15 +51,17 @@ export const SidebarAdminSection = ({
       id: "users", 
       label: t('nav.users'), 
       icon: UserCheck, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-cyan-500 to-blue-500",
+      hoverGradient: "from-cyan-600 to-blue-600",
+      shadowColor: "shadow-cyan-500/20"
     },
     { 
       id: "company-settings", 
       label: t('nav.company-settings'), 
       icon: Building2, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-violet-500 to-purple-500",
+      hoverGradient: "from-violet-600 to-purple-600",
+      shadowColor: "shadow-violet-500/20"
     }
   ];
 
@@ -74,11 +79,43 @@ export const SidebarAdminSection = ({
         <div className="flex items-center space-x-2 px-3 py-2 mb-3">
           <Badge 
             variant="outline" 
-            className="text-xs bg-slate-100/50 dark:bg-gray-800/50 text-slate-600 dark:text-slate-400 border-slate-200/60 dark:border-gray-700/50"
+            className="text-xs bg-gradient-to-r from-red-500 to-pink-500 text-white border-red-200/60 dark:border-red-700/50 shadow-lg"
           >
+            <Sparkles className="w-3 h-3 mr-1" />
             {t('admin.access')}
           </Badge>
         </div>
+
+        {/* Admin App Navigation - Only for Company Admins */}
+        {isCompanyAdmin && (
+          <div className="mb-4">
+            <Link to="/admin">
+              <button className="w-full text-left p-3 rounded-xl transition-all duration-300 group relative overflow-hidden bg-gradient-to-r from-red-500 to-pink-500 shadow-lg shadow-red-500/20 hover:shadow-xl hover:scale-[1.02] transform">
+                {/* Hover glow effect */}
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-30 transition-opacity duration-300 bg-gradient-to-r from-red-400 to-pink-400 rounded-xl"></div>
+                
+                <div className="relative z-10 flex items-center space-x-3">
+                  <div className="p-2 bg-white/20 rounded-lg shadow-lg backdrop-blur-sm">
+                    <Shield className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <span className="font-semibold text-sm text-white block">
+                      Admin Dashboard
+                    </span>
+                    <span className="text-xs text-white/80">
+                      System Management
+                    </span>
+                  </div>
+                </div>
+
+                {/* Arrow indicator */}
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                  <div className="w-2 h-2 bg-white rounded-full shadow-lg"></div>
+                </div>
+              </button>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -92,40 +129,39 @@ export const SidebarAdminSection = ({
                 onClick={() => handleAdminNavClick(item.id)}
                 className={cn(
                   "w-full text-left p-3 rounded-xl transition-all duration-300 group relative overflow-hidden",
-                  "hover:shadow-md hover:scale-[1.02] transform",
+                  "hover:shadow-lg hover:scale-[1.02] transform",
                   isActive
-                    ? "bg-white dark:bg-gray-800 shadow-lg border border-gray-200/60 dark:border-gray-700/50"
-                    : "hover:bg-white/60 dark:hover:bg-gray-800/30 backdrop-blur-sm"
+                    ? `bg-gradient-to-r ${item.gradient} shadow-lg ${item.shadowColor} scale-[1.02]`
+                    : "bg-white/80 dark:bg-gray-800/50 backdrop-blur-sm hover:bg-white dark:hover:bg-gray-800/70"
                 )}
               >
-                {/* Subtle gradient for active state */}
-                {isActive && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-slate-50/50 to-gray-50/30 dark:from-gray-700/30 dark:to-gray-800/50 rounded-xl"></div>
+                {/* Hover gradient effect */}
+                {!isActive && (
+                  <div className={cn(
+                    "absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-300 rounded-xl",
+                    `bg-gradient-to-r ${item.gradient}`
+                  )}></div>
                 )}
-                
-                {/* Hover glow effect */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-r from-white/40 to-slate-50/40 dark:from-gray-700/20 dark:to-gray-600/20 rounded-xl"></div>
                 
                 <div className="relative z-10 flex items-center space-x-3">
                   <div className={cn(
                     "p-2 rounded-lg transition-all duration-300",
                     isActive 
-                      ? "bg-slate-100 dark:bg-gray-700 shadow-sm" 
-                      : "bg-gray-100/50 dark:bg-gray-700/30 group-hover:bg-slate-100 dark:group-hover:bg-gray-700"
+                      ? "bg-white/20 shadow-lg backdrop-blur-sm" 
+                      : `bg-gradient-to-br ${item.gradient} opacity-90 group-hover:opacity-100 shadow-sm ${item.shadowColor}`
                   )}>
                     <Icon className={cn(
                       "w-5 h-5 transition-colors duration-300",
                       isActive 
-                        ? "text-slate-700 dark:text-slate-300" 
-                        : item.color,
-                      !isActive && item.hoverColor
+                        ? "text-white" 
+                        : "text-white"
                     )} />
                   </div>
                   <span className={cn(
                     "font-medium text-sm transition-colors duration-300",
                     isActive 
-                      ? "text-slate-800 dark:text-slate-200" 
-                      : "text-slate-600 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300"
+                      ? "text-white" 
+                      : "text-slate-700 dark:text-slate-200 group-hover:text-slate-800 dark:group-hover:text-slate-100"
                   )}>
                     {item.label}
                   </span>
@@ -134,7 +170,7 @@ export const SidebarAdminSection = ({
                 {/* Active indicator */}
                 {isActive && (
                   <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <div className="w-2 h-2 bg-slate-400 dark:bg-slate-500 rounded-full"></div>
+                    <div className="w-2 h-2 bg-white rounded-full shadow-lg animate-pulse"></div>
                   </div>
                 )}
               </button>

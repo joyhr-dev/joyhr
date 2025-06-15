@@ -24,8 +24,9 @@ interface NavigationItem {
   id: string;
   label: string;
   icon: any;
-  color: string;
-  hoverColor: string;
+  gradient: string;
+  hoverGradient: string;
+  shadowColor: string;
 }
 
 interface SidebarNavigationProps {
@@ -52,36 +53,41 @@ export const SidebarNavigation = ({
       id: "dashboard", 
       label: t('nav.dashboard'), 
       icon: LayoutDashboard, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-blue-500 to-cyan-500",
+      hoverGradient: "from-blue-600 to-cyan-600",
+      shadowColor: "shadow-blue-500/20"
     },
     { 
       id: "people", 
       label: t('nav.people'), 
       icon: Users, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-emerald-500 to-teal-500",
+      hoverGradient: "from-emerald-600 to-teal-600",
+      shadowColor: "shadow-emerald-500/20"
     },
     { 
       id: "payroll", 
       label: t('nav.payroll'), 
       icon: DollarSign, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-amber-500 to-orange-500",
+      hoverGradient: "from-amber-600 to-orange-600",
+      shadowColor: "shadow-amber-500/20"
     },
     { 
       id: "attendance", 
       label: t('nav.attendance'), 
       icon: Calendar, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-purple-500 to-indigo-500",
+      hoverGradient: "from-purple-600 to-indigo-600",
+      shadowColor: "shadow-purple-500/20"
     },
     { 
       id: "leave", 
       label: t('nav.leave'), 
       icon: ClipboardList, 
-      color: "text-slate-600 dark:text-slate-400",
-      hoverColor: "group-hover:text-slate-700 dark:group-hover:text-slate-300"
+      gradient: "from-rose-500 to-pink-500",
+      hoverGradient: "from-rose-600 to-pink-600",
+      shadowColor: "shadow-rose-500/20"
     }
   ];
 
@@ -109,40 +115,39 @@ export const SidebarNavigation = ({
               onClick={() => handleNavClick(item.id)}
               className={cn(
                 "w-full text-left p-3 rounded-xl transition-all duration-300 group relative overflow-hidden",
-                "hover:shadow-md hover:scale-[1.02] transform",
+                "hover:shadow-lg hover:scale-[1.02] transform",
                 isActive
-                  ? "bg-white dark:bg-gray-800 shadow-lg border border-gray-200/60 dark:border-gray-700/50"
-                  : "hover:bg-white/60 dark:hover:bg-gray-800/30 backdrop-blur-sm"
+                  ? `bg-gradient-to-r ${item.gradient} shadow-lg ${item.shadowColor} scale-[1.02]`
+                  : "bg-white/80 dark:bg-gray-800/50 backdrop-blur-sm hover:bg-white dark:hover:bg-gray-800/70 hover:shadow-md"
               )}
             >
-              {/* Subtle gradient for active state */}
-              {isActive && (
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-50/50 to-gray-50/30 dark:from-gray-700/30 dark:to-gray-800/50 rounded-xl"></div>
+              {/* Hover gradient effect */}
+              {!isActive && (
+                <div className={cn(
+                  "absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-300 rounded-xl",
+                  `bg-gradient-to-r ${item.gradient}`
+                )}></div>
               )}
-              
-              {/* Hover glow effect */}
-              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-r from-white/40 to-slate-50/40 dark:from-gray-700/20 dark:to-gray-600/20 rounded-xl"></div>
               
               <div className="relative z-10 flex items-center space-x-3">
                 <div className={cn(
                   "p-2 rounded-lg transition-all duration-300",
                   isActive 
-                    ? "bg-slate-100 dark:bg-gray-700 shadow-sm" 
-                    : "bg-gray-100/50 dark:bg-gray-700/30 group-hover:bg-slate-100 dark:group-hover:bg-gray-700"
+                    ? "bg-white/20 shadow-lg backdrop-blur-sm" 
+                    : `bg-gradient-to-br ${item.gradient} opacity-90 group-hover:opacity-100 shadow-sm ${item.shadowColor}`
                 )}>
                   <Icon className={cn(
-                    "w-5 h-5 transition-colors duration-300",
+                    "w-5 h-5 transition-all duration-300",
                     isActive 
-                      ? "text-slate-700 dark:text-slate-300" 
-                      : item.color,
-                    !isActive && item.hoverColor
+                      ? "text-white" 
+                      : "text-white"
                   )} />
                 </div>
                 <span className={cn(
                   "font-medium text-sm transition-colors duration-300",
                   isActive 
-                    ? "text-slate-800 dark:text-slate-200" 
-                    : "text-slate-600 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300"
+                    ? "text-white" 
+                    : "text-slate-700 dark:text-slate-200 group-hover:text-slate-800 dark:group-hover:text-slate-100"
                 )}>
                   {item.label}
                 </span>
@@ -151,7 +156,7 @@ export const SidebarNavigation = ({
               {/* Active indicator */}
               {isActive && (
                 <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                  <div className="w-2 h-2 bg-slate-400 dark:bg-slate-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-white rounded-full shadow-lg animate-pulse"></div>
                 </div>
               )}
             </button>
