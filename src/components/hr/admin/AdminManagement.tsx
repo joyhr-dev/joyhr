@@ -42,46 +42,61 @@ interface AdminManagementProps {
   user: User;
 }
 
+type AdminRole = 'hr_admin' | 'company_admin';
+
 export const AdminManagement = ({ user }: AdminManagementProps) => {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isPromoteDialogOpen, setIsPromoteDialogOpen] = useState(false);
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [newAdminRole, setNewAdminRole] = useState("hr_admin");
+  const [newAdminRole, setNewAdminRole] = useState<AdminRole>("hr_admin");
   const { toast } = useToast();
 
   const fetchAdminUsers = async () => {
     try {
       setIsLoading(true);
+      console.log('Fetching admin users...');
       
-      const { data, error } = await supabase
+      // First get all profiles
+      const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select(`
-          id,
-          email,
-          first_name,
-          last_name,
-          created_at,
-          user_roles!inner (
-            role
-          )
-        `)
-        .in('user_roles.role', ['hr_admin', 'company_admin']);
+        .select('id, email, first_name, last_name, created_at');
 
-      if (error) {
-        throw error;
+      if (profilesError) {
+        throw profilesError;
       }
 
-      // Transform the data to handle the user_roles relationship properly
-      const transformedData: AdminUser[] = (data || []).map(profile => ({
-        id: profile.id,
-        email: profile.email,
-        first_name: profile.first_name || '',
-        last_name: profile.last_name || '',
-        role: Array.isArray(profile.user_roles) ? profile.user_roles[0]?.role : profile.user_roles?.role,
-        created_at: profile.created_at
-      }));
+      // Then get user roles for admin users
+      const { data: userRoles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('user_id, role')
+        .in('role', ['hr_admin', 'company_admin']);
 
+      if (rolesError) {
+        throw rolesError;
+      }
+
+      console.log('Profiles:', profiles);
+      console.log('User roles:', userRoles);
+
+      // Combine the data
+      const adminProfiles = profiles?.filter(profile => 
+        userRoles?.some(role => role.user_id === profile.id)
+      ) || [];
+
+      const transformedData: AdminUser[] = adminProfiles.map(profile => {
+        const userRole = userRoles?.find(role => role.user_id === profile.id);
+        return {
+          id: profile.id,
+          email: profile.email,
+          first_name: profile.first_name || '',
+          last_name: profile.last_name || '',
+          role: userRole?.role || 'employee',
+          created_at: profile.created_at
+        };
+      });
+
+      console.log('Transformed admin users:', transformedData);
       setAdminUsers(transformedData);
     } catch (error: any) {
       console.error('Error fetching admin users:', error);
@@ -105,6 +120,8 @@ export const AdminManagement = ({ user }: AdminManagementProps) => {
         });
         return;
       }
+
+      console.log('Promoting user:', newAdminEmail, 'to role:', newAdminRole);
 
       // Check if user exists in profiles
       const { data: existingUser, error: userError } = await supabase
@@ -152,12 +169,12 @@ export const AdminManagement = ({ user }: AdminManagementProps) => {
         throw new Error("User not authenticated");
       }
 
-      // Update or insert the user role
+      // Update or insert the user role with proper typing
       const { error: updateError } = await supabase
         .from('user_roles')
         .upsert({
           user_id: existingUser.id,
-          role: newAdminRole,
+          role: newAdminRole as AdminRole,
           assigned_by: currentUser.id
         });
 
@@ -187,6 +204,8 @@ export const AdminManagement = ({ user }: AdminManagementProps) => {
 
   const handleDemoteUser = async (userId: string, userEmail: string) => {
     try {
+      console.log('Demoting user:', userId, userEmail);
+
       // Update role to employee
       const { error } = await supabase
         .from('user_roles')
@@ -281,7 +300,7 @@ export const AdminManagement = ({ user }: AdminManagementProps) => {
               </div>
               <div>
                 <Label htmlFor="admin-role">Admin Role</Label>
-                <Select value={newAdminRole} onValueChange={setNewAdminRole}>
+                <Select value={newAdminRole} onValueChange={(value: AdminRole) => setNewAdminRole(value)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
