@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -140,7 +139,8 @@ export const EmployeeRegistrationApplications = ({ onApplicationProcessed }: Emp
             email: application.email,
             firstName: application.full_name.split(' ')[0] || application.full_name,
             lastName: application.full_name.split(' ').slice(1).join(' ') || '',
-            companyCode: currentCompany?.code
+            companyCode: currentCompany?.code,
+            siteUrl: window.location.origin
           }
         });
       } catch (emailError) {

@@ -15,6 +15,7 @@ interface SignupEmailRequest {
   firstName: string;
   lastName: string;
   companyCode?: string;
+  siteUrl?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -24,10 +25,10 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, firstName, lastName, companyCode }: SignupEmailRequest = await req.json();
+    const { email, firstName, lastName, companyCode, siteUrl }: SignupEmailRequest = await req.json();
 
     // Create the signup link with company code parameter
-    const baseUrl = Deno.env.get("SITE_URL") || "http://localhost:5173";
+    const baseUrl = siteUrl || Deno.env.get("SITE_URL") || "http://localhost:5173";
     const signupLink = companyCode 
       ? `${baseUrl}/register?company=${companyCode}`
       : `${baseUrl}/register`;
