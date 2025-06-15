@@ -69,32 +69,16 @@ export const Sidebar = ({
         </div>
 
         <div className="space-y-2">
-          {/* Main Navigation */}
+          {/* Main Navigation with submenus */}
           <SidebarNavigation 
             user={user}
             activeTab={activeTab}
             onTabChange={onTabChange}
+            peopleSubTab={peopleSubTab}
             onPeopleSubTabChange={onPeopleSubTabChange}
+            leaveSubTab={leaveSubTab}
             onLeaveSubTabChange={onLeaveSubTabChange}
-          >
-            {/* People Submenu */}
-            {activeTab === "people" && peopleSubTab && onPeopleSubTabChange && (
-              <SidebarSubMenu
-                type="people"
-                activeSubTab={peopleSubTab}
-                onSubTabChange={onPeopleSubTabChange}
-              />
-            )}
-
-            {/* Leave Submenu */}
-            {activeTab === "leave" && leaveSubTab && onLeaveSubTabChange && (
-              <SidebarSubMenu
-                type="leave"
-                activeSubTab={leaveSubTab}
-                onSubTabChange={onLeaveSubTabChange}
-              />
-            )}
-          </SidebarNavigation>
+          />
 
           {/* Admin Section */}
           <SidebarAdminSection

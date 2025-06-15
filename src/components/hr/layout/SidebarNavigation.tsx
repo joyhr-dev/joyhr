@@ -10,6 +10,7 @@ import {
   ClipboardList
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { SidebarSubMenu } from "./SidebarSubMenu";
 
 interface User {
   id: string;
@@ -33,7 +34,9 @@ interface SidebarNavigationProps {
   user: User;
   activeTab: string;
   onTabChange: (tab: string) => void;
+  peopleSubTab?: string;
   onPeopleSubTabChange?: (subTab: string) => void;
+  leaveSubTab?: string;
   onLeaveSubTabChange?: (subTab: string) => void;
   children?: React.ReactNode;
 }
@@ -42,7 +45,9 @@ export const SidebarNavigation = ({
   user, 
   activeTab, 
   onTabChange,
+  peopleSubTab,
   onPeopleSubTabChange,
+  leaveSubTab,
   onLeaveSubTabChange,
   children 
 }: SidebarNavigationProps) => {
@@ -161,7 +166,23 @@ export const SidebarNavigation = ({
               )}
             </button>
 
-            {children && React.isValidElement(children) && children.props.activeTab === item.id && children}
+            {/* People Submenu */}
+            {isActive && item.id === "people" && peopleSubTab && onPeopleSubTabChange && (
+              <SidebarSubMenu
+                type="people"
+                activeSubTab={peopleSubTab}
+                onSubTabChange={onPeopleSubTabChange}
+              />
+            )}
+
+            {/* Leave Submenu */}
+            {isActive && item.id === "leave" && leaveSubTab && onLeaveSubTabChange && (
+              <SidebarSubMenu
+                type="leave"
+                activeSubTab={leaveSubTab}
+                onSubTabChange={onLeaveSubTabChange}
+              />
+            )}
           </div>
         );
       })}
