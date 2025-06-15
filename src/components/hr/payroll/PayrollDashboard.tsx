@@ -12,7 +12,7 @@ import {
   FileText
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell } from "recharts";
 
 interface User {
   id: string;
@@ -178,26 +178,24 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
               }}
               className="h-80 w-full"
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={salaryDistribution}
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={50}
-                    outerRadius={90}
-                    paddingAngle={5}
-                    dataKey="value"
-                    nameKey="name"
-                  >
-                    {salaryDistribution.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </PieChart>
-              </ResponsiveContainer>
+              <PieChart width="100%" height={300}>
+                <Pie
+                  data={salaryDistribution}
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={50}
+                  outerRadius={90}
+                  paddingAngle={5}
+                  dataKey="value"
+                  nameKey="name"
+                >
+                  {salaryDistribution.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+              </PieChart>
             </ChartContainer>
           </CardContent>
         </Card>
@@ -222,28 +220,26 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
               }}
               className="h-80 w-full"
             >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={departmentPayroll}
-                    cx="50%"
-                    cy="45%"
-                    outerRadius={90}
-                    dataKey="value"
-                    nameKey="name"
-                  >
-                    {departmentPayroll.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip 
-                    content={<ChartTooltipContent 
-                      formatter={(value) => [`RM ${value.toLocaleString()}`, 'Amount']}
-                    />} 
-                  />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </PieChart>
-              </ResponsiveContainer>
+              <PieChart width="100%" height={300}>
+                <Pie
+                  data={departmentPayroll}
+                  cx="50%"
+                  cy="45%"
+                  outerRadius={90}
+                  dataKey="value"
+                  nameKey="name"
+                >
+                  {departmentPayroll.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <ChartTooltip 
+                  content={<ChartTooltipContent 
+                    formatter={(value) => [`RM ${value.toLocaleString()}`, 'Amount']}
+                  />} 
+                />
+                <ChartLegend content={<ChartLegendContent />} />
+              </PieChart>
             </ChartContainer>
           </CardContent>
         </Card>

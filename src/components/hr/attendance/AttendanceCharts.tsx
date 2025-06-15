@@ -2,7 +2,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Activity, MapPin } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell } from "recharts";
 
 interface AttendanceStatsData {
   present: number;
@@ -66,26 +66,24 @@ export const AttendanceCharts = ({
             }}
             className="h-80 w-full"
           >
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={attendanceData}
-                  cx="50%"
-                  cy="45%"
-                  innerRadius={50}
-                  outerRadius={90}
-                  paddingAngle={5}
-                  dataKey="value"
-                  nameKey="name"
-                >
-                  {attendanceData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-              </PieChart>
-            </ResponsiveContainer>
+            <PieChart width="100%" height={300}>
+              <Pie
+                data={attendanceData}
+                cx="50%"
+                cy="45%"
+                innerRadius={50}
+                outerRadius={90}
+                paddingAngle={5}
+                dataKey="value"
+                nameKey="name"
+              >
+                {attendanceData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartLegend content={<ChartLegendContent />} />
+            </PieChart>
           </ChartContainer>
         </CardContent>
       </Card>
@@ -108,24 +106,22 @@ export const AttendanceCharts = ({
             }}
             className="h-80 w-full"
           >
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={locationData}
-                  cx="50%"
-                  cy="45%"
-                  outerRadius={90}
-                  dataKey="value"
-                  nameKey="name"
-                >
-                  {locationData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-              </PieChart>
-            </ResponsiveContainer>
+            <PieChart width="100%" height={300}>
+              <Pie
+                data={locationData}
+                cx="50%"
+                cy="45%"
+                outerRadius={90}
+                dataKey="value"
+                nameKey="name"
+              >
+                {locationData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartLegend content={<ChartLegendContent />} />
+            </PieChart>
           </ChartContainer>
           
           <div className="mt-4 space-y-2">
