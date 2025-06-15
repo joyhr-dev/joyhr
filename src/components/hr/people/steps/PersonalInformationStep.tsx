@@ -2,7 +2,6 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { OCRFileUpload } from "../OCRFileUpload";
 import { EmployeeFormData } from "@/hooks/useEmployees";
 
 interface PersonalInformationStepProps {
@@ -15,20 +14,11 @@ export const PersonalInformationStep = ({ formData, updateFormData }: PersonalIn
     updateFormData({ [field]: value });
   };
 
-  const handleOCRDataExtracted = (extractedData: any) => {
-    // Auto-fill the form with extracted data
-    Object.entries(extractedData).forEach(([key, value]) => {
-      if (value && formData.hasOwnProperty(key)) {
-        handleInputChange(key, value as string);
-      }
-    });
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center mb-4">
+      <div className="mb-4">
         <h3 className="text-lg font-semibold">Personal Information</h3>
-        <OCRFileUpload onDataExtracted={handleOCRDataExtracted} />
+        <p className="text-sm text-gray-600">Please fill in your personal details as they appear on your IC or passport.</p>
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div>

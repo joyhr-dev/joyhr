@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -233,7 +234,7 @@ export const EmployeeOnboarding = ({ user, onEmployeeAdded }: EmployeeOnboarding
     <div className="space-y-6">
       <div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">Employee Onboarding</h3>
-        <p className="text-gray-600">Complete all steps to add a new employee to the system</p>
+        <p className="text-gray-600">Complete all steps to add a new employee to the system. The employee will receive an email invitation to complete their profile and set up their account.</p>
       </div>
 
       <OnboardingProgressIndicator 
