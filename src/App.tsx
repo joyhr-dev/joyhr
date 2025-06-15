@@ -12,6 +12,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import HRApp from "./pages/HRApp";
 import AdminApp from "./pages/AdminApp";
+import EmployeeRegistration from "./pages/EmployeeRegistration";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/register" element={<EmployeeRegistration />} />
                 <Route 
                   path="/app" 
                   element={

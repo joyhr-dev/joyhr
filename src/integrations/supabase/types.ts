@@ -388,6 +388,99 @@ export type Database = {
           },
         ]
       }
+      employee_registration_applications: {
+        Row: {
+          address: string | null
+          application_data: Json | null
+          city: string | null
+          company_code: string
+          created_at: string
+          date_of_birth: string | null
+          department: string | null
+          email: string
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          emergency_contact_relation: string | null
+          full_name: string
+          gender: string | null
+          ic_number: string | null
+          id: string
+          job_title: string | null
+          marital_status: string | null
+          nationality: string | null
+          passport_number: string | null
+          phone: string | null
+          postcode: string | null
+          race: string | null
+          religion: string | null
+          review_notes: string | null
+          reviewed_by: string | null
+          state: string | null
+          status: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          application_data?: Json | null
+          city?: string | null
+          company_code: string
+          created_at?: string
+          date_of_birth?: string | null
+          department?: string | null
+          email: string
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          full_name: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title?: string | null
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          race?: string | null
+          religion?: string | null
+          review_notes?: string | null
+          reviewed_by?: string | null
+          state?: string | null
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          application_data?: Json | null
+          city?: string | null
+          company_code?: string
+          created_at?: string
+          date_of_birth?: string | null
+          department?: string | null
+          email?: string
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relation?: string | null
+          full_name?: string
+          gender?: string | null
+          ic_number?: string | null
+          id?: string
+          job_title?: string | null
+          marital_status?: string | null
+          nationality?: string | null
+          passport_number?: string | null
+          phone?: string | null
+          postcode?: string | null
+          race?: string | null
+          religion?: string | null
+          review_notes?: string | null
+          reviewed_by?: string | null
+          state?: string | null
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       employee_skills: {
         Row: {
           certification_details: string | null
