@@ -3,6 +3,7 @@ import { useRef, useEffect } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { GeofenceLocation } from './GeofencingSetup';
+import type { Feature, Polygon } from 'geojson';
 
 interface GeofenceMapProps {
   mapboxToken: string;
@@ -13,7 +14,7 @@ interface GeofenceMapProps {
 }
 
 // Helper to create a circle polygon
-function createGeoJSONCircle(center: [number, number], radiusInMeters: number, points = 64) {
+function createGeoJSONCircle(center: [number, number], radiusInMeters: number, points = 64): Feature<Polygon> {
     const coords = {
         latitude: center[1],
         longitude: center[0]
@@ -24,7 +25,7 @@ function createGeoJSONCircle(center: [number, number], radiusInMeters: number, p
     const distanceY = km / 110.574;
 
     let theta, x, y;
-    const ret = [];
+    const ret: [number, number][] = [];
     for (let i = 0; i < points; i++) {
         theta = (i / points) * (2 * Math.PI);
         x = distanceX * Math.cos(theta);
