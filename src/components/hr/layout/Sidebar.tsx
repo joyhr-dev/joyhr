@@ -1,22 +1,13 @@
-
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SidebarNavigation } from "./SidebarNavigation";
 import { SidebarSubMenu } from "./SidebarSubMenu";
 import { SidebarAdminSection } from "./SidebarAdminSection";
 import { CompanySelector } from "../company/CompanySelector";
 import { Company, UserCompanyAccess } from "@/types/company";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  position: string;
-}
+import { AppUser } from "@/types/user";
 
 interface SidebarProps {
-  user: User;
+  user: AppUser;
   activeTab: string;
   onTabChange: (tab: string) => void;
   peopleSubTab?: string;

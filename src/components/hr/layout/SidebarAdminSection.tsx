@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,15 +5,7 @@ import { cn } from "@/lib/utils";
 import { UserCheck, Building2, Shield, Sparkles } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Link } from "react-router-dom";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  position: string;
-}
+import { AppUser } from "@/types/user";
 
 interface AdminItem {
   id: string;
@@ -26,7 +17,7 @@ interface AdminItem {
 }
 
 interface SidebarAdminSectionProps {
-  user: User;
+  user: AppUser;
   activeTab: string;
   onTabChange: (tab: string) => void;
   onCompanySettingsSubTabChange?: (subTab: string) => void;
