@@ -30,7 +30,15 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+      
+      // Type assertion to ensure proper typing
+      const typedData = data?.map(item => ({
+        ...item,
+        request_type: item.request_type as 'location_request' | 'time_amendment' | 'late_arrival' | 'early_departure',
+        status: item.status as 'pending' | 'approved' | 'rejected' | 'cancelled'
+      })) || [];
+      
+      setRequests(typedData);
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -52,7 +60,14 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
         .order('actioned_at', { ascending: false });
 
       if (error) throw error;
-      setActions(data || []);
+      
+      // Type assertion to ensure proper typing
+      const typedData = data?.map(item => ({
+        ...item,
+        action: item.action as 'approved' | 'rejected'
+      })) || [];
+      
+      setActions(typedData);
     } catch (error: any) {
       console.error('Failed to fetch approval actions:', error);
     }

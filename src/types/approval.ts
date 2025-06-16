@@ -24,7 +24,7 @@ export interface AttendanceApprovalRequest {
   company_id: string;
   requester_user_id: string;
   workflow_id: string;
-  request_type: string;
+  request_type: 'location_request' | 'time_amendment' | 'late_arrival' | 'early_departure';
   request_data: any;
   current_step: number;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
