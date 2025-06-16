@@ -4,9 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { 
   CheckCircle, 
   XCircle, 
@@ -15,9 +14,14 @@ import {
   User,
   Calendar,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Settings
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { useApprovalRequests } from "@/hooks/useApprovalRequests";
+import { useAdminEmployees } from "@/hooks/useAdminEmployees";
+import { useCompanyData } from "@/hooks/useCompanyData";
+import { AttendanceApprovalRequest } from "@/types/approval";
+import { ApprovalWorkflowSetup } from "./ApprovalWorkflowSetup";
 
 interface User {
   id: string;
@@ -33,73 +37,14 @@ interface AttendanceApprovalProps {
   user: User;
 }
 
-interface ApprovalRequest {
-  id: string;
-  employee: string;
-  type: 'location' | 'amendment' | 'late_arrival' | 'early_departure';
-  date: string;
-  time: string;
-  location?: string;
-  reason: string;
-  status: 'pending' | 'approved' | 'rejected';
-  requestedAt: string;
-  details: any;
-}
-
 export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
-  const { toast } = useToast();
+  const { currentCompany } = useCompanyData();
+  const { employees } = useAdminEmployees(true, currentCompany, user);
+  const { requests, isLoading, processApproval } = useApprovalRequests(user, currentCompany);
   
-  const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>([
-    {
-      id: "1",
-      employee: "John Doe",
-      type: "location",
-      date: "2024-01-15",
-      time: "09:30",
-      location: "Client Site - ABC Corp",
-      reason: "Meeting with client for project requirements",
-      status: "pending",
-      requestedAt: "2024-01-15 08:45",
-      details: {
-        originalLocation: "Main Office",
-        requestedLocation: "Client Site - ABC Corp",
-        coordinates: { lat: 3.1500, lng: 101.7000 }
-      }
-    },
-    {
-      id: "2",
-      employee: "Jane Smith",
-      type: "amendment",
-      date: "2024-01-14",
-      time: "17:30",
-      reason: "Forgot to clock out yesterday due to emergency call",
-      status: "pending",
-      requestedAt: "2024-01-15 09:00",
-      details: {
-        originalClockOut: null,
-        requestedClockOut: "17:30",
-        missedClockOut: true
-      }
-    },
-    {
-      id: "3",
-      employee: "Mike Chen",
-      type: "late_arrival",
-      date: "2024-01-15",
-      time: "09:45",
-      reason: "Traffic jam due to road construction",
-      status: "approved",
-      requestedAt: "2024-01-15 09:50",
-      details: {
-        scheduledTime: "09:00",
-        actualTime: "09:45",
-        delay: 45
-      }
-    }
-  ]);
-
-  const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<AttendanceApprovalRequest | null>(null);
   const [approvalComment, setApprovalComment] = useState("");
+  const [activeTab, setActiveTab] = useState("pending");
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -112,8 +57,8 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case 'location': return <MapPin className="w-4 h-4" />;
-      case 'amendment': return <Clock className="w-4 h-4" />;
+      case 'location_request': return <MapPin className="w-4 h-4" />;
+      case 'time_amendment': return <Clock className="w-4 h-4" />;
       case 'late_arrival': return <AlertTriangle className="w-4 h-4" />;
       case 'early_departure': return <Clock className="w-4 h-4" />;
       default: return <Clock className="w-4 h-4" />;
@@ -122,34 +67,35 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
 
   const getTypeLabel = (type: string) => {
     switch (type) {
-      case 'location': return 'Location Approval';
-      case 'amendment': return 'Time Amendment';
+      case 'location_request': return 'Location Approval';
+      case 'time_amendment': return 'Time Amendment';
       case 'late_arrival': return 'Late Arrival';
       case 'early_departure': return 'Early Departure';
       default: return type;
     }
   };
 
-  const handleApproval = (requestId: string, action: 'approve' | 'reject') => {
-    setApprovalRequests(prev => 
-      prev.map(req => 
-        req.id === requestId 
-          ? { ...req, status: action === 'approve' ? 'approved' : 'rejected' }
-          : req
-      )
-    );
+  const getEmployeeName = (userId: string) => {
+    const employee = employees.find(emp => emp.id === userId);
+    return employee?.name || 'Unknown Employee';
+  };
 
-    toast({
-      title: `Request ${action === 'approve' ? 'Approved' : 'Rejected'}`,
-      description: `The request has been ${action === 'approve' ? 'approved' : 'rejected'} successfully.`
-    });
-
+  const handleApproval = async (requestId: string, action: 'approved' | 'rejected') => {
+    await processApproval(requestId, action, approvalComment);
     setSelectedRequest(null);
     setApprovalComment("");
   };
 
-  const pendingRequests = approvalRequests.filter(req => req.status === 'pending');
-  const processedRequests = approvalRequests.filter(req => req.status !== 'pending');
+  const pendingRequests = requests.filter(req => req.status === 'pending');
+  const processedRequests = requests.filter(req => req.status !== 'pending');
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -159,7 +105,7 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
         <p className="text-gray-600 dark:text-gray-400">Review and approve attendance-related requests</p>
       </div>
 
-      <Tabs defaultValue="pending" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList>
           <TabsTrigger value="pending" className="flex items-center space-x-2">
             <Clock className="w-4 h-4" />
@@ -168,6 +114,10 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
           <TabsTrigger value="processed" className="flex items-center space-x-2">
             <CheckCircle className="w-4 h-4" />
             <span>Processed ({processedRequests.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="setup" className="flex items-center space-x-2">
+            <Settings className="w-4 h-4" />
+            <span>Workflow Setup</span>
           </TabsTrigger>
         </TabsList>
 
@@ -191,35 +141,33 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center space-x-2">
-                          {getTypeIcon(request.type)}
+                          {getTypeIcon(request.request_type)}
                           <span className="font-medium text-gray-900 dark:text-gray-100">
-                            {getTypeLabel(request.type)}
+                            {getTypeLabel(request.request_type)}
                           </span>
                         </div>
                         <Badge className={getStatusColor(request.status)}>
-                          {request.status}
+                          Step {request.current_step}
                         </Badge>
                       </div>
                       
                       <div className="space-y-1">
                         <div className="flex items-center space-x-2 text-sm">
                           <User className="w-3 h-3 text-gray-500" />
-                          <span className="text-gray-600 dark:text-gray-400">{request.employee}</span>
+                          <span className="text-gray-600 dark:text-gray-400">
+                            {getEmployeeName(request.requester_user_id)}
+                          </span>
                         </div>
                         <div className="flex items-center space-x-2 text-sm">
                           <Calendar className="w-3 h-3 text-gray-500" />
-                          <span className="text-gray-600 dark:text-gray-400">{request.date} at {request.time}</span>
+                          <span className="text-gray-600 dark:text-gray-400">
+                            {new Date(request.created_at).toLocaleDateString()}
+                          </span>
                         </div>
-                        {request.location && (
-                          <div className="flex items-center space-x-2 text-sm">
-                            <MapPin className="w-3 h-3 text-gray-500" />
-                            <span className="text-gray-600 dark:text-gray-400">{request.location}</span>
-                          </div>
-                        )}
                       </div>
                       
                       <p className="text-sm text-gray-700 dark:text-gray-300 mt-2 line-clamp-2">
-                        {request.reason}
+                        {request.reason || 'No reason provided'}
                       </p>
                     </div>
                   ))}
@@ -245,49 +193,29 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
                   <div className="space-y-4">
                     <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
                       <h4 className="font-semibold mb-2 text-gray-900 dark:text-gray-100">
-                        {getTypeLabel(selectedRequest.type)}
+                        {getTypeLabel(selectedRequest.request_type)}
                       </h4>
                       <div className="space-y-2 text-sm">
-                        <div><strong>Employee:</strong> {selectedRequest.employee}</div>
-                        <div><strong>Date:</strong> {selectedRequest.date}</div>
-                        <div><strong>Time:</strong> {selectedRequest.time}</div>
-                        {selectedRequest.location && (
-                          <div><strong>Location:</strong> {selectedRequest.location}</div>
-                        )}
-                        <div><strong>Requested:</strong> {selectedRequest.requestedAt}</div>
+                        <div><strong>Employee:</strong> {getEmployeeName(selectedRequest.requester_user_id)}</div>
+                        <div><strong>Current Step:</strong> {selectedRequest.current_step}</div>
+                        <div><strong>Requested:</strong> {new Date(selectedRequest.created_at).toLocaleString()}</div>
                       </div>
                     </div>
 
                     <div>
                       <Label>Reason</Label>
                       <p className="text-sm text-gray-700 dark:text-gray-300 mt-1 p-3 bg-gray-50 dark:bg-gray-800 rounded">
-                        {selectedRequest.reason}
+                        {selectedRequest.reason || 'No reason provided'}
                       </p>
                     </div>
 
-                    {/* Additional Details */}
+                    {/* Request Data */}
                     <div>
-                      <Label>Additional Details</Label>
+                      <Label>Request Details</Label>
                       <div className="text-sm text-gray-700 dark:text-gray-300 mt-1 p-3 bg-gray-50 dark:bg-gray-800 rounded">
-                        {selectedRequest.type === 'location' && (
-                          <div>
-                            <p><strong>Original Location:</strong> {selectedRequest.details.originalLocation}</p>
-                            <p><strong>Requested Location:</strong> {selectedRequest.details.requestedLocation}</p>
-                          </div>
-                        )}
-                        {selectedRequest.type === 'amendment' && (
-                          <div>
-                            <p><strong>Original Clock Out:</strong> {selectedRequest.details.originalClockOut || 'Not recorded'}</p>
-                            <p><strong>Requested Clock Out:</strong> {selectedRequest.details.requestedClockOut}</p>
-                          </div>
-                        )}
-                        {selectedRequest.type === 'late_arrival' && (
-                          <div>
-                            <p><strong>Scheduled Time:</strong> {selectedRequest.details.scheduledTime}</p>
-                            <p><strong>Actual Time:</strong> {selectedRequest.details.actualTime}</p>
-                            <p><strong>Delay:</strong> {selectedRequest.details.delay} minutes</p>
-                          </div>
-                        )}
+                        <pre className="whitespace-pre-wrap">
+                          {JSON.stringify(selectedRequest.request_data, null, 2)}
+                        </pre>
                       </div>
                     </div>
 
@@ -304,14 +232,14 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
 
                     <div className="flex space-x-3">
                       <Button 
-                        onClick={() => handleApproval(selectedRequest.id, 'approve')}
+                        onClick={() => handleApproval(selectedRequest.id, 'approved')}
                         className="flex-1 bg-green-600 hover:bg-green-700"
                       >
                         <CheckCircle className="w-4 h-4 mr-2" />
                         Approve
                       </Button>
                       <Button 
-                        onClick={() => handleApproval(selectedRequest.id, 'reject')}
+                        onClick={() => handleApproval(selectedRequest.id, 'rejected')}
                         variant="destructive"
                         className="flex-1"
                       >
@@ -343,9 +271,9 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
                   <div key={request.id} className="p-4 border rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center space-x-2">
-                        {getTypeIcon(request.type)}
+                        {getTypeIcon(request.request_type)}
                         <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {getTypeLabel(request.type)}
+                          {getTypeLabel(request.request_type)}
                         </span>
                       </div>
                       <Badge className={getStatusColor(request.status)}>
@@ -356,22 +284,20 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
                       <div className="flex items-center space-x-2">
                         <User className="w-3 h-3 text-gray-500" />
-                        <span className="text-gray-600 dark:text-gray-400">{request.employee}</span>
+                        <span className="text-gray-600 dark:text-gray-400">
+                          {getEmployeeName(request.requester_user_id)}
+                        </span>
                       </div>
                       <div className="flex items-center space-x-2">
                         <Calendar className="w-3 h-3 text-gray-500" />
-                        <span className="text-gray-600 dark:text-gray-400">{request.date} at {request.time}</span>
+                        <span className="text-gray-600 dark:text-gray-400">
+                          {new Date(request.created_at).toLocaleDateString()}
+                        </span>
                       </div>
-                      {request.location && (
-                        <div className="flex items-center space-x-2">
-                          <MapPin className="w-3 h-3 text-gray-500" />
-                          <span className="text-gray-600 dark:text-gray-400">{request.location}</span>
-                        </div>
-                      )}
                     </div>
                     
                     <p className="text-sm text-gray-700 dark:text-gray-300 mt-2">
-                      {request.reason}
+                      {request.reason || 'No reason provided'}
                     </p>
                   </div>
                 ))}
@@ -385,6 +311,10 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="setup">
+          <ApprovalWorkflowSetup user={user} currentCompany={currentCompany} />
         </TabsContent>
       </Tabs>
     </div>

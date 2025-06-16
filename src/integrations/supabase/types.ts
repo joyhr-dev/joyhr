@@ -9,6 +9,112 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      approval_actions: {
+        Row: {
+          action: string
+          actioned_at: string
+          approver_user_id: string
+          comments: string | null
+          id: string
+          request_id: string
+          step_order: number
+        }
+        Insert: {
+          action: string
+          actioned_at?: string
+          approver_user_id: string
+          comments?: string | null
+          id?: string
+          request_id: string
+          step_order: number
+        }
+        Update: {
+          action?: string
+          actioned_at?: string
+          approver_user_id?: string
+          comments?: string | null
+          id?: string
+          request_id?: string
+          step_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_actions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_approval_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      approval_workflow_steps: {
+        Row: {
+          approver_user_id: string
+          created_at: string
+          id: string
+          is_required: boolean
+          step_order: number
+          workflow_id: string
+        }
+        Insert: {
+          approver_user_id: string
+          created_at?: string
+          id?: string
+          is_required?: boolean
+          step_order: number
+          workflow_id: string
+        }
+        Update: {
+          approver_user_id?: string
+          created_at?: string
+          id?: string
+          is_required?: boolean
+          step_order?: number
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_workflow_steps_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "approval_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      approval_workflows: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          request_type: string
+          updated_at: string
+          workflow_name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          is_active?: boolean
+          request_type: string
+          updated_at?: string
+          workflow_name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          request_type?: string
+          updated_at?: string
+          workflow_name?: string
+        }
+        Relationships: []
+      }
       attendance_activity_changes: {
         Row: {
           attendance_record_id: string
@@ -44,6 +150,59 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      attendance_approval_requests: {
+        Row: {
+          company_id: string
+          completed_at: string | null
+          created_at: string
+          current_step: number
+          id: string
+          reason: string | null
+          request_data: Json
+          request_type: string
+          requester_user_id: string
+          status: string
+          updated_at: string
+          workflow_id: string
+        }
+        Insert: {
+          company_id: string
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          id?: string
+          reason?: string | null
+          request_data: Json
+          request_type: string
+          requester_user_id: string
+          status?: string
+          updated_at?: string
+          workflow_id: string
+        }
+        Update: {
+          company_id?: string
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          id?: string
+          reason?: string | null
+          request_data?: Json
+          request_type?: string
+          requester_user_id?: string
+          status?: string
+          updated_at?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_approval_requests_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "approval_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       attendance_records: {
         Row: {
