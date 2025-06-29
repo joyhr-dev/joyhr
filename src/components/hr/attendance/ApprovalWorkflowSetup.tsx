@@ -10,12 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminEmployees } from "@/hooks/useAdminEmployees";
 import { ApprovalWorkflow, ApprovalWorkflowStep } from "@/types/approval";
+import { Company } from "@/types/company";
 
 interface User {
-  id: string;
-}
-
-interface Company {
   id: string;
 }
 
@@ -67,7 +64,13 @@ export const ApprovalWorkflowSetup = ({ user, currentCompany }: ApprovalWorkflow
 
       if (stepsError) throw stepsError;
 
-      setWorkflows(workflowData || []);
+      // Type assertion to ensure proper typing for workflows
+      const typedWorkflows = workflowData?.map(item => ({
+        ...item,
+        request_type: item.request_type as 'location_request' | 'time_amendment' | 'late_arrival' | 'early_departure'
+      })) || [];
+
+      setWorkflows(typedWorkflows);
       
       // Group steps by workflow_id
       const groupedSteps: Record<string, ApprovalWorkflowStep[]> = {};
