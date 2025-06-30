@@ -38,15 +38,6 @@ export interface EmployeeFormData {
   accountNumber: string;
   basicSalary: string;
   allowances: string;
-  // New approval fields
-  leaveFirstApprover?: string;
-  leaveSecondApprover?: string;
-  claimsFirstApprover?: string;
-  claimsSecondApprover?: string;
-  timeOffFirstApprover?: string;
-  timeOffSecondApprover?: string;
-  overtimeFirstApprover?: string;
-  overtimeSecondApprover?: string;
 }
 
 export const useEmployees = () => {
