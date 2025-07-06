@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   CheckCircle,
   Settings,
-  Edit
+  Edit,
+  Download,
+  Upload
 } from "lucide-react";
 
 interface User {
@@ -149,13 +151,29 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
         </Card>
       </div>
 
-      {/* Additional Management Tabs */}
+      {/* Management Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="calculator">Tax Calculator</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Processing</TabsTrigger>
           <TabsTrigger value="reports">Tax Reports</TabsTrigger>
           <TabsTrigger value="compliance">Compliance</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="calculator" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Calculator className="w-5 h-5" />
+                <span>Individual Tax Calculator</span>
+              </CardTitle>
+              <CardDescription>Calculate MTD/PCB for individual employees with full LHDN 2025 compliance</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TaxCalculatorWidget user={user} />
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="bulk" className="mt-6">
           <Card>
@@ -167,14 +185,23 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
               <CardDescription>Process MTD/PCB calculations for multiple employees using the same calculation engine</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-12 text-gray-500">
-                <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg font-medium mb-2">Bulk Processing</p>
-                <p className="mb-4">Upload employee data to calculate MTD/PCB for multiple employees using the same LHDN 2025 compliant calculator</p>
-                <Button variant="outline">
-                  <FileText className="w-4 h-4 mr-2" />
-                  Upload Employee Data
-                </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <h4 className="font-medium">Upload Employee Data</h4>
+                  <p className="text-sm text-gray-600">Upload CSV or Excel file with employee salary and relief information</p>
+                  <Button variant="outline" className="w-full">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Employee Data
+                  </Button>
+                </div>
+                <div className="space-y-4">
+                  <h4 className="font-medium">Download Results</h4>
+                  <p className="text-sm text-gray-600">Export calculated MTD/PCB results for payroll processing</p>
+                  <Button variant="outline" className="w-full">
+                    <Download className="w-4 h-4 mr-2" />
+                    Download Tax Results
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
