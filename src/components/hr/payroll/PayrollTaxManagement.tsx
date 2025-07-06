@@ -11,7 +11,9 @@ import {
   Users,
   TrendingUp,
   AlertTriangle,
-  CheckCircle
+  CheckCircle,
+  Settings,
+  Edit
 } from "lucide-react";
 
 interface User {
@@ -42,23 +44,59 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Payroll Tax Management</h2>
-          <p className="text-gray-600">Malaysian MTD/PCB calculation and compliance management</p>
+          <h2 className="text-3xl font-bold text-gray-900">Malaysian Tax Calculator & Management</h2>
+          <p className="text-gray-600 mt-1">Complete MTD/PCB calculation system with LHDN 2025 compliance and Budget 2025 amendments</p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3">
           <Badge variant="outline" className="flex items-center space-x-1">
             <CheckCircle className="w-4 h-4 text-green-500" />
             <span>LHDN 2025 Compliant</span>
           </Badge>
-          <Badge variant="secondary">
-            Budget 2025 Updated
+          <Badge variant="secondary" className="flex items-center space-x-1">
+            <TrendingUp className="w-4 h-4" />
+            <span>Budget 2025 Updated</span>
           </Badge>
+          <Button variant="outline" size="sm">
+            <Edit className="w-4 h-4 mr-2" />
+            Edit Calculator
+          </Button>
         </div>
       </div>
 
+      {/* Prominent Tax Calculator Section */}
+      <Card className="border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Calculator className="w-6 h-6 text-blue-600" />
+              </div>
+              <div>
+                <CardTitle className="text-xl text-blue-900">Malaysian MTD/PCB Tax Calculator</CardTitle>
+                <CardDescription className="text-blue-700">
+                  Calculate monthly tax deductions with full LHDN compliance and Budget 2025 relief updates
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Badge className="bg-green-100 text-green-800 border-green-300">
+                Live Calculator
+              </Badge>
+              <Button variant="outline" size="sm">
+                <Settings className="w-4 h-4 mr-2" />
+                Configure
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <TaxCalculatorWidget user={user} />
+        </CardContent>
+      </Card>
+
       {/* Tax Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
@@ -71,7 +109,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total MTD/PCB</CardTitle>
             <Calculator className="h-4 w-4 text-muted-foreground" />
@@ -84,7 +122,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Average MTD</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -97,7 +135,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Compliance Status</CardTitle>
             <CheckCircle className="h-4 w-4 text-green-500" />
@@ -111,18 +149,13 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
         </Card>
       </div>
 
-      {/* Main Content Tabs */}
+      {/* Additional Management Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="calculator">Tax Calculator</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="bulk">Bulk Processing</TabsTrigger>
           <TabsTrigger value="reports">Tax Reports</TabsTrigger>
           <TabsTrigger value="compliance">Compliance</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="calculator" className="mt-6">
-          <TaxCalculatorWidget user={user} />
-        </TabsContent>
 
         <TabsContent value="bulk" className="mt-6">
           <Card>
@@ -131,13 +164,13 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <Users className="w-5 h-5" />
                 <span>Bulk Tax Processing</span>
               </CardTitle>
-              <CardDescription>Process MTD/PCB calculations for multiple employees</CardDescription>
+              <CardDescription>Process MTD/PCB calculations for multiple employees using the same calculation engine</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="text-center py-12 text-gray-500">
                 <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <p className="text-lg font-medium mb-2">Bulk Processing</p>
-                <p className="mb-4">Upload employee data to calculate MTD/PCB for multiple employees simultaneously</p>
+                <p className="mb-4">Upload employee data to calculate MTD/PCB for multiple employees using the same LHDN 2025 compliant calculator</p>
                 <Button variant="outline">
                   <FileText className="w-4 h-4 mr-2" />
                   Upload Employee Data
@@ -154,31 +187,31 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <FileText className="w-5 h-5" />
                 <span>Tax Reports</span>
               </CardTitle>
-              <CardDescription>Generate comprehensive tax reports and summaries</CardDescription>
+              <CardDescription>Generate comprehensive tax reports based on calculator results</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Card className="p-4">
+                <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Monthly MTD Summary</h4>
                   <p className="text-sm text-gray-600 mb-4">Detailed breakdown of monthly tax deductions by department</p>
                   <Button variant="outline" size="sm">Generate Report</Button>
                 </Card>
                 
-                <Card className="p-4">
+                <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Annual Tax Projection</h4>
                   <p className="text-sm text-gray-600 mb-4">Projected annual tax liability and planning insights</p>
                   <Button variant="outline" size="sm">Generate Report</Button>
                 </Card>
                 
-                <Card className="p-4">
-                  <h4 className="font-medium mb-2">Relief Utilization</h4>
+                <Card className="p-4 hover:shadow-md transition-shadow">
+                  <h4 className="font-medium mb-2">Relief Utilization Analysis</h4>
                   <p className="text-sm text-gray-600 mb-4">Analysis of tax relief claims and optimization opportunities</p>
                   <Button variant="outline" size="sm">Generate Report</Button>
                 </Card>
                 
-                <Card className="p-4">
-                  <h4 className="font-medium mb-2">Compliance Report</h4>
-                  <p className="text-sm text-gray-600 mb-4">LHDN compliance status and audit trail</p>
+                <Card className="p-4 hover:shadow-md transition-shadow">
+                  <h4 className="font-medium mb-2">LHDN Compliance Report</h4>
+                  <p className="text-sm text-gray-600 mb-4">Compliance status and audit trail documentation</p>
                   <Button variant="outline" size="sm">Generate Report</Button>
                 </Card>
               </div>
@@ -191,9 +224,9 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <AlertTriangle className="w-5 h-5" />
-                <span>Compliance Dashboard</span>
+                <span>LHDN Compliance Dashboard</span>
               </CardTitle>
-              <CardDescription>Monitor LHDN compliance and regulatory requirements</CardDescription>
+              <CardDescription>Monitor compliance status and regulatory requirements for the tax calculator</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
@@ -202,58 +235,79 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Tax Calculations</span>
+                      <span className="font-medium text-green-800">Calculator Engine</span>
                     </div>
-                    <p className="text-sm text-green-700">All calculations compliant with LHDN 2025 standards</p>
+                    <p className="text-sm text-green-700">All calculations compliant with LHDN 2025 computerized method</p>
                   </div>
                   
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Relief Limits</span>
+                      <span className="font-medium text-green-800">Budget 2025 Relief Limits</span>
                     </div>
-                    <p className="text-sm text-green-700">Budget 2025 relief limits properly applied</p>
+                    <p className="text-sm text-green-700">All enhanced relief limits properly implemented</p>
                   </div>
                   
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Documentation</span>
+                      <span className="font-medium text-green-800">Calculation Accuracy</span>
                     </div>
-                    <p className="text-sm text-green-700">Audit trail and documentation complete</p>
+                    <p className="text-sm text-green-700">Progressive tax brackets and formulas verified</p>
                   </div>
                 </div>
 
-                {/* Key Updates */}
+                {/* Budget 2025 Key Updates */}
                 <div>
-                  <h4 className="font-medium mb-4">Budget 2025 Key Updates Applied</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                      <div>
-                        <p className="font-medium text-sm">Education Relief: RM7,000 → RM8,000</p>
-                        <p className="text-xs text-gray-600">Increased limit for education expenses</p>
+                  <h4 className="font-medium mb-4 flex items-center">
+                    <TrendingUp className="w-4 h-4 mr-2" />
+                    Budget 2025 Key Updates Implemented
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-3">
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">Education Relief: RM7,000 → RM8,000</p>
+                          <p className="text-xs text-gray-600">Increased limit for education expenses</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">Medical Relief: Enhanced to RM10,000</p>
+                          <p className="text-xs text-gray-600">Expanded medical expenses coverage</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">Life Insurance: RM6,000 → RM7,000</p>
+                          <p className="text-xs text-gray-600">Increased life insurance relief limit</p>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                      <div>
-                        <p className="font-medium text-sm">Medical Relief: Enhanced coverage up to RM10,000</p>
-                        <p className="text-xs text-gray-600">Expanded medical expenses coverage</p>
+                    <div className="space-y-3">
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">EV Charging Relief: NEW RM2,500</p>
+                          <p className="text-xs text-gray-600">New relief for electric vehicle charging facilities</p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                      <div>
-                        <p className="font-medium text-sm">Life Insurance: RM6,000 → RM7,000</p>
-                        <p className="text-xs text-gray-600">Increased life insurance relief limit</p>
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">SSPN Relief: RM8,000 → RM10,000</p>
+                          <p className="text-xs text-gray-600">Increased education savings relief</p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                      <div>
-                        <p className="font-medium text-sm">EV Charging Relief: New RM2,500 limit</p>
-                        <p className="text-xs text-gray-600">New relief for electric vehicle charging facilities</p>
+                      <div className="flex items-start space-x-3">
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div>
+                          <p className="font-medium text-sm">First Home Loan: RM10,000 → RM12,000</p>
+                          <p className="text-xs text-gray-600">Increased interest relief for first home</p>
+                        </div>
                       </div>
                     </div>
                   </div>
