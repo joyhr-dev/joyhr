@@ -6,18 +6,10 @@ import { PayrollReports } from "./PayrollReports";
 import { PayrollSettings } from "./PayrollSettings";
 import { Payslips } from "./Payslips";
 import { PayrollFileGeneration } from "./PayrollFileGeneration";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  position: string;
-}
+import { AppUser } from "@/types/user";
 
 interface PayrollContentProps {
-  user: User;
+  user: AppUser;
   payrollSubTab: string;
 }
 
