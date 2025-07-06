@@ -48,17 +48,7 @@ export const Sidebar = ({
   const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
 
   return (
-    <aside className="w-64 bg-gradient-to-b from-slate-50 to-gray-100/50 dark:from-gray-900 dark:to-gray-950 border-r border-gray-200/60 dark:border-gray-700/50 h-screen overflow-y-auto overflow-x-hidden relative backdrop-blur-sm scrollbar-hide">
-      <style jsx>{`
-        .scrollbar-hide {
-          -ms-overflow-style: none;  /* IE and Edge */
-          scrollbar-width: none;  /* Firefox */
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;  /* Chrome, Safari and Opera */
-        }
-      `}</style>
-      
+    <aside className="w-64 bg-gradient-to-b from-slate-50 to-gray-100/50 dark:from-gray-900 dark:to-gray-950 border-r border-gray-200/60 dark:border-gray-700/50 h-screen overflow-y-auto overflow-x-hidden relative backdrop-blur-sm scrollbar-thin scrollbar-track-transparent scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 hover:scrollbar-thumb-gray-400 dark:hover:scrollbar-thumb-gray-500">
       {/* Subtle gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/20 via-transparent to-slate-100/30 dark:from-gray-800/20 dark:to-gray-900/30 pointer-events-none"></div>
       
