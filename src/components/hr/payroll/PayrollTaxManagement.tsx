@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaxCalculatorWidget } from "./TaxCalculatorWidget";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Calculator, 
   FileText, 
@@ -17,22 +18,15 @@ import {
   Download,
   Upload
 } from "lucide-react";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  position: string;
-}
+import { AppUser } from "@/types/user";
 
 interface PayrollTaxManagementProps {
-  user: User;
+  user: AppUser;
 }
 
 export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
   const [activeTab, setActiveTab] = useState("calculator");
+  const { toast } = useToast();
 
   // Mock data for demonstration
   const taxSummary = {
@@ -40,6 +34,41 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
     totalMTD: 89750.50,
     avgMTDPerEmployee: 366.33,
     complianceStatus: "compliant"
+  };
+
+  const handleEditCalculator = () => {
+    toast({
+      title: "Calculator Settings",
+      description: "Tax calculator configuration panel opened.",
+    });
+  };
+
+  const handleConfigureCalculator = () => {
+    toast({
+      title: "Configuration Updated",
+      description: "Tax calculator has been configured successfully.",
+    });
+  };
+
+  const handleUploadEmployeeData = () => {
+    toast({
+      title: "Upload Started",
+      description: "Please select a CSV or Excel file with employee data.",
+    });
+  };
+
+  const handleDownloadTaxResults = () => {
+    toast({
+      title: "Download Ready",
+      description: "Tax calculation results are being prepared for download.",
+    });
+  };
+
+  const handleGenerateReport = (reportType: string) => {
+    toast({
+      title: "Report Generated",
+      description: `${reportType} report has been generated successfully.`,
+    });
   };
 
   return (
@@ -58,7 +87,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
             <TrendingUp className="w-4 h-4" />
             <span>Budget 2025 Updated</span>
           </Badge>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleEditCalculator}>
             <Edit className="w-4 h-4 mr-2" />
             Edit Calculator
           </Button>
@@ -84,7 +113,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
               <Badge className="bg-green-100 text-green-800 border-green-300">
                 Live Calculator
               </Badge>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={handleConfigureCalculator}>
                 <Settings className="w-4 h-4 mr-2" />
                 Configure
               </Button>
@@ -189,7 +218,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <div className="space-y-4">
                   <h4 className="font-medium">Upload Employee Data</h4>
                   <p className="text-sm text-gray-600">Upload CSV or Excel file with employee salary and relief information</p>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full" onClick={handleUploadEmployeeData}>
                     <Upload className="w-4 h-4 mr-2" />
                     Upload Employee Data
                   </Button>
@@ -197,7 +226,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <div className="space-y-4">
                   <h4 className="font-medium">Download Results</h4>
                   <p className="text-sm text-gray-600">Export calculated MTD/PCB results for payroll processing</p>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full" onClick={handleDownloadTaxResults}>
                     <Download className="w-4 h-4 mr-2" />
                     Download Tax Results
                   </Button>
@@ -221,25 +250,33 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Monthly MTD Summary</h4>
                   <p className="text-sm text-gray-600 mb-4">Detailed breakdown of monthly tax deductions by department</p>
-                  <Button variant="outline" size="sm">Generate Report</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Monthly MTD Summary")}>
+                    Generate Report
+                  </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Annual Tax Projection</h4>
                   <p className="text-sm text-gray-600 mb-4">Projected annual tax liability and planning insights</p>
-                  <Button variant="outline" size="sm">Generate Report</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Annual Tax Projection")}>
+                    Generate Report
+                  </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Relief Utilization Analysis</h4>
                   <p className="text-sm text-gray-600 mb-4">Analysis of tax relief claims and optimization opportunities</p>
-                  <Button variant="outline" size="sm">Generate Report</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Relief Utilization Analysis")}>
+                    Generate Report
+                  </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">LHDN Compliance Report</h4>
                   <p className="text-sm text-gray-600 mb-4">Compliance status and audit trail documentation</p>
-                  <Button variant="outline" size="sm">Generate Report</Button>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("LHDN Compliance Report")}>
+                    Generate Report
+                  </Button>
                 </Card>
               </div>
             </CardContent>

@@ -23,19 +23,11 @@ import {
   Filter
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  avatar: string;
-  department: string;
-  position: string;
-}
+import { useReportExport, ReportData } from "@/utils/reportExports";
+import { AppUser } from "@/types/user";
 
 interface AttendanceReportsProps {
-  user: User;
+  user: AppUser;
 }
 
 interface ReportData {
@@ -51,6 +43,7 @@ interface ReportData {
 
 export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
   const { toast } = useToast();
+  const { exportReport } = useReportExport();
   
   const [reportType, setReportType] = useState("summary");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
@@ -129,6 +122,39 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
 
   const stats = getSummaryStats();
 
+  const generateAttendanceReportData = (): ReportData => {
+    const filteredData = selectedDepartment === "all" 
+      ? reportData 
+      : reportData.filter(emp => emp.department === selectedDepartment);
+    
+    const reportTypeLabel = reportTypes.find(t => t.value === reportType)?.label || reportType;
+    
+    return {
+      title: `${reportTypeLabel} - ${dateRange.start} to ${dateRange.end}`,
+      headers: ["Employee", "Department", "Total Hours", "Working Days", "Late Count", "Absent Days", "Overtime Hours", "Average Hours"],
+      data: filteredData.map(emp => [
+        emp.employee,
+        emp.department,
+        emp.totalHours,
+        emp.workingDays,
+        emp.lateCount,
+        emp.absentCount,
+        emp.overtimeHours,
+        emp.averageHours.toFixed(1)
+      ]),
+      summary: {
+        "Report Type": reportTypeLabel,
+        "Date Range": `${dateRange.start} to ${dateRange.end}`,
+        "Total Employees": filteredData.length,
+        "Total Hours Worked": filteredData.reduce((sum, emp) => sum + emp.totalHours, 0),
+        "Total Late Arrivals": filteredData.reduce((sum, emp) => sum + emp.lateCount, 0),
+        "Total Absent Days": filteredData.reduce((sum, emp) => sum + emp.absentCount, 0),
+        "Total Overtime Hours": filteredData.reduce((sum, emp) => sum + emp.overtimeHours, 0),
+        "Department Filter": selectedDepartment === "all" ? "All Departments" : selectedDepartment
+      }
+    };
+  };
+
   const generateReport = () => {
     toast({
       title: "Report Generated",
@@ -136,11 +162,9 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
     });
   };
 
-  const exportReport = (format: string) => {
-    toast({
-      title: "Export Started",
-      description: `Report is being exported as ${format.toUpperCase()}. You'll receive a download link shortly.`
-    });
+  const handleExportReport = (format: 'pdf' | 'csv' | 'excel') => {
+    const attendanceReportData = generateAttendanceReportData();
+    exportReport(attendanceReportData, format);
   };
 
   const getStatusBadge = (value: number, type: string) => {
@@ -228,11 +252,15 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
               <BarChart3 className="w-4 h-4 mr-2" />
               Generate Report
             </Button>
-            <Button variant="outline" onClick={() => exportReport('pdf')}>
+            <Button variant="outline" onClick={() => handleExportReport('pdf')}>
               <Download className="w-4 h-4 mr-2" />
               Export PDF
             </Button>
-            <Button variant="outline" onClick={() => exportReport('excel')}>
+            <Button variant="outline" onClick={() => handleExportReport('csv')}>
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </Button>
+            <Button variant="outline" onClick={() => handleExportReport('excel')}>
               <Download className="w-4 h-4 mr-2" />
               Export Excel
             </Button>
@@ -291,13 +319,31 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
       {/* Detailed Report Data */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-            <span>Attendance Report Data</span>
-          </CardTitle>
-          <CardDescription>
-            {reportTypes.find(t => t.value === reportType)?.label} for {dateRange.start} to {dateRange.end}
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center space-x-2">
+                <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                <span>Attendance Report Data</span>
+              </CardTitle>
+              <CardDescription>
+                {reportTypes.find(t => t.value === reportType)?.label} for {dateRange.start} to {dateRange.end}
+              </CardDescription>
+            </div>
+            <div className="flex space-x-2">
+              <Button variant="outline" size="sm" onClick={() => handleExportReport('pdf')}>
+                <Download className="w-4 h-4 mr-2" />
+                PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleExportReport('csv')}>
+                <Download className="w-4 h-4 mr-2" />
+                CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleExportReport('excel')}>
+                <Download className="w-4 h-4 mr-2" />
+                Excel
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -357,19 +403,28 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Button variant="outline" className="h-16" onClick={() => setReportType("overtime")}>
+            <Button variant="outline" className="h-16" onClick={() => {
+              setReportType("overtime"); 
+              generateReport();
+            }}>
               <div className="text-center">
                 <TrendingUp className="w-6 h-6 mx-auto mb-1" />
                 <div>Overtime Report</div>
               </div>
             </Button>
-            <Button variant="outline" className="h-16" onClick={() => setReportType("late")}>
+            <Button variant="outline" className="h-16" onClick={() => {
+              setReportType("late");
+              generateReport();
+            }}>
               <div className="text-center">
                 <Clock className="w-6 h-6 mx-auto mb-1" />
                 <div>Late Arrivals</div>
               </div>
             </Button>
-            <Button variant="outline" className="h-16" onClick={() => setReportType("department")}>
+            <Button variant="outline" className="h-16" onClick={() => {
+              setReportType("department");
+              generateReport();
+            }}>
               <div className="text-center">
                 <Users className="w-6 h-6 mx-auto mb-1" />
                 <div>Department Summary</div>

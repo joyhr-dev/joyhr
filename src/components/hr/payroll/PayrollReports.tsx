@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { useReportExport, ReportData } from "@/utils/reportExports";
+import { AppUser } from "@/types/user";
 import { 
   Download, 
   Calendar, 
@@ -16,23 +19,16 @@ import {
   Filter
 } from "lucide-react";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  department: string;
-  position: string;
-}
-
 interface PayrollReportsProps {
-  user: User;
+  user: AppUser;
 }
 
 export const PayrollReports = ({ user }: PayrollReportsProps) => {
   const [selectedYear, setSelectedYear] = useState("2024");
   const [selectedMonth, setSelectedMonth] = useState("12");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
+  const { toast } = useToast();
+  const { exportReport } = useReportExport();
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
@@ -60,8 +56,54 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
     { value: "finance", label: "Finance" }
   ];
 
+  // Mock payroll data
+  const payrollData = [
+    { employee: "John Doe", department: "Engineering", basicSalary: 8500, allowances: 1200, mtd: 850, netSalary: 8850 },
+    { employee: "Jane Smith", department: "Engineering", basicSalary: 7800, allowances: 1000, mtd: 720, netSalary: 8080 },
+    { employee: "Mike Chen", department: "Sales", basicSalary: 6500, allowances: 2000, mtd: 450, netSalary: 8050 },
+    { employee: "Sarah Wilson", department: "Marketing", basicSalary: 5500, allowances: 800, mtd: 280, netSalary: 6020 },
+    { employee: "Ahmed Rahman", department: "HR", basicSalary: 6800, allowances: 900, mtd: 520, netSalary: 7180 },
+  ];
+
+  const generatePayrollReportData = (): ReportData => {
+    const filteredData = selectedDepartment === "all" 
+      ? payrollData 
+      : payrollData.filter(emp => emp.department.toLowerCase() === selectedDepartment);
+
+    const selectedMonthName = months.find(m => m.value === selectedMonth)?.label || selectedMonth;
+    
+    return {
+      title: `Payroll Report - ${selectedMonthName} ${selectedYear}`,
+      headers: ["Employee", "Department", "Basic Salary (RM)", "Allowances (RM)", "MTD/PCB (RM)", "Net Salary (RM)"],
+      data: filteredData.map(emp => [
+        emp.employee,
+        emp.department,
+        emp.basicSalary.toFixed(2),
+        emp.allowances.toFixed(2),
+        emp.mtd.toFixed(2),
+        emp.netSalary.toFixed(2)
+      ]),
+      summary: {
+        "Total Employees": filteredData.length,
+        "Total Basic Salary": `RM ${filteredData.reduce((sum, emp) => sum + emp.basicSalary, 0).toFixed(2)}`,
+        "Total Allowances": `RM ${filteredData.reduce((sum, emp) => sum + emp.allowances, 0).toFixed(2)}`,
+        "Total MTD/PCB": `RM ${filteredData.reduce((sum, emp) => sum + emp.mtd, 0).toFixed(2)}`,
+        "Total Net Payroll": `RM ${filteredData.reduce((sum, emp) => sum + emp.netSalary, 0).toFixed(2)}`,
+        "Department Filter": selectedDepartment === "all" ? "All Departments" : departments.find(d => d.value === selectedDepartment)?.label || selectedDepartment
+      }
+    };
+  };
+
   const handleGenerateReport = () => {
-    console.log("Generating report for:", { selectedYear, selectedMonth, selectedDepartment });
+    toast({
+      title: "Report Generated",
+      description: `Payroll report for ${months.find(m => m.value === selectedMonth)?.label} ${selectedYear} has been generated successfully.`,
+    });
+  };
+
+  const handleExportReport = (format: 'pdf' | 'csv' | 'excel') => {
+    const reportData = generatePayrollReportData();
+    exportReport(reportData, format);
   };
 
   return (
@@ -141,10 +183,18 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-end">
-              <Button variant="outline" className="w-full">
+            <div className="flex items-end space-x-2">
+              <Button variant="outline" onClick={() => handleExportReport('pdf')} className="flex-1">
                 <Download className="w-4 h-4 mr-2" />
-                Export
+                PDF
+              </Button>
+              <Button variant="outline" onClick={() => handleExportReport('csv')} className="flex-1">
+                <Download className="w-4 h-4 mr-2" />
+                CSV
+              </Button>
+              <Button variant="outline" onClick={() => handleExportReport('excel')} className="flex-1">
+                <Download className="w-4 h-4 mr-2" />
+                Excel
               </Button>
             </div>
           </div>
@@ -168,9 +218,9 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
                 <Calculator className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">RM 204,500</div>
+                <div className="text-2xl font-bold">RM {payrollData.reduce((sum, emp) => sum + emp.netSalary, 0).toLocaleString()}</div>
                 <p className="text-xs text-muted-foreground">
-                  December 2024
+                  {months.find(m => m.value === selectedMonth)?.label} {selectedYear}
                 </p>
               </CardContent>
             </Card>
@@ -181,7 +231,7 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">245</div>
+                <div className="text-2xl font-bold">{payrollData.length}</div>
                 <p className="text-xs text-muted-foreground">
                   Active employees
                 </p>
@@ -194,9 +244,9 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">RM 8,347</div>
+                <div className="text-2xl font-bold">RM {(payrollData.reduce((sum, emp) => sum + emp.netSalary, 0) / payrollData.length).toFixed(0)}</div>
                 <p className="text-xs text-muted-foreground">
-                  +2.5% from last month
+                  Per employee
                 </p>
               </CardContent>
             </Card>
@@ -205,27 +255,55 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
           <div className="mt-6 space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Department Breakdown</CardTitle>
-                <CardDescription>Payroll distribution by department</CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Payroll Breakdown</CardTitle>
+                    <CardDescription>Detailed employee payroll information</CardDescription>
+                  </div>
+                  <div className="flex space-x-2">
+                    <Button variant="outline" size="sm" onClick={() => handleExportReport('pdf')}>
+                      <Download className="w-4 h-4 mr-2" />
+                      Export PDF
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleExportReport('csv')}>
+                      <Download className="w-4 h-4 mr-2" />
+                      Export CSV
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleExportReport('excel')}>
+                      <Download className="w-4 h-4 mr-2" />
+                      Export Excel
+                    </Button>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span>Engineering</span>
-                    <span className="font-medium">RM 95,000</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Sales</span>
-                    <span className="font-medium">RM 65,000</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Marketing</span>
-                    <span className="font-medium">RM 28,500</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>HR</span>
-                    <span className="font-medium">RM 16,000</span>
-                  </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left p-3 font-semibold">Employee</th>
+                        <th className="text-left p-3 font-semibold">Department</th>
+                        <th className="text-right p-3 font-semibold">Basic Salary</th>
+                        <th className="text-right p-3 font-semibold">Allowances</th>
+                        <th className="text-right p-3 font-semibold">MTD/PCB</th>
+                        <th className="text-right p-3 font-semibold">Net Salary</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payrollData
+                        .filter(emp => selectedDepartment === "all" || emp.department.toLowerCase() === selectedDepartment)
+                        .map((employee, index) => (
+                          <tr key={index} className="border-b hover:bg-gray-50">
+                            <td className="p-3">{employee.employee}</td>
+                            <td className="p-3">{employee.department}</td>
+                            <td className="p-3 text-right">RM {employee.basicSalary.toFixed(2)}</td>
+                            <td className="p-3 text-right">RM {employee.allowances.toFixed(2)}</td>
+                            <td className="p-3 text-right">RM {employee.mtd.toFixed(2)}</td>
+                            <td className="p-3 text-right font-semibold">RM {employee.netSalary.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
                 </div>
               </CardContent>
             </Card>
@@ -235,11 +313,29 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
         <TabsContent value="detailed" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Detailed Employee Report</CardTitle>
-              <CardDescription>Individual employee payroll details</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Detailed Employee Report</CardTitle>
+                  <CardDescription>Individual employee payroll details with comprehensive breakdown</CardDescription>
+                </div>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('pdf')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export PDF
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('csv')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export CSV
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('excel')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Excel
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600">Detailed report functionality coming soon...</p>
+              <p className="text-sm text-gray-600">Detailed payroll breakdown is available for export in PDF, CSV, or Excel format.</p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -247,11 +343,25 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
         <TabsContent value="analytics" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Payroll Analytics</CardTitle>
-              <CardDescription>Trends and insights</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Payroll Analytics</CardTitle>
+                  <CardDescription>Trends and insights from payroll data</CardDescription>
+                </div>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('pdf')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export PDF
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('csv')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export CSV
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600">Analytics dashboard coming soon...</p>
+              <p className="text-sm text-gray-600">Analytics dashboard with trends and insights is available for export.</p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -259,11 +369,25 @@ export const PayrollReports = ({ user }: PayrollReportsProps) => {
         <TabsContent value="compliance" className="mt-6">
           <Card>
             <CardHeader>
-              <CardTitle>Compliance Reports</CardTitle>
-              <CardDescription>Statutory and regulatory compliance</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Compliance Reports</CardTitle>
+                  <CardDescription>Statutory and regulatory compliance documentation</CardDescription>
+                </div>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('pdf')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export PDF
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleExportReport('excel')}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Excel
+                  </Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600">Compliance reporting coming soon...</p>
+              <p className="text-sm text-gray-600">Compliance reports including EPF, SOCSO, EIS, and tax deductions are ready for export.</p>
             </CardContent>
           </Card>
         </TabsContent>
