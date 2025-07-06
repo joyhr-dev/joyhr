@@ -58,17 +58,26 @@ export const useOnboardingSubmission = ({ user, onEmployeeAdded }: UseOnboarding
 
       if (canCreateDirectly) {
         // Create employee directly and send invitation
-        await createEmployee(formData);
-
-        // Provide companyCode and employeeId to the invitation!
-        await sendInvitationEmail(
-          formData.email,
-          formData.fullName,
-          currentCompany.code,
-          formData.employeeId // This may be undefined but will be provided if available
-        );
+        const employeeData = await createEmployee(formData);
+        
+        if (employeeData && employeeData[0]) {
+          // Use the created employee's ID for the invitation
+          await sendInvitationEmail(
+            formData.email,
+            formData.fullName,
+            currentCompany.code,
+            employeeData[0].id // Pass the actual employee ID
+          );
+        } else {
+          // Fallback if no employee ID is returned
+          await sendInvitationEmail(
+            formData.email,
+            formData.fullName,
+            currentCompany.code
+          );
+        }
       } else {
-        // Save as pending application for review
+        // Save as pending application for review - this creates the onboarding application
         await saveOnboardingApplication({
           ...formData,
           submittedBy: user.id,

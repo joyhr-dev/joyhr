@@ -1,83 +1,119 @@
 
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { sendInvitationEmail } from "./onboardingService";
-import { useCompanyData } from "@/hooks/useCompanyData";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useCompanyData } from "@/hooks/useCompanyData";
+import { saveOnboardingApplication, sendInvitationEmail } from "./onboardingService";
 
-export const useOnboardingInvitation = (onInvitationSent?: () => void) => {
+export const useOnboardingInvitation = (onEmployeeAdded?: () => void) => {
   const [isSendingInvitation, setIsSendingInvitation] = useState(false);
   const { toast } = useToast();
   const { currentCompany } = useCompanyData();
 
   const sendInvitation = async (email: string, fullName: string) => {
-    if (!email) {
+    if (!email || !fullName) {
       toast({
-        title: "Email Required",
-        description: "Please provide an email address to send the invitation.",
+        title: "Missing Information",
+        description: "Please provide both email and full name.",
         variant: "destructive",
       });
       return;
     }
 
-    if (!fullName) {
+    if (!currentCompany) {
       toast({
-        title: "Name Required",
-        description: "Please provide the employee's full name before sending the invitation.",
+        title: "Error",
+        description: "No company selected. Please contact your administrator.",
         variant: "destructive",
       });
       return;
-    }
-    
-    if (!currentCompany) {
-        toast({
-            title: "Error",
-            description: "No active company selected. Please select a company first.",
-            variant: "destructive",
-        });
-        return;
     }
 
     setIsSendingInvitation(true);
-    
+
     try {
-      // 1. Create a minimal employee record first
-      const { data: newEmployee, error: createError } = await supabase
-        .from('employees')
-        .insert({
-          full_name: fullName,
-          email: email,
-          company_id: currentCompany.id,
-          job_title: 'Invited', // Default value
-          department: 'Unassigned', // Default value
-          start_date: new Date().toISOString().split('T')[0], // Default value
-        })
-        .select('id')
+      // Check if user has admin privileges
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
+        throw new Error("User not authenticated");
+      }
+
+      const { data: userRole } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
         .single();
-      
-      if (createError) throw createError;
-      if (!newEmployee) throw new Error("Failed to create employee record.");
 
-      // 2. Send invitation email with employeeId to link the user
-      await sendInvitationEmail(
-        email, 
-        fullName, 
-        currentCompany.code, 
-        newEmployee.id, 
-        window.location.origin
-      );
-      
-      toast({
-        title: "Invitation Sent",
-        description: `An invitation email has been sent to ${email}. The employee can use this to register and access their account.`,
-      });
+      const canInviteDirectly = userRole?.role === 'company_admin' || userRole?.role === 'hr_admin';
 
-      onInvitationSent?.();
+      if (canInviteDirectly) {
+        // Send direct invitation for admin users
+        await sendInvitationEmail(email, fullName, currentCompany.code);
+        
+        toast({
+          title: "Invitation Sent",
+          description: `Invitation has been sent to ${email}. They will receive an email with registration instructions.`,
+        });
+      } else {
+        // Create onboarding application for non-admin users
+        const basicFormData = {
+          fullName,
+          email,
+          jobTitle: "To be assigned", // Required field
+          department: "To be assigned", // Required field
+          startDate: new Date().toISOString().split('T')[0], // Required field
+          // Set other required fields to default values
+          icNumber: "",
+          passportNumber: "",
+          dateOfBirth: "",
+          gender: "",
+          nationality: "Malaysian",
+          maritalStatus: "",
+          race: "",
+          religion: "",
+          employeeId: "",
+          employmentType: "Permanent",
+          probationPeriod: "3",
+          reportingManager: "",
+          workLocation: "",
+          epfNumber: "",
+          socsoNumber: "",
+          eisNumber: "",
+          taxNumber: "",
+          address: "",
+          city: "",
+          state: "",
+          postcode: "",
+          phone: "",
+          emergencyContactName: "",
+          emergencyContactRelation: "",
+          emergencyContactPhone: "",
+          bankName: "",
+          accountNumber: "",
+          basicSalary: "",
+          allowances: "",
+        };
+
+        await saveOnboardingApplication({
+          ...basicFormData,
+          submittedBy: user.id,
+          companyId: currentCompany.id
+        });
+
+        toast({
+          title: "Application Submitted",
+          description: "The invitation request has been submitted for review. HR admins will be notified.",
+        });
+      }
+
+      onEmployeeAdded?.();
+      
     } catch (error: any) {
       console.error("Failed to send invitation:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to send invitation email. Please try again.",
+        description: error.message || "Failed to send invitation. Please try again.",
         variant: "destructive",
       });
     } finally {

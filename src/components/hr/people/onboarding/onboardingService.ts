@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { type EmployeeFormData } from "@/hooks/useEmployees";
 
@@ -66,7 +67,6 @@ export const sendInvitationEmail = async (email: string, fullName: string, compa
     throw new Error("Email address is required to send invitation");
   }
 
-  // companyCode is now optional
   try {
     const { error } = await supabase.functions.invoke('send-signup-email', {
       body: {
@@ -74,7 +74,7 @@ export const sendInvitationEmail = async (email: string, fullName: string, compa
         firstName: fullName.split(' ')[0] || fullName,
         lastName: fullName.split(' ').slice(1).join(' ') || '',
         companyCode,
-        employeeId, // still pass if provided, but most flows will omit it now
+        employeeId,
         siteUrl: siteUrl || window.location.origin,
       }
     });
