@@ -30,7 +30,7 @@ interface AttendanceReportsProps {
   user: AppUser;
 }
 
-interface ReportData {
+interface AttendanceRecord {
   employee: string;
   department: string;
   totalHours: number;
@@ -53,7 +53,7 @@ export const AttendanceReports = ({ user }: AttendanceReportsProps) => {
   });
 
   // Mock report data
-  const reportData: ReportData[] = [
+  const reportData: AttendanceRecord[] = [
     {
       employee: "John Doe",
       department: "Engineering",
