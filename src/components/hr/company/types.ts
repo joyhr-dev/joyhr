@@ -8,8 +8,8 @@ export interface CompanyUser {
   joined_at: string;
   created_by: string;
   profiles?: {
-    first_name: string;
-    last_name: string;
+    first_name: string | null;
+    last_name: string | null;
     email: string;
   };
 }
@@ -18,4 +18,7 @@ export interface PendingInvitation {
   id: string;
   full_name: string;
   email: string;
+  role: string;
+  created_at: string;
+  expires_at: string;
 }

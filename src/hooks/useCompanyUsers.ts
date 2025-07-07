@@ -10,6 +10,7 @@ interface CompanyUser {
   role: string;
   is_active: boolean;
   joined_at: string;
+  created_by: string;
   profiles?: {
     email: string;
     first_name: string | null;
@@ -23,6 +24,7 @@ interface PendingInvitation {
   role: string;
   created_at: string;
   expires_at: string;
+  full_name: string;
 }
 
 export const useCompanyUsers = (companyId: string, companyName: string) => {
@@ -35,7 +37,7 @@ export const useCompanyUsers = (companyId: string, companyName: string) => {
     try {
       setIsLoading(true);
       
-      // Fetch company users with profile information
+      // Fetch company users by joining with profiles table through user_id
       const { data: users, error: usersError } = await supabase
         .from('company_users')
         .select(`
@@ -45,11 +47,7 @@ export const useCompanyUsers = (companyId: string, companyName: string) => {
           role,
           is_active,
           joined_at,
-          profiles!inner(
-            email,
-            first_name,
-            last_name
-          )
+          created_by
         `)
         .eq('company_id', companyId)
         .eq('is_active', true);
@@ -59,7 +57,28 @@ export const useCompanyUsers = (companyId: string, companyName: string) => {
         throw usersError;
       }
 
-      setCompanyUsers(users || []);
+      // Fetch profile information for each user
+      const usersWithProfiles = await Promise.all(
+        (users || []).map(async (user) => {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('email, first_name, last_name')
+            .eq('id', user.user_id)
+            .single();
+
+          return {
+            ...user,
+            created_by: user.created_by || '',
+            profiles: profile || {
+              email: '',
+              first_name: null,
+              last_name: null
+            }
+          };
+        })
+      );
+
+      setCompanyUsers(usersWithProfiles);
 
       // Note: Pending invitations would need a separate table
       // For now, we'll set it as empty array
