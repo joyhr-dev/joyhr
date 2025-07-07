@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import { PayrollCalculationEngine } from "./PayrollCalculationEngine";
 import { PayrollPreviewTable } from "./PayrollPreviewTable";
 import { CheckCircle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
 import { AppUser } from "@/types/user";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 interface PayrollProcessingFlowProps {
   user: AppUser;
@@ -59,6 +59,7 @@ interface PayrollEntry {
 
 export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const { toast } = useToast();
+  const { currentCompany } = useCompanyData();
   const [currentStep, setCurrentStep] = useState<ProcessingStep>('create');
   const [payrollRunId, setPayrollRunId] = useState<string>('');
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
@@ -68,8 +69,8 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const [allowanceTypes, setAllowanceTypes] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Get the first company ID for the user (simplified)
-  const companyId = user.id; // This should be replaced with actual company logic
+  // Use the current company ID from company data
+  const companyId = currentCompany?.id;
 
   const steps = [
     { key: 'create', label: 'Create Run', icon: Clock, status: currentStep === 'create' ? 'current' : payrollRunId ? 'completed' : 'pending' },
@@ -81,6 +82,8 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
 
   useEffect(() => {
     const fetchAllowanceTypes = async () => {
+      if (!companyId) return;
+      
       try {
         const { data, error } = await supabase
           .from('allowance_types')
@@ -196,6 +199,21 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
       default: return AlertTriangle;
     }
   };
+
+  // Show loading or error if no company is selected
+  if (!companyId) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <Clock className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium mb-2">No Company Selected</h3>
+            <p className="text-gray-600">Please select a company to proceed with payroll processing.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
