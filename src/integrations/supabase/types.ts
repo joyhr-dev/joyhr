@@ -9,6 +9,59 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      allowance_types: {
+        Row: {
+          company_id: string
+          created_at: string
+          description: string | null
+          id: string
+          include_in_eis: boolean | null
+          include_in_epf: boolean | null
+          include_in_hrdc: boolean | null
+          include_in_socso: boolean | null
+          is_active: boolean | null
+          is_taxable: boolean | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          include_in_eis?: boolean | null
+          include_in_epf?: boolean | null
+          include_in_hrdc?: boolean | null
+          include_in_socso?: boolean | null
+          is_active?: boolean | null
+          is_taxable?: boolean | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          include_in_eis?: boolean | null
+          include_in_epf?: boolean | null
+          include_in_hrdc?: boolean | null
+          include_in_socso?: boolean | null
+          is_active?: boolean | null
+          is_taxable?: boolean | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "allowance_types_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       approval_actions: {
         Row: {
           action: string
@@ -860,6 +913,7 @@ export type Database = {
           date_of_birth: string | null
           department: string
           eis_number: string | null
+          eis_rate: number | null
           email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
@@ -867,8 +921,10 @@ export type Database = {
           employee_id: string | null
           employment_type: string | null
           epf_number: string | null
+          epf_rate: number | null
           full_name: string
           gender: string | null
+          hrdc_rate: number | null
           ic_number: string | null
           id: string
           job_title: string
@@ -881,9 +937,12 @@ export type Database = {
           race: string | null
           religion: string | null
           reporting_manager: string | null
+          socso_category: string | null
           socso_number: string | null
           start_date: string
           state: string | null
+          statutory_notes: string | null
+          tax_exemption_status: string | null
           tax_number: string | null
           updated_at: string
           work_location: string | null
@@ -901,6 +960,7 @@ export type Database = {
           date_of_birth?: string | null
           department: string
           eis_number?: string | null
+          eis_rate?: number | null
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
@@ -908,8 +968,10 @@ export type Database = {
           employee_id?: string | null
           employment_type?: string | null
           epf_number?: string | null
+          epf_rate?: number | null
           full_name: string
           gender?: string | null
+          hrdc_rate?: number | null
           ic_number?: string | null
           id?: string
           job_title: string
@@ -922,9 +984,12 @@ export type Database = {
           race?: string | null
           religion?: string | null
           reporting_manager?: string | null
+          socso_category?: string | null
           socso_number?: string | null
           start_date: string
           state?: string | null
+          statutory_notes?: string | null
+          tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
@@ -942,6 +1007,7 @@ export type Database = {
           date_of_birth?: string | null
           department?: string
           eis_number?: string | null
+          eis_rate?: number | null
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
@@ -949,8 +1015,10 @@ export type Database = {
           employee_id?: string | null
           employment_type?: string | null
           epf_number?: string | null
+          epf_rate?: number | null
           full_name?: string
           gender?: string | null
+          hrdc_rate?: number | null
           ic_number?: string | null
           id?: string
           job_title?: string
@@ -963,9 +1031,12 @@ export type Database = {
           race?: string | null
           religion?: string | null
           reporting_manager?: string | null
+          socso_category?: string | null
           socso_number?: string | null
           start_date?: string
           state?: string | null
+          statutory_notes?: string | null
+          tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
@@ -1228,6 +1299,122 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "onboarding_applications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_entries: {
+        Row: {
+          allowances: Json | null
+          basic_salary: number
+          bonus: number | null
+          commission: number | null
+          created_at: string
+          custom_columns: Json | null
+          deductions: Json | null
+          employee_id: string
+          gross_pay: number
+          id: string
+          net_pay: number
+          overtime_amount: number | null
+          payroll_run_id: string
+          statutory_deductions: Json | null
+          updated_at: string
+        }
+        Insert: {
+          allowances?: Json | null
+          basic_salary?: number
+          bonus?: number | null
+          commission?: number | null
+          created_at?: string
+          custom_columns?: Json | null
+          deductions?: Json | null
+          employee_id: string
+          gross_pay?: number
+          id?: string
+          net_pay?: number
+          overtime_amount?: number | null
+          payroll_run_id: string
+          statutory_deductions?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          allowances?: Json | null
+          basic_salary?: number
+          bonus?: number | null
+          commission?: number | null
+          created_at?: string
+          custom_columns?: Json | null
+          deductions?: Json | null
+          employee_id?: string
+          gross_pay?: number
+          id?: string
+          net_pay?: number
+          overtime_amount?: number | null
+          payroll_run_id?: string
+          statutory_deductions?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_entries_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payroll_entries_payroll_run_id_fkey"
+            columns: ["payroll_run_id"]
+            isOneToOne: false
+            referencedRelation: "payroll_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payroll_runs: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          notes: string | null
+          pay_period_end: string
+          pay_period_start: string
+          run_name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          notes?: string | null
+          pay_period_end: string
+          pay_period_start: string
+          run_name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string | null
+          pay_period_end?: string
+          pay_period_start?: string
+          run_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_runs_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
