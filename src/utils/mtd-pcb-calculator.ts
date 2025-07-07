@@ -1,9 +1,11 @@
-
 // Malaysian MTD/PCB Calculator - LHDN 2025 Compliant
 // Based on LHDN Computerized Calculation Method and Budget 2025 amendments
 
 import { EmployeeTaxData, TaxCalculationResult } from "@/types/payroll-tax";
 import { TAX_BRACKETS_2025, TAX_RELIEF_LIMITS_2025, NON_RESIDENT_TAX_RATE } from "./tax-relief-constants-2025";
+
+// Re-export the type so it can be imported by other files
+export type { EmployeeTaxData } from "@/types/payroll-tax";
 
 /**
  * Main MTD/PCB Calculation Function
