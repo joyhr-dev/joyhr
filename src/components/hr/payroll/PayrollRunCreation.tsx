@@ -46,25 +46,51 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
 
     setIsLoading(true);
     try {
-      // First, verify the user has access to this company
-      const { data: userCompanies, error: accessError } = await supabase
-        .rpc('get_user_companies', { check_user_id: (await supabase.auth.getUser()).data.user?.id });
-
-      if (accessError) {
-        console.error('Error checking user company access:', accessError);
-        throw new Error('Unable to verify company access');
-      }
-
-      // Check if the user has access to the specified company
-      const hasAccess = userCompanies?.some((uc: any) => uc.company_id === companyId);
-      if (!hasAccess) {
-        throw new Error('You do not have access to create payroll runs for this company');
-      }
-
       // Get the current user
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {
         throw new Error('User authentication required');
+      }
+
+      console.log('Current user ID:', user.id);
+      console.log('Target company ID:', companyId);
+
+      // Check user's company access and role with a simpler query
+      const { data: companyAccess, error: accessError } = await supabase
+        .from('company_users')
+        .select(`
+          company_id,
+          role,
+          is_active,
+          companies!inner(id, name)
+        `)
+        .eq('user_id', user.id)
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .single();
+
+      if (accessError) {
+        console.error('Error checking company access:', accessError);
+        
+        // If no direct company access found, check if user is a system admin
+        const { data: userRole, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+
+        if (roleError || !userRole || !['company_admin', 'hr_admin'].includes(userRole.role)) {
+          throw new Error('You do not have permission to create payroll runs for this company');
+        }
+        
+        console.log('User has system admin role:', userRole.role);
+      } else {
+        console.log('User company access:', companyAccess);
+        
+        // Check if user has admin role for this company
+        if (!['company_admin', 'hr_admin'].includes(companyAccess.role)) {
+          throw new Error('You need administrator privileges to create payroll runs');
+        }
       }
 
       console.log('Creating payroll run with data:', {
