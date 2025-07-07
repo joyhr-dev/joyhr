@@ -46,6 +46,36 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
 
     setIsLoading(true);
     try {
+      // First, verify the user has access to this company
+      const { data: userCompanies, error: accessError } = await supabase
+        .rpc('get_user_companies', { check_user_id: (await supabase.auth.getUser()).data.user?.id });
+
+      if (accessError) {
+        console.error('Error checking user company access:', accessError);
+        throw new Error('Unable to verify company access');
+      }
+
+      // Check if the user has access to the specified company
+      const hasAccess = userCompanies?.some((uc: any) => uc.company_id === companyId);
+      if (!hasAccess) {
+        throw new Error('You do not have access to create payroll runs for this company');
+      }
+
+      // Get the current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        throw new Error('User authentication required');
+      }
+
+      console.log('Creating payroll run with data:', {
+        company_id: companyId,
+        run_name: formData.runName,
+        pay_period_start: formData.payPeriodStart,
+        pay_period_end: formData.payPeriodEnd,
+        notes: formData.notes,
+        created_by: user.id
+      });
+
       const { data, error } = await supabase
         .from('payroll_runs')
         .insert({
@@ -54,12 +84,15 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
           pay_period_start: formData.payPeriodStart,
           pay_period_end: formData.payPeriodEnd,
           notes: formData.notes,
-          created_by: (await supabase.auth.getUser()).data.user?.id
+          created_by: user.id
         })
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error details:', error);
+        throw error;
+      }
 
       toast({
         title: "Payroll Run Created",
@@ -69,9 +102,15 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
       onRunCreated(data.id);
     } catch (error) {
       console.error('Error creating payroll run:', error);
+      let errorMessage = "Failed to create payroll run. Please try again.";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to create payroll run. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -144,7 +183,7 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
         <div className="flex justify-end pt-4">
           <Button onClick={handleCreateRun} disabled={isLoading}>
             <Plus className="w-4 h-4 mr-2" />
-            Create Payroll Run
+            {isLoading ? 'Creating...' : 'Create Payroll Run'}
           </Button>
         </div>
       </CardContent>
