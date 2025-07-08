@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -120,14 +119,11 @@ export const PayrollCalculationEngine = ({
   };
 
   const calculateStatutoryDeductions = (employee: Employee, grossPay: number) => {
+    // EPF calculation (employee contribution 11%)
     const epfRate = (employee.epf_rate || 11) / 100;
-    const eisRate = (employee.eis_rate || 0.2) / 100;
-    const hrdcRate = (employee.hrdc_rate || 1) / 100;
-
-    // EPF calculation (employee contribution)
     const epfContribution = Math.min(grossPay * epfRate, 5000 * epfRate);
 
-    // SOCSO calculation (simplified - would need actual SOCSO table)
+    // SOCSO calculation (updated tiered system)
     let socsoContribution = 0;
     if (grossPay <= 4000) {
       if (grossPay <= 30) socsoContribution = 0.10;
@@ -139,13 +135,22 @@ export const PayrollCalculationEngine = ({
       else if (grossPay <= 300) socsoContribution = 0.85;
       else if (grossPay <= 400) socsoContribution = 1.10;
       else if (grossPay <= 500) socsoContribution = 1.40;
+      else if (grossPay <= 1000) socsoContribution = 2.95;
+      else if (grossPay <= 1500) socsoContribution = 4.35;
+      else if (grossPay <= 2000) socsoContribution = 6.05;
+      else if (grossPay <= 2500) socsoContribution = 7.75;
+      else if (grossPay <= 3000) socsoContribution = 9.45;
+      else if (grossPay <= 3500) socsoContribution = 11.15;
+      else if (grossPay <= 4000) socsoContribution = 12.85;
       else socsoContribution = Math.min(grossPay * 0.005, 19.75);
     }
 
-    // EIS calculation
+    // EIS calculation (employee contribution 0.2%)
+    const eisRate = (employee.eis_rate || 0.2) / 100;
     const eisContribution = Math.min(grossPay * eisRate, 4000 * eisRate);
 
-    // HRDC calculation
+    // HRDC calculation (1%)
+    const hrdcRate = (employee.hrdc_rate || 1) / 100;
     const hrdcContribution = grossPay * hrdcRate;
 
     return {

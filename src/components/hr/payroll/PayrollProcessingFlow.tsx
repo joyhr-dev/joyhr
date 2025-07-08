@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,9 +8,10 @@ import { PayrollRunCreation } from "./PayrollRunCreation";
 import { EmployeeSelectionGrid } from "./EmployeeSelectionGrid";
 import { PayrollCalculationEngine } from "./PayrollCalculationEngine";
 import { PayrollPreviewTable } from "./PayrollPreviewTable";
-import { CheckCircle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
+import { CheckCircle, Clock, AlertTriangle, ArrowRight, Download, FileText } from "lucide-react";
 import { AppUser } from "@/types/user";
 import { useCompanyData } from "@/hooks/useCompanyData";
+import { useReportExport } from "@/utils/reportExports";
 
 interface PayrollProcessingFlowProps {
   user: AppUser;
@@ -61,6 +61,7 @@ interface PayrollEntry {
 export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const { toast } = useToast();
   const { currentCompany } = useCompanyData();
+  const { exportReport } = useReportExport();
   const [currentStep, setCurrentStep] = useState<ProcessingStep>('create');
   const [payrollRunId, setPayrollRunId] = useState<string>('');
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
@@ -196,6 +197,86 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
     }
   };
 
+  const handleDownloadPayslips = async () => {
+    try {
+      const reportData = {
+        title: `Payroll Payslips - ${new Date().toLocaleDateString()}`,
+        headers: ['Employee ID', 'Employee Name', 'Department', 'Basic Salary', 'Commission', 'Bonus', 'Overtime', 'Gross Pay', 'EPF', 'SOCSO', 'EIS', 'MTD', 'Net Pay'],
+        data: payrollEntries.map(entry => [
+          entry.employee_id,
+          entry.employee_name,
+          entry.department,
+          entry.basic_salary,
+          entry.commission,
+          entry.bonus,
+          entry.overtime_amount,
+          entry.gross_pay,
+          entry.statutory_deductions.epf.toFixed(2),
+          entry.statutory_deductions.socso.toFixed(2),
+          entry.statutory_deductions.eis.toFixed(2),
+          entry.statutory_deductions.mtd.toFixed(2),
+          entry.net_pay
+        ]),
+        summary: {
+          'Total Employees': payrollEntries.length,
+          'Total Gross Pay': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.gross_pay, 0).toLocaleString()}`,
+          'Total Net Pay': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.net_pay, 0).toLocaleString()}`,
+          'Total EPF': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.statutory_deductions.epf, 0).toFixed(2)}`,
+          'Total SOCSO': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.statutory_deductions.socso, 0).toFixed(2)}`,
+          'Total EIS': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.statutory_deductions.eis, 0).toFixed(2)}`,
+          'Total MTD': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.statutory_deductions.mtd, 0).toFixed(2)}`
+        }
+      };
+
+      await exportReport(reportData, 'pdf');
+    } catch (error) {
+      console.error('Error downloading payslips:', error);
+      toast({
+        title: "Download Failed",
+        description: "Failed to download payslips. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleGenerateReport = async () => {
+    try {
+      const reportData = {
+        title: `Payroll Summary Report - ${new Date().toLocaleDateString()}`,
+        headers: ['Employee ID', 'Employee Name', 'Department', 'Gross Pay', 'Total Deductions', 'Net Pay'],
+        data: payrollEntries.map(entry => {
+          const totalDeductions = Object.values(entry.statutory_deductions).reduce((sum, val) => sum + val, 0) +
+                                 Object.values(entry.deductions).reduce((sum, val) => sum + val, 0);
+          return [
+            entry.employee_id,
+            entry.employee_name,
+            entry.department,
+            entry.gross_pay,
+            totalDeductions.toFixed(2),
+            entry.net_pay
+          ];
+        }),
+        summary: {
+          'Pay Period': `${new Date().toLocaleDateString()}`,
+          'Total Employees': payrollEntries.length,
+          'Total Gross Pay': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.gross_pay, 0).toLocaleString()}`,
+          'Total Net Pay': `RM ${payrollEntries.reduce((sum, entry) => sum + entry.net_pay, 0).toLocaleString()}`,
+          'Average Gross Pay': `RM ${(payrollEntries.reduce((sum, entry) => sum + entry.gross_pay, 0) / payrollEntries.length).toFixed(2)}`,
+          'Average Net Pay': `RM ${(payrollEntries.reduce((sum, entry) => sum + entry.net_pay, 0) / payrollEntries.length).toFixed(2)}`
+        }
+      };
+
+      await exportReport(reportData, 'excel');
+    } catch (error) {
+      console.error('Error generating report:', error);
+      toast({
+        title: "Report Generation Failed",
+        description: "Failed to generate report. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const getStepIcon = (status: string) => {
     switch (status) {
       case 'completed': return CheckCircle;
@@ -325,9 +406,17 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
               Payroll for {payrollEntries.length} employees has been processed and saved.
             </p>
             <div className="space-x-4">
-              <Button variant="outline">Download Pay Slips</Button>
-              <Button variant="outline">Generate Report</Button>
-              <Button onClick={() => window.location.reload()}>Start New Payroll</Button>
+              <Button variant="outline" onClick={handleDownloadPayslips}>
+                <Download className="w-4 h-4 mr-2" />
+                Download Pay Slips
+              </Button>
+              <Button variant="outline" onClick={handleGenerateReport}>
+                <FileText className="w-4 h-4 mr-2" />
+                Generate Report
+              </Button>
+              <Button onClick={() => window.location.reload()}>
+                Start New Payroll
+              </Button>
             </div>
           </CardContent>
         </Card>
