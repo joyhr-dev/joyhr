@@ -157,33 +157,41 @@ export const PayrollCalculationEngine = ({
   };
 
   const calculateTaxDeduction = (employee: Employee, taxableIncome: number) => {
-    const taxData: EmployeeTaxData = {
-      employeeId: employee.id,
-      fullName: employee.full_name,
-      icNumber: employee.ic_number,
-      taxNumber: employee.tax_number,
-      residencyStatus: employee.tax_exemption_status === 'resident' ? 'resident' : 'non-resident',
-      basicSalary: employee.basic_salary,
-      allowances: {},
-      reliefs: {
-        personal: 12000,
-      }
-    };
+    try {
+      const taxData: EmployeeTaxData = {
+        employeeId: employee.id,
+        fullName: employee.full_name,
+        icNumber: employee.ic_number || '',
+        taxNumber: employee.tax_number || '',
+        residencyStatus: employee.tax_exemption_status === 'resident' ? 'resident' : 'non-resident',
+        basicSalary: employee.basic_salary,
+        allowances: {},
+        reliefs: {
+          personal: 12000,
+        }
+      };
 
-    const result = calculateMTDPCB(taxData, new Date().getMonth() + 1);
-    return result.mtdCalculation.mtdAmount;
+      const result = calculateMTDPCB(taxData, new Date().getMonth() + 1);
+      return result.mtdCalculation.mtdAmount;
+    } catch (error) {
+      console.error('Error calculating tax for employee:', employee.full_name, error);
+      return 0; // Return 0 if tax calculation fails
+    }
   };
 
-  const handleCalculate = () => {
+  const handleCalculate = async () => {
+    console.log('Starting payroll calculation...');
     setIsCalculating(true);
     
-    setTimeout(() => {
+    try {
       const entries: PayrollEntry[] = employeeData.map(data => {
         const { employee, commission, bonus, overtime_amount, allowances, deductions } = data;
 
+        console.log(`Processing employee: ${employee.full_name}`);
+
         // Calculate gross pay
-        const totalAllowances = Object.values(allowances).reduce((sum, amount) => sum + amount, 0);
-        const gross_pay = employee.basic_salary + commission + bonus + overtime_amount + totalAllowances;
+        const totalAllowances = Object.values(allowances).reduce((sum, amount) => sum + (amount || 0), 0);
+        const gross_pay = (employee.basic_salary || 0) + commission + bonus + overtime_amount + totalAllowances;
 
         // Calculate statutory deductions
         const statutory = calculateStatutoryDeductions(employee, gross_pay);
@@ -197,15 +205,15 @@ export const PayrollCalculationEngine = ({
         };
 
         // Calculate net pay
-        const totalStatutoryDeductions = Object.values(statutory_deductions).reduce((sum, amount) => sum + amount, 0);
-        const totalOtherDeductions = Object.values(deductions).reduce((sum, amount) => sum + amount, 0);
+        const totalStatutoryDeductions = Object.values(statutory_deductions).reduce((sum, amount) => sum + (amount || 0), 0);
+        const totalOtherDeductions = Object.values(deductions).reduce((sum, amount) => sum + (amount || 0), 0);
         const net_pay = gross_pay - totalStatutoryDeductions - totalOtherDeductions;
 
         return {
           employee_id: employee.id,
           employee_name: employee.full_name,
           department: employee.department,
-          basic_salary: employee.basic_salary,
+          basic_salary: employee.basic_salary || 0,
           commission,
           bonus,
           overtime_amount,
@@ -217,9 +225,22 @@ export const PayrollCalculationEngine = ({
         };
       });
 
+      console.log('Calculation completed successfully', entries);
       onCalculationComplete(entries);
+    } catch (error) {
+      console.error('Error in payroll calculation:', error);
+    } finally {
       setIsCalculating(false);
-    }, 1000);
+    }
+  };
+
+  const formatInputValue = (value: number) => {
+    return value === 0 ? '' : value.toString();
+  };
+
+  const parseInputValue = (value: string) => {
+    const parsed = parseFloat(value);
+    return isNaN(parsed) ? 0 : parsed;
   };
 
   return (
@@ -239,7 +260,7 @@ export const PayrollCalculationEngine = ({
                   <Label>Basic Salary</Label>
                   <Input 
                     type="number" 
-                    value={data.employee.basic_salary}
+                    value={data.employee.basic_salary || 0}
                     disabled
                     className="bg-gray-100"
                   />
@@ -248,8 +269,8 @@ export const PayrollCalculationEngine = ({
                   <Label>Commission</Label>
                   <Input 
                     type="number" 
-                    value={data.commission}
-                    onChange={(e) => updateEmployeeData(data.employee.id, 'commission', parseFloat(e.target.value) || 0)}
+                    value={formatInputValue(data.commission)}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'commission', parseInputValue(e.target.value))}
                     placeholder="0.00"
                   />
                 </div>
@@ -257,8 +278,8 @@ export const PayrollCalculationEngine = ({
                   <Label>Bonus</Label>
                   <Input 
                     type="number" 
-                    value={data.bonus}
-                    onChange={(e) => updateEmployeeData(data.employee.id, 'bonus', parseFloat(e.target.value) || 0)}
+                    value={formatInputValue(data.bonus)}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'bonus', parseInputValue(e.target.value))}
                     placeholder="0.00"
                   />
                 </div>
@@ -266,8 +287,8 @@ export const PayrollCalculationEngine = ({
                   <Label>Overtime Amount</Label>
                   <Input 
                     type="number" 
-                    value={data.overtime_amount}
-                    onChange={(e) => updateEmployeeData(data.employee.id, 'overtime_amount', parseFloat(e.target.value) || 0)}
+                    value={formatInputValue(data.overtime_amount)}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'overtime_amount', parseInputValue(e.target.value))}
                     placeholder="0.00"
                   />
                 </div>
@@ -282,8 +303,8 @@ export const PayrollCalculationEngine = ({
                       <Label>{allowanceType.name}</Label>
                       <Input 
                         type="number" 
-                        value={data.allowances[allowanceType.name] || 0}
-                        onChange={(e) => updateEmployeeAllowance(data.employee.id, allowanceType.name, parseFloat(e.target.value) || 0)}
+                        value={formatInputValue(data.allowances[allowanceType.name] || 0)}
+                        onChange={(e) => updateEmployeeAllowance(data.employee.id, allowanceType.name, parseInputValue(e.target.value))}
                         placeholder="0.00"
                       />
                     </div>
@@ -299,8 +320,8 @@ export const PayrollCalculationEngine = ({
                     <Label>Loan Deduction</Label>
                     <Input 
                       type="number" 
-                      value={data.deductions['loan'] || 0}
-                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'loan', parseFloat(e.target.value) || 0)}
+                      value={formatInputValue(data.deductions['loan'] || 0)}
+                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'loan', parseInputValue(e.target.value))}
                       placeholder="0.00"
                     />
                   </div>
@@ -308,8 +329,8 @@ export const PayrollCalculationEngine = ({
                     <Label>Other Deduction</Label>
                     <Input 
                       type="number" 
-                      value={data.deductions['other'] || 0}
-                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'other', parseFloat(e.target.value) || 0)}
+                      value={formatInputValue(data.deductions['other'] || 0)}
+                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'other', parseInputValue(e.target.value))}
                       placeholder="0.00"
                     />
                   </div>
