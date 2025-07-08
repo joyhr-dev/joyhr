@@ -31,6 +31,17 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
   const totalAllowances = Object.values(entry.allowances).reduce((sum, amount) => sum + (amount || 0), 0);
   const totalStatutoryDeductions = Object.values(entry.statutory_deductions).reduce((sum, amount) => sum + (amount || 0), 0);
 
+  // Calculate EPF details
+  const epfableWage = Math.min(entry.gross_pay, 5000);
+  const epfRate = 11;
+  
+  // Calculate EIS details
+  const eisableWage = Math.min(entry.gross_pay, 4000);
+  const eisRate = 0.2;
+  
+  // Determine SOCSO applicability
+  const socsoApplicable = entry.gross_pay <= 4000;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -39,12 +50,12 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
           View Calculation
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-96" align="start">
+      <PopoverContent className="w-[420px]" align="start">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center">
               <Calculator className="w-5 h-5 mr-2" />
-              Calculation Breakdown - {entry.employee_name}
+              Malaysian Payroll Calculation - {entry.employee_name}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -79,32 +90,69 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
               </div>
             </div>
 
-            {/* Statutory Deductions */}
+            {/* Statutory Deductions with Details */}
             <div className="space-y-2">
-              <h4 className="font-semibold text-red-700">Statutory Deductions:</h4>
+              <h4 className="font-semibold text-red-700">Statutory Deductions (Malaysian Rates 2024):</h4>
               <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span>EPF (11%):</span>
-                  <span>RM {entry.statutory_deductions.epf.toFixed(2)}</span>
+                <div className="bg-blue-50 p-2 rounded">
+                  <div className="flex justify-between font-medium">
+                    <span>EPF (Employee 11%):</span>
+                    <span>RM {entry.statutory_deductions.epf.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    EPFable wage: RM {epfableWage.toLocaleString()} (max RM5,000)
+                    <br />Calculation: RM {epfableWage.toLocaleString()} × {epfRate}%
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>SOCSO:</span>
-                  <span>RM {entry.statutory_deductions.socso.toFixed(2)}</span>
+                
+                <div className="bg-orange-50 p-2 rounded">
+                  <div className="flex justify-between font-medium">
+                    <span>SOCSO (Employee):</span>
+                    <span>RM {entry.statutory_deductions.socso.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    {socsoApplicable 
+                      ? `Tiered rate based on wage bracket (≤ RM4,000)`
+                      : 'Not applicable (wage > RM4,000)'
+                    }
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>EIS (0.2%):</span>
-                  <span>RM {entry.statutory_deductions.eis.toFixed(2)}</span>
+                
+                <div className="bg-green-50 p-2 rounded">
+                  <div className="flex justify-between font-medium">
+                    <span>EIS (Employee 0.2%):</span>
+                    <span>RM {entry.statutory_deductions.eis.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    EISable wage: RM {eisableWage.toLocaleString()} (max RM4,000)
+                    <br />Calculation: RM {eisableWage.toLocaleString()} × {eisRate}%
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>HRDC (1%):</span>
-                  <span>RM {entry.statutory_deductions.hrdc.toFixed(2)}</span>
+                
+                <div className="bg-purple-50 p-2 rounded">
+                  <div className="flex justify-between font-medium">
+                    <span>HRDC (1%):</span>
+                    <span>RM {entry.statutory_deductions.hrdc.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    Human Resource Development Fund
+                    <br />Calculation: RM {entry.gross_pay.toLocaleString()} × 1%
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>MTD (Tax):</span>
-                  <span>RM {entry.statutory_deductions.mtd.toFixed(2)}</span>
+                
+                <div className="bg-yellow-50 p-2 rounded">
+                  <div className="flex justify-between font-medium">
+                    <span>MTD (Tax):</span>
+                    <span>RM {entry.statutory_deductions.mtd.toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    Monthly Tax Deduction (Progressive rates)
+                    <br />Annual projection with RM12,000 personal relief
+                  </div>
                 </div>
+                
                 <div className="border-t pt-1 flex justify-between font-semibold">
-                  <span>Total Deductions:</span>
+                  <span>Total Statutory Deductions:</span>
                   <span>RM {totalStatutoryDeductions.toFixed(2)}</span>
                 </div>
               </div>
@@ -118,15 +166,15 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
               </div>
             </div>
 
-            {/* Updated Calculation Notes */}
+            {/* Calculation Notes */}
             <div className="bg-gray-50 p-3 rounded text-xs">
-              <p className="font-semibold mb-1">Malaysian Statutory Rates 2024:</p>
+              <p className="font-semibold mb-1">Malaysian Statutory Compliance 2024:</p>
               <ul className="space-y-1 text-gray-600">
-                <li>• EPF: 11% employee (max RM5,000 salary)</li>
-                <li>• EIS: 0.2% employee (max RM4,000 salary)</li>
-                <li>• SOCSO: Tiered rates (wages ≤ RM4,000)</li>
-                <li>• HRDC: 1% of gross pay</li>
-                <li>• MTD: Progressive rates with RM12,000 relief</li>
+                <li>• EPF: 11% employee, 12% employer (KWSP Act)</li>
+                <li>• EIS: 0.2% each employee & employer (PERKESO Act 800)</li>
+                <li>• SOCSO: Tiered rates for wages ≤ RM4,000 (PERKESO Act 4)</li>
+                <li>• HRDC: 1% employer contribution (HRDF Act)</li>
+                <li>• MTD: Progressive tax rates with reliefs (LHDN)</li>
               </ul>
             </div>
           </CardContent>

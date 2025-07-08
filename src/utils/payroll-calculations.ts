@@ -41,7 +41,7 @@ const EIS_RATES = {
   CEILING: 4000 // Monthly ceiling
 };
 
-// SOCSO Contribution Table 2024 (PERKESO Act 4)
+// SOCSO Contribution Table 2024 (PERKESO Act 4) - Complete Table
 const SOCSO_TABLE = [
   { min: 0, max: 30, employee: 0.10, employer: 0.40 },
   { min: 30.01, max: 50, employee: 0.15, employer: 0.60 },
@@ -89,21 +89,27 @@ const SOCSO_TABLE = [
   { min: 3900.01, max: 4000, employee: 12.85, employer: 51.40 }
 ];
 
-// MTD Tax Brackets 2024 (LHDN)
+// MTD Tax Brackets 2024 (LHDN) - Updated Progressive Rates
 const MTD_TAX_BRACKETS = [
-  { min: 0, max: 5000, rate: 0 },
-  { min: 5001, max: 20000, rate: 1 },
-  { min: 20001, max: 35000, rate: 3 },
-  { min: 35001, max: 50000, rate: 8 },
-  { min: 50001, max: 70000, rate: 13 },
-  { min: 70001, max: 100000, rate: 21 },
-  { min: 100001, max: 250000, rate: 24 },
-  { min: 250001, max: 400000, rate: 24.5 },
-  { min: 400001, max: 600000, rate: 25 },
-  { min: 600001, max: 1000000, rate: 26 },
-  { min: 1000001, max: 2000000, rate: 28 },
-  { min: 2000001, max: Infinity, rate: 30 }
+  { min: 0, max: 5000, rate: 0, description: "First RM5,000" },
+  { min: 5001, max: 20000, rate: 1, description: "Next RM15,000" },
+  { min: 20001, max: 35000, rate: 3, description: "Next RM15,000" },
+  { min: 35001, max: 50000, rate: 8, description: "Next RM15,000" },
+  { min: 50001, max: 70000, rate: 13, description: "Next RM20,000" },
+  { min: 70001, max: 100000, rate: 21, description: "Next RM30,000" },
+  { min: 100001, max: 250000, rate: 24, description: "Next RM150,000" },
+  { min: 250001, max: 400000, rate: 24.5, description: "Next RM150,000" },
+  { min: 400001, max: 600000, rate: 25, description: "Next RM200,000" },
+  { min: 600001, max: 1000000, rate: 26, description: "Next RM400,000" },
+  { min: 1000001, max: 2000000, rate: 28, description: "Next RM1,000,000" },
+  { min: 2000001, max: Infinity, rate: 30, description: "Exceeding RM2,000,000" }
 ];
+
+// HRDC Rates - Enhanced calculation
+const HRDC_RATES = {
+  EMPLOYER: 0.01, // 1% for employers with 10+ employees
+  CEILING: null // No ceiling for HRDC
+};
 
 export const calculateGrossPay = (input: PayrollCalculationInput): number => {
   const totalAllowances = Object.values(input.allowances).reduce((sum, amount) => sum + (amount || 0), 0);
@@ -113,28 +119,39 @@ export const calculateGrossPay = (input: PayrollCalculationInput): number => {
 export const calculateEPFContribution = (grossPay: number): number => {
   // EPF employee contribution: 11% of gross pay, capped at RM5,000
   const epfableWage = Math.min(grossPay, EPF_RATES.CEILING);
-  return epfableWage * EPF_RATES.EMPLOYEE;
+  const contribution = epfableWage * EPF_RATES.EMPLOYEE;
+  
+  console.log(`EPF Calculation: Gross Pay: RM${grossPay}, EPFable Wage: RM${epfableWage}, Contribution: RM${contribution.toFixed(2)}`);
+  
+  return Math.round(contribution * 100) / 100; // Round to 2 decimal places
 };
 
 export const calculateEISContribution = (grossPay: number): number => {
   // EIS employee contribution: 0.2% of gross pay, capped at RM4,000
   const eisableWage = Math.min(grossPay, EIS_RATES.CEILING);
-  return eisableWage * EIS_RATES.EMPLOYEE;
+  const contribution = eisableWage * EIS_RATES.EMPLOYEE;
+  
+  console.log(`EIS Calculation: Gross Pay: RM${grossPay}, EISable Wage: RM${eisableWage}, Contribution: RM${contribution.toFixed(2)}`);
+  
+  return Math.round(contribution * 100) / 100; // Round to 2 decimal places
 };
 
 export const calculateSOCSO = (grossPay: number): number => {
   // SOCSO contributions only apply to wages ≤ RM4,000
   if (grossPay > 4000) {
+    console.log(`SOCSO Calculation: Gross Pay RM${grossPay} exceeds ceiling, no contribution required`);
     return 0;
   }
 
-  // Find the appropriate SOCSO bracket
+  // Find the appropriate SOCSO bracket using the complete table
   for (const bracket of SOCSO_TABLE) {
     if (grossPay >= bracket.min && grossPay <= bracket.max) {
+      console.log(`SOCSO Calculation: Gross Pay: RM${grossPay}, Bracket: RM${bracket.min}-${bracket.max}, Employee Contribution: RM${bracket.employee.toFixed(2)}`);
       return bracket.employee;
     }
   }
 
+  console.log(`SOCSO Calculation: No bracket found for Gross Pay: RM${grossPay}`);
   return 0;
 };
 
@@ -142,9 +159,11 @@ export const calculateMTD = (grossPay: number): number => {
   // Project annual income
   const annualIncome = grossPay * 12;
   
-  // Basic personal relief for resident
-  const personalRelief = 12000;
+  // Enhanced personal relief calculation
+  const personalRelief = 12000; // Basic personal relief for resident
   const chargeableIncome = Math.max(0, annualIncome - personalRelief);
+  
+  console.log(`MTD Calculation: Annual Income: RM${annualIncome}, Personal Relief: RM${personalRelief}, Chargeable Income: RM${chargeableIncome}`);
   
   if (chargeableIncome === 0) {
     return 0;
@@ -153,24 +172,39 @@ export const calculateMTD = (grossPay: number): number => {
   let tax = 0;
   let remainingIncome = chargeableIncome;
 
-  // Calculate progressive tax
+  // Calculate progressive tax using updated brackets
   for (const bracket of MTD_TAX_BRACKETS) {
     if (remainingIncome <= 0) break;
 
-    const bracketIncome = bracket.max === Infinity 
-      ? remainingIncome 
-      : Math.min(bracket.max - bracket.min + 1, remainingIncome);
+    const bracketWidth = bracket.max === Infinity ? remainingIncome : Math.min(bracket.max, chargeableIncome) - Math.max(bracket.min - 1, 0);
+    const taxableInBracket = Math.min(bracketWidth, remainingIncome);
     
-    if (bracketIncome > 0) {
-      tax += bracketIncome * (bracket.rate / 100);
-      remainingIncome -= bracketIncome;
+    if (taxableInBracket > 0) {
+      const bracketTax = taxableInBracket * (bracket.rate / 100);
+      tax += bracketTax;
+      remainingIncome -= taxableInBracket;
+      
+      console.log(`MTD Bracket: ${bracket.description}, Taxable: RM${taxableInBracket}, Rate: ${bracket.rate}%, Tax: RM${bracketTax.toFixed(2)}`);
     }
 
     if (bracket.max === Infinity) break;
   }
 
   // Return monthly MTD
-  return tax / 12;
+  const monthlyMTD = tax / 12;
+  console.log(`MTD Calculation: Total Annual Tax: RM${tax.toFixed(2)}, Monthly MTD: RM${monthlyMTD.toFixed(2)}`);
+  
+  return Math.round(monthlyMTD * 100) / 100; // Round to 2 decimal places
+};
+
+export const calculateHRDC = (grossPay: number): number => {
+  // HRDC calculation: 1% of gross pay (employer contribution)
+  // Note: This is typically paid by employer, but shown for transparency
+  const contribution = grossPay * HRDC_RATES.EMPLOYER;
+  
+  console.log(`HRDC Calculation: Gross Pay: RM${grossPay}, Contribution: RM${contribution.toFixed(2)}`);
+  
+  return Math.round(contribution * 100) / 100; // Round to 2 decimal places
 };
 
 export const calculateStatutoryDeductions = (grossPay: number, rates?: {
@@ -178,20 +212,23 @@ export const calculateStatutoryDeductions = (grossPay: number, rates?: {
   eisRate?: number;
   hrdcRate?: number;
 }): StatutoryDeductions => {
+  console.log(`Calculating statutory deductions for gross pay: RM${grossPay}`);
+  
   const epf = calculateEPFContribution(grossPay);
   const socso = calculateSOCSO(grossPay);
   const eis = calculateEISContribution(grossPay);
-  
-  // HRDC calculation (1% for employers with 10+ employees)
-  const hrdcRate = (rates?.hrdcRate || 1) / 100;
-  const hrdc = grossPay * hrdcRate;
-  
+  const hrdc = calculateHRDC(grossPay);
   const mtd = calculateMTD(grossPay);
+
+  const totalStatutory = epf + socso + eis + hrdc + mtd;
+  console.log(`Total Statutory Deductions: RM${totalStatutory.toFixed(2)} (EPF: ${epf.toFixed(2)}, SOCSO: ${socso.toFixed(2)}, EIS: ${eis.toFixed(2)}, HRDC: ${hrdc.toFixed(2)}, MTD: ${mtd.toFixed(2)})`);
 
   return { epf, socso, eis, hrdc, mtd };
 };
 
 export const calculatePayroll = (input: PayrollCalculationInput): PayrollCalculationResult => {
+  console.log('Starting payroll calculation with input:', input);
+  
   const grossPay = calculateGrossPay(input);
   const statutoryDeductions = calculateStatutoryDeductions(grossPay, {
     epfRate: input.epfRate,
@@ -203,6 +240,8 @@ export const calculatePayroll = (input: PayrollCalculationInput): PayrollCalcula
   const totalOtherDeductions = Object.values(input.deductions).reduce((sum, amount) => sum + (amount || 0), 0);
   const totalDeductions = totalStatutoryDeductions + totalOtherDeductions;
   const netPay = grossPay - totalDeductions;
+
+  console.log(`Payroll Summary: Gross Pay: RM${grossPay}, Total Deductions: RM${totalDeductions.toFixed(2)}, Net Pay: RM${netPay.toFixed(2)}`);
 
   return {
     grossPay,
