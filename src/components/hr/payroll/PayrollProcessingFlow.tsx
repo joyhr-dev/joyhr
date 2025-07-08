@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
   const [allowanceTypes, setAllowanceTypes] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
 
   // Use the current company ID from company data
   const companyId = currentCompany?.id;
@@ -123,6 +125,7 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
 
   const handleCalculationComplete = (entries: PayrollEntry[]) => {
     setPayrollEntries(entries);
+    setIsCalculating(false);
     setCurrentStep('preview');
   };
 
@@ -139,6 +142,7 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
       });
       return;
     }
+    setIsCalculating(true);
     setCurrentStep('calculate');
   };
 
@@ -272,17 +276,19 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
         </div>
       )}
 
-      {currentStep === 'calculate' && selectedEmployeeData.length > 0 && (
+      {currentStep === 'calculate' && (
         <div className="space-y-6">
-          <Card>
-            <CardContent className="flex items-center justify-center h-64">
-              <div className="text-center">
-                <Clock className="w-12 h-12 mx-auto text-blue-600 mb-4" />
-                <h3 className="text-lg font-medium">Calculating Payroll...</h3>
-                <p className="text-gray-600">Processing {selectedEmployeeData.length} employees</p>
-              </div>
-            </CardContent>
-          </Card>
+          {isCalculating ? (
+            <Card>
+              <CardContent className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <Clock className="w-12 h-12 mx-auto text-blue-600 mb-4 animate-spin" />
+                  <h3 className="text-lg font-medium">Calculating Payroll...</h3>
+                  <p className="text-gray-600">Processing {selectedEmployeeData.length} employees</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
           
           <PayrollCalculationEngine
             employees={selectedEmployeeData}

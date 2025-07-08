@@ -1,5 +1,9 @@
 
 import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { calculateMTDPCB, EmployeeTaxData } from "@/utils/mtd-pcb-calculator";
 
 interface Employee {
@@ -49,6 +53,15 @@ interface PayrollEntry {
   net_pay: number;
 }
 
+interface EmployeePayrollData {
+  employee: Employee;
+  commission: number;
+  bonus: number;
+  overtime_amount: number;
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
+}
+
 interface PayrollCalculationEngineProps {
   employees: Employee[];
   allowanceTypes: AllowanceType[];
@@ -60,7 +73,51 @@ export const PayrollCalculationEngine = ({
   allowanceTypes, 
   onCalculationComplete 
 }: PayrollCalculationEngineProps) => {
-  const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
+  const [employeeData, setEmployeeData] = useState<EmployeePayrollData[]>([]);
+  const [isCalculating, setIsCalculating] = useState(false);
+
+  useEffect(() => {
+    // Initialize employee data with empty values
+    const initialData = employees.map(employee => ({
+      employee,
+      commission: 0,
+      bonus: 0,
+      overtime_amount: 0,
+      allowances: {},
+      deductions: {}
+    }));
+    setEmployeeData(initialData);
+  }, [employees]);
+
+  const updateEmployeeData = (employeeId: string, field: string, value: number) => {
+    setEmployeeData(prev => prev.map(data => 
+      data.employee.id === employeeId 
+        ? { ...data, [field]: value }
+        : data
+    ));
+  };
+
+  const updateEmployeeAllowance = (employeeId: string, allowanceType: string, value: number) => {
+    setEmployeeData(prev => prev.map(data => 
+      data.employee.id === employeeId 
+        ? { 
+            ...data, 
+            allowances: { ...data.allowances, [allowanceType]: value }
+          }
+        : data
+    ));
+  };
+
+  const updateEmployeeDeduction = (employeeId: string, deductionType: string, value: number) => {
+    setEmployeeData(prev => prev.map(data => 
+      data.employee.id === employeeId 
+        ? { 
+            ...data, 
+            deductions: { ...data.deductions, [deductionType]: value }
+          }
+        : data
+    ));
+  };
 
   const calculateStatutoryDeductions = (employee: Employee, grossPay: number) => {
     const epfRate = (employee.epf_rate || 11) / 100;
@@ -82,13 +139,13 @@ export const PayrollCalculationEngine = ({
       else if (grossPay <= 300) socsoContribution = 0.85;
       else if (grossPay <= 400) socsoContribution = 1.10;
       else if (grossPay <= 500) socsoContribution = 1.40;
-      else socsoContribution = Math.min(grossPay * 0.005, 19.75); // Simplified
+      else socsoContribution = Math.min(grossPay * 0.005, 19.75);
     }
 
     // EIS calculation
     const eisContribution = Math.min(grossPay * eisRate, 4000 * eisRate);
 
-    // HRDC calculation (for companies with >10 employees)
+    // HRDC calculation
     const hrdcContribution = grossPay * hrdcRate;
 
     return {
@@ -100,7 +157,6 @@ export const PayrollCalculationEngine = ({
   };
 
   const calculateTaxDeduction = (employee: Employee, taxableIncome: number) => {
-    // Create tax data for MTD calculation
     const taxData: EmployeeTaxData = {
       employeeId: employee.id,
       fullName: employee.full_name,
@@ -110,7 +166,7 @@ export const PayrollCalculationEngine = ({
       basicSalary: employee.basic_salary,
       allowances: {},
       reliefs: {
-        personal: 12000, // Default personal relief for 2025
+        personal: 12000,
       }
     };
 
@@ -118,60 +174,161 @@ export const PayrollCalculationEngine = ({
     return result.mtdCalculation.mtdAmount;
   };
 
-  const calculatePayrollEntries = () => {
-    const entries: PayrollEntry[] = employees.map(employee => {
-      // Default values for demonstration
-      const commission = 0;
-      const bonus = 0;
-      const overtime_amount = 0;
-      const allowances: { [key: string]: number } = {};
-      const deductions: { [key: string]: number } = {};
+  const handleCalculate = () => {
+    setIsCalculating(true);
+    
+    setTimeout(() => {
+      const entries: PayrollEntry[] = employeeData.map(data => {
+        const { employee, commission, bonus, overtime_amount, allowances, deductions } = data;
 
-      // Calculate gross pay
-      const gross_pay = employee.basic_salary + commission + bonus + overtime_amount + 
-        Object.values(allowances).reduce((sum, amount) => sum + amount, 0);
+        // Calculate gross pay
+        const totalAllowances = Object.values(allowances).reduce((sum, amount) => sum + amount, 0);
+        const gross_pay = employee.basic_salary + commission + bonus + overtime_amount + totalAllowances;
 
-      // Calculate statutory deductions
-      const statutory = calculateStatutoryDeductions(employee, gross_pay);
-      
-      // Calculate tax deduction
-      const mtd = calculateTaxDeduction(employee, gross_pay);
+        // Calculate statutory deductions
+        const statutory = calculateStatutoryDeductions(employee, gross_pay);
+        
+        // Calculate tax deduction
+        const mtd = calculateTaxDeduction(employee, gross_pay);
 
-      const statutory_deductions = {
-        ...statutory,
-        mtd
-      };
+        const statutory_deductions = {
+          ...statutory,
+          mtd
+        };
 
-      // Calculate net pay
-      const totalStatutoryDeductions = Object.values(statutory_deductions).reduce((sum, amount) => sum + amount, 0);
-      const totalOtherDeductions = Object.values(deductions).reduce((sum, amount) => sum + amount, 0);
-      const net_pay = gross_pay - totalStatutoryDeductions - totalOtherDeductions;
+        // Calculate net pay
+        const totalStatutoryDeductions = Object.values(statutory_deductions).reduce((sum, amount) => sum + amount, 0);
+        const totalOtherDeductions = Object.values(deductions).reduce((sum, amount) => sum + amount, 0);
+        const net_pay = gross_pay - totalStatutoryDeductions - totalOtherDeductions;
 
-      return {
-        employee_id: employee.id,
-        employee_name: employee.full_name,
-        department: employee.department,
-        basic_salary: employee.basic_salary,
-        commission,
-        bonus,
-        overtime_amount,
-        allowances,
-        deductions,
-        statutory_deductions,
-        gross_pay,
-        net_pay
-      };
-    });
+        return {
+          employee_id: employee.id,
+          employee_name: employee.full_name,
+          department: employee.department,
+          basic_salary: employee.basic_salary,
+          commission,
+          bonus,
+          overtime_amount,
+          allowances,
+          deductions,
+          statutory_deductions,
+          gross_pay,
+          net_pay
+        };
+      });
 
-    setPayrollEntries(entries);
-    onCalculationComplete(entries);
+      onCalculationComplete(entries);
+      setIsCalculating(false);
+    }, 1000);
   };
 
-  useEffect(() => {
-    if (employees.length > 0) {
-      calculatePayrollEntries();
-    }
-  }, [employees, allowanceTypes]);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Payroll Calculation</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-6">
+          {employeeData.map((data) => (
+            <Card key={data.employee.id} className="p-4">
+              <h3 className="font-medium text-lg mb-4">
+                {data.employee.full_name} - {data.employee.department}
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <Label>Basic Salary</Label>
+                  <Input 
+                    type="number" 
+                    value={data.employee.basic_salary}
+                    disabled
+                    className="bg-gray-100"
+                  />
+                </div>
+                <div>
+                  <Label>Commission</Label>
+                  <Input 
+                    type="number" 
+                    value={data.commission}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'commission', parseFloat(e.target.value) || 0)}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label>Bonus</Label>
+                  <Input 
+                    type="number" 
+                    value={data.bonus}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'bonus', parseFloat(e.target.value) || 0)}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label>Overtime Amount</Label>
+                  <Input 
+                    type="number" 
+                    value={data.overtime_amount}
+                    onChange={(e) => updateEmployeeData(data.employee.id, 'overtime_amount', parseFloat(e.target.value) || 0)}
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
 
-  return null; // This is a calculation engine component, no UI
+              {/* Allowances */}
+              <div className="mt-4">
+                <h4 className="font-medium mb-2">Allowances</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {allowanceTypes.map((allowanceType) => (
+                    <div key={allowanceType.id}>
+                      <Label>{allowanceType.name}</Label>
+                      <Input 
+                        type="number" 
+                        value={data.allowances[allowanceType.name] || 0}
+                        onChange={(e) => updateEmployeeAllowance(data.employee.id, allowanceType.name, parseFloat(e.target.value) || 0)}
+                        placeholder="0.00"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Deductions */}
+              <div className="mt-4">
+                <h4 className="font-medium mb-2">Other Deductions</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Loan Deduction</Label>
+                    <Input 
+                      type="number" 
+                      value={data.deductions['loan'] || 0}
+                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'loan', parseFloat(e.target.value) || 0)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <div>
+                    <Label>Other Deduction</Label>
+                    <Input 
+                      type="number" 
+                      value={data.deductions['other'] || 0}
+                      onChange={(e) => updateEmployeeDeduction(data.employee.id, 'other', parseFloat(e.target.value) || 0)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+          
+          <div className="flex justify-end">
+            <Button 
+              onClick={handleCalculate} 
+              disabled={isCalculating || employeeData.length === 0}
+              size="lg"
+            >
+              {isCalculating ? 'Calculating...' : 'Calculate Payroll'}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 };
