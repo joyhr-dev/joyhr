@@ -118,15 +118,15 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
               </div>
             </div>
 
-            {/* Calculation Notes */}
+            {/* Updated Calculation Notes */}
             <div className="bg-gray-50 p-3 rounded text-xs">
-              <p className="font-semibold mb-1">Calculation Notes:</p>
+              <p className="font-semibold mb-1">Malaysian Statutory Rates 2024:</p>
               <ul className="space-y-1 text-gray-600">
-                <li>• EPF: 11% of gross pay (max RM5,000)</li>
-                <li>• EIS: 0.2% of gross pay (max RM4,000)</li>
-                <li>• SOCSO: Based on salary brackets</li>
+                <li>• EPF: 11% employee (max RM5,000 salary)</li>
+                <li>• EIS: 0.2% employee (max RM4,000 salary)</li>
+                <li>• SOCSO: Tiered rates (wages ≤ RM4,000)</li>
                 <li>• HRDC: 1% of gross pay</li>
-                <li>• MTD: Malaysian tax calculation</li>
+                <li>• MTD: Progressive rates with RM12,000 relief</li>
               </ul>
             </div>
           </CardContent>
