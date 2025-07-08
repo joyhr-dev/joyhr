@@ -33,7 +33,12 @@ export class PayrollService {
       .single();
 
     if (error) throw error;
-    return data;
+    
+    // Type assertion to ensure the status field matches our PayrollRun type
+    return {
+      ...data,
+      status: data.status as PayrollRun['status']
+    };
   }
 
   static async savePayrollEntries(entries: (Omit<PayrollEntry, 'employee_name' | 'department'> & { payroll_run_id: string })[]): Promise<void> {
