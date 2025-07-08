@@ -1,101 +1,47 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { PayrollRunCreation } from "./PayrollRunCreation";
 import { EmployeeSelectionGrid } from "./EmployeeSelectionGrid";
 import { PayrollCalculationEngine } from "./PayrollCalculationEngine";
 import { PayrollPreviewTable } from "./PayrollPreviewTable";
-import { CheckCircle, Clock, AlertTriangle, ArrowRight, Download, FileText } from "lucide-react";
+import { PayrollProgressSteps, ProcessingStep } from "./components/PayrollProgressSteps";
+import { CheckCircle, Clock, ArrowRight, Download, FileText } from "lucide-react";
 import { AppUser } from "@/types/user";
 import { useCompanyData } from "@/hooks/useCompanyData";
 import { useReportExport } from "@/utils/reportExports";
+import { Employee, AllowanceType, PayrollEntry } from "@/types/payroll";
+import { PayrollService } from "@/services/payrollService";
 
 interface PayrollProcessingFlowProps {
   user: AppUser;
-}
-
-type ProcessingStep = 'create' | 'select' | 'calculate' | 'preview' | 'process';
-
-interface Employee {
-  id: string;
-  employee_id: string;
-  full_name: string;
-  department: string;
-  job_title: string;
-  basic_salary: number;
-  employment_type: string;
-  email: string;
-  epf_rate?: number;
-  socso_category?: string;
-  eis_rate?: number;
-  hrdc_rate?: number;
-  tax_exemption_status?: string;
-  ic_number?: string;
-  tax_number?: string;
-}
-
-interface PayrollEntry {
-  employee_id: string;
-  employee_name: string;
-  department: string;
-  basic_salary: number;
-  commission: number;
-  bonus: number;
-  overtime_amount: number;
-  allowances: { [key: string]: number };
-  deductions: { [key: string]: number };
-  statutory_deductions: {
-    epf: number;
-    socso: number;
-    eis: number;
-    hrdc: number;
-    mtd: number;
-  };
-  gross_pay: number;
-  net_pay: number;
 }
 
 export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const { toast } = useToast();
   const { currentCompany } = useCompanyData();
   const { exportReport } = useReportExport();
+  
   const [currentStep, setCurrentStep] = useState<ProcessingStep>('create');
   const [payrollRunId, setPayrollRunId] = useState<string>('');
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
   const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
   const [selectedEmployeeData, setSelectedEmployeeData] = useState<Employee[]>([]);
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
-  const [allowanceTypes, setAllowanceTypes] = useState([]);
+  const [allowanceTypes, setAllowanceTypes] = useState<AllowanceType[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
 
-  // Use the current company ID from company data
   const companyId = currentCompany?.id;
-
-  const steps = [
-    { key: 'create', label: 'Create Run', icon: Clock, status: currentStep === 'create' ? 'current' : payrollRunId ? 'completed' : 'pending' },
-    { key: 'select', label: 'Select Employees', icon: Clock, status: currentStep === 'select' ? 'current' : selectedEmployees.length > 0 ? 'completed' : 'pending' },
-    { key: 'calculate', label: 'Calculate', icon: Clock, status: currentStep === 'calculate' ? 'current' : payrollEntries.length > 0 ? 'completed' : 'pending' },
-    { key: 'preview', label: 'Preview & Adjust', icon: Clock, status: currentStep === 'preview' ? 'current' : 'pending' },
-    { key: 'process', label: 'Process', icon: Clock, status: currentStep === 'process' ? 'current' : 'pending' }
-  ];
 
   useEffect(() => {
     const fetchAllowanceTypes = async () => {
       if (!companyId) return;
       
       try {
-        const { data, error } = await supabase
-          .from('allowance_types')
-          .select('*')
-          .eq('company_id', companyId)
-          .eq('is_active', true);
-
-        if (error) throw error;
-        setAllowanceTypes(data || []);
+        const data = await PayrollService.getAllowanceTypes(companyId);
+        setAllowanceTypes(data);
       } catch (error) {
         console.error('Error fetching allowance types:', error);
       }
@@ -150,7 +96,6 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
   const handleProcessPayroll = async () => {
     setIsProcessing(true);
     try {
-      // Save payroll entries to database
       const payrollEntriesToInsert = payrollEntries.map(entry => ({
         payroll_run_id: payrollRunId,
         employee_id: entry.employee_id,
@@ -165,19 +110,8 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
         net_pay: entry.net_pay
       }));
 
-      const { error: entriesError } = await supabase
-        .from('payroll_entries')
-        .insert(payrollEntriesToInsert);
-
-      if (entriesError) throw entriesError;
-
-      // Update payroll run status
-      const { error: runError } = await supabase
-        .from('payroll_runs')
-        .update({ status: 'processed' })
-        .eq('id', payrollRunId);
-
-      if (runError) throw runError;
+      await PayrollService.savePayrollEntries(payrollEntriesToInsert);
+      await PayrollService.updatePayrollRunStatus(payrollRunId, 'processed');
 
       toast({
         title: "Payroll Processed",
@@ -277,15 +211,6 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
     }
   };
 
-  const getStepIcon = (status: string) => {
-    switch (status) {
-      case 'completed': return CheckCircle;
-      case 'current': return Clock;
-      default: return AlertTriangle;
-    }
-  };
-
-  // Show loading or error if no company is selected
   if (!companyId) {
     return (
       <Card>
@@ -302,37 +227,13 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
 
   return (
     <div className="space-y-6">
-      {/* Progress Steps */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Payroll Processing Flow</CardTitle>
-          <CardDescription>Complete payroll processing workflow</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-center justify-between">
-            {steps.map((step, index) => {
-              const Icon = getStepIcon(step.status);
-              return (
-                <div key={step.key} className="flex items-center">
-                  <div className={`flex items-center space-x-2 p-2 rounded-lg ${
-                    step.status === 'current' ? 'bg-blue-100 text-blue-700' :
-                    step.status === 'completed' ? 'bg-green-100 text-green-700' :
-                    'bg-gray-100 text-gray-500'
-                  }`}>
-                    <Icon className="w-4 h-4" />
-                    <span className="text-sm font-medium">{step.label}</span>
-                  </div>
-                  {index < steps.length - 1 && (
-                    <ArrowRight className="w-4 h-4 mx-2 text-gray-400" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      <PayrollProgressSteps
+        currentStep={currentStep}
+        payrollRunId={payrollRunId}
+        selectedEmployeesCount={selectedEmployees.length}
+        payrollEntriesCount={payrollEntries.length}
+      />
 
-      {/* Step Content */}
       {currentStep === 'create' && (
         <PayrollRunCreation
           companyId={companyId}
@@ -406,15 +307,7 @@ export const PayrollProcessingFlow = ({ user }: PayrollProcessingFlowProps) => {
               Payroll for {payrollEntries.length} employees has been processed and saved.
             </p>
             <div className="space-x-4">
-              <Button variant="outline" onClick={handleDownloadPayslips}>
-                <Download className="w-4 h-4 mr-2" />
-                Download Pay Slips
-              </Button>
-              <Button variant="outline" onClick={handleGenerateReport}>
-                <FileText className="w-4 h-4 mr-2" />
-                Generate Report
-              </Button>
-              <Button onClick={() => window.location.reload()}>
+              <Button variant="outline" onClick={() => window.location.reload()}>
                 Start New Payroll
               </Button>
             </div>

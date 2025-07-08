@@ -1,0 +1,71 @@
+
+export interface Employee {
+  id: string;
+  employee_id: string;
+  full_name: string;
+  basic_salary: number;
+  department: string;
+  job_title: string;
+  employment_type: string;
+  email: string;
+  epf_rate?: number;
+  socso_category?: string;
+  eis_rate?: number;
+  hrdc_rate?: number;
+  tax_exemption_status?: string;
+  ic_number?: string;
+  tax_number?: string;
+}
+
+export interface AllowanceType {
+  id: string;
+  name: string;
+  is_taxable: boolean;
+  include_in_epf: boolean;
+  include_in_socso: boolean;
+  include_in_eis: boolean;
+  include_in_hrdc: boolean;
+}
+
+export interface PayrollEntry {
+  employee_id: string;
+  employee_name: string;
+  department: string;
+  basic_salary: number;
+  commission: number;
+  bonus: number;
+  overtime_amount: number;
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
+  statutory_deductions: {
+    epf: number;
+    socso: number;
+    eis: number;
+    hrdc: number;
+    mtd: number;
+  };
+  gross_pay: number;
+  net_pay: number;
+}
+
+export interface PayrollRun {
+  id: string;
+  company_id: string;
+  run_name: string;
+  pay_period_start: string;
+  pay_period_end: string;
+  status: 'draft' | 'calculated' | 'preview' | 'processed';
+  notes?: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeePayrollData {
+  employee: Employee;
+  commission: number;
+  bonus: number;
+  overtime_amount: number;
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
+}
