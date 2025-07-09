@@ -50,7 +50,7 @@ export const usePayrollData = () => {
     ));
   }, []);
 
-  const calculateAllPayroll = useCallback(() => {
+  const calculateAllPayroll = useCallback((useEnhancedEpfForBonus: boolean = false) => {
     setIsCalculating(true);
     
     try {
@@ -67,7 +67,8 @@ export const usePayrollData = () => {
           epfRate: employee.epf_rate,
           eisRate: employee.eis_rate,
           hrdcRate: employee.hrdc_rate,
-          socsoCategory: employee.socso_category
+          socsoCategory: employee.socso_category,
+          useEnhancedEpfForBonus
         });
 
         return {
