@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -29,6 +30,58 @@ export class EPFCalculationService {
     console.log(`Employee category determined: ${category}, Age: ${actualAge}, Age Group: ${ageGroup}`);
     
     return { category, ageGroup };
+  }
+
+  /**
+   * Enhanced parsing function that handles various data formats from database
+   */
+  static parseContributionValue(value: any): number {
+    if (value === null || value === undefined) {
+      return 0;
+    }
+    
+    // If it's already a number, return it
+    if (typeof value === 'number') {
+      return value;
+    }
+    
+    // Convert to string and clean it
+    const stringValue = String(value).trim();
+    
+    // Handle empty strings
+    if (!stringValue) {
+      return 0;
+    }
+    
+    // Remove currency symbols, commas, and other non-numeric characters except decimal points and minus signs
+    const cleanedValue = stringValue.replace(/[^\d.-]/g, '');
+    
+    // Parse the cleaned value
+    const parsed = parseFloat(cleanedValue);
+    
+    // Return 0 if parsing failed
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  /**
+   * Enhanced salary range checking with better parsing
+   */
+  static isInSalaryRange(salary: number, salaryMin: any, salaryMax: any): boolean {
+    const minValue = this.parseContributionValue(salaryMin);
+    
+    // Handle salary max - could be null (for highest bracket), number, or string
+    let maxValue: number;
+    if (salaryMax === null || salaryMax === undefined) {
+      maxValue = Infinity;
+    } else {
+      maxValue = this.parseContributionValue(salaryMax);
+      // If parsing failed and it's not null, treat as infinity (highest bracket)
+      if (maxValue === 0 && String(salaryMax).trim() !== '0') {
+        maxValue = Infinity;
+      }
+    }
+    
+    return salary >= minValue && salary <= maxValue;
   }
 
   /**
@@ -149,54 +202,49 @@ export class EPFCalculationService {
       
       console.log(`📊 Found ${data.length} salary brackets in ${tableName}`);
       
-      // Find the appropriate salary range
+      // Find the appropriate salary range using improved logic
       for (const [index, row] of data.entries()) {
-        const salaryMinText = row.Salary_Min?.toString() || '0';
-        const salaryMaxValue = row.Salary_Max;
+        console.log(`🔸 Bracket ${index + 1}: Testing salary RM${salary} against range:`);
+        console.log(`   Raw Salary_Min: ${JSON.stringify(row.Salary_Min)}`);
+        console.log(`   Raw Salary_Max: ${JSON.stringify(row.Salary_Max)}`);
         
-        // Parse salary min - handle different formats
-        const salaryMin = parseFloat(salaryMinText.replace(/[^\d.-]/g, '') || '0');
-        
-        // Handle salary max - could be null (for highest bracket) or a number
-        const salaryMax = salaryMaxValue === null ? Infinity : parseFloat(salaryMaxValue.toString().replace(/[^\d.-]/g, '') || '0');
-        
-        console.log(`🔸 Bracket ${index + 1}: RM${salaryMin} - ${salaryMax === Infinity ? 'unlimited' : `RM${salaryMax}`} | Testing salary: RM${salary}`);
-        
-        if (salary >= salaryMin && salary <= salaryMax) {
+        if (this.isInSalaryRange(salary, row.Salary_Min, row.Salary_Max)) {
           console.log(`✅ MATCH FOUND in bracket ${index + 1}:`);
-          console.log(`   Salary Range: RM${salaryMin} - ${salaryMax === Infinity ? 'unlimited' : `RM${salaryMax}`}`);
-          console.log(`   Employee Contribution: ${row.Employee_Contribution}`);
-          console.log(`   Employer Contribution: ${row.Employer_Contribution}`);
-          console.log(`   Total Contribution: ${row.Total_Contribution}`);
           
-          const result = {
-            Salary_Min: row.Salary_Min?.toString() || '0',
-            Salary_Max: row.Salary_Max,
-            Employee_Contribution: row.Employee_Contribution?.toString() || '0',
-            Employer_Contribution: row.Employer_Contribution?.toString() || '0',
-            Total_Contribution: row.Total_Contribution?.toString() || '0'
-          };
-          
-          // Parse and log the actual numeric values
-          const employeeAmount = parseFloat(result.Employee_Contribution.replace(/[^\d.-]/g, '') || '0');
-          const employerAmount = parseFloat(result.Employer_Contribution.replace(/[^\d.-]/g, '') || '0');
-          const totalAmount = parseFloat(result.Total_Contribution.replace(/[^\d.-]/g, '') || '0');
+          // Parse contribution values using the enhanced parser
+          const employeeAmount = this.parseContributionValue(row.Employee_Contribution);
+          const employerAmount = this.parseContributionValue(row.Employer_Contribution);
+          const totalAmount = this.parseContributionValue(row.Total_Contribution);
           
           console.log(`💰 Parsed Values:`);
           console.log(`   Employee: RM${employeeAmount.toFixed(2)}`);
           console.log(`   Employer: RM${employerAmount.toFixed(2)}`);
           console.log(`   Total: RM${totalAmount.toFixed(2)}`);
           
-          return result;
+          // Validate parsed values
+          if (employeeAmount === 0 && employerAmount === 0 && totalAmount === 0) {
+            console.warn(`⚠️ All contribution values parsed to 0, raw data might be corrupted`);
+            console.warn(`   Raw Employee_Contribution: ${JSON.stringify(row.Employee_Contribution)}`);
+            console.warn(`   Raw Employer_Contribution: ${JSON.stringify(row.Employer_Contribution)}`);
+            console.warn(`   Raw Total_Contribution: ${JSON.stringify(row.Total_Contribution)}`);
+          }
+          
+          return {
+            Salary_Min: String(row.Salary_Min || '0'),
+            Salary_Max: row.Salary_Max,
+            Employee_Contribution: String(employeeAmount),
+            Employer_Contribution: String(employerAmount),
+            Total_Contribution: String(totalAmount)
+          };
         }
       }
       
       console.log(`❌ No matching salary range found for RM${salary} in ${tableName}`);
       console.log(`📋 Available ranges:`);
       data.slice(0, 5).forEach((row, idx) => {
-        const min = parseFloat(row.Salary_Min?.toString().replace(/[^\d.-]/g, '') || '0');
-        const max = row.Salary_Max === null ? 'unlimited' : parseFloat(row.Salary_Max.toString().replace(/[^\d.-]/g, '') || '0');
-        console.log(`   ${idx + 1}. RM${min} - ${max}`);
+        const min = this.parseContributionValue(row.Salary_Min);
+        const max = row.Salary_Max === null ? 'unlimited' : this.parseContributionValue(row.Salary_Max);
+        console.log(`   ${idx + 1}. RM${min} - ${max === Infinity ? 'unlimited' : `RM${max}`}`);
       });
       
       return null;
@@ -312,14 +360,21 @@ export class EPFCalculationService {
       const fixedData = await this.lookupFixedContribution(tableName, salary);
       
       if (fixedData) {
-        const employeeContribution = parseFloat(fixedData.Employee_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
-        const employerContribution = parseFloat(fixedData.Employer_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
-        const totalContribution = parseFloat(fixedData.Total_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
+        const employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+        const employerContribution = this.parseContributionValue(fixedData.Employer_Contribution);
+        const totalContribution = this.parseContributionValue(fixedData.Total_Contribution);
         
         console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
         console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
         console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
         console.log(`   Total: RM${totalContribution.toFixed(2)}`);
+        
+        // Additional validation - if total doesn't match employee + employer, log warning
+        const calculatedTotal = employeeContribution + employerContribution;
+        if (Math.abs(totalContribution - calculatedTotal) > 0.01) {
+          console.warn(`⚠️ Total contribution mismatch: Database total (${totalContribution}) vs calculated (${calculatedTotal})`);
+          console.warn(`   Using database total value: ${totalContribution}`);
+        }
         
         return {
           employerContribution,
