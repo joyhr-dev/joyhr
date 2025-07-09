@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, Calculator } from "lucide-react";
+import { Info, Calculator, DollarSign } from "lucide-react";
 import { PayrollEntry } from "@/types/payroll";
 
 interface EpfBonusSelectionStepProps {
@@ -57,19 +57,19 @@ export const EpfBonusSelectionStep = ({
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Calculator className="w-5 h-5" />
-            <span>EPF Bonus Calculation</span>
+            <span>Enhanced EPF Calculation</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Alert>
             <Info className="w-4 h-4" />
             <AlertDescription>
-              No employees qualify for enhanced EPF calculation. All employees can proceed with standard calculation.
+              No employees qualify for enhanced EPF calculation. All employees will use standard EPF rates.
             </AlertDescription>
           </Alert>
           <div className="mt-4 flex justify-between">
             <Button variant="outline" onClick={onBack}>Back</Button>
-            <Button onClick={handleApplySelection}>Continue</Button>
+            <Button onClick={handleApplySelection}>Continue with Standard EPF</Button>
           </div>
         </CardContent>
       </Card>
@@ -81,16 +81,18 @@ export const EpfBonusSelectionStep = ({
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
           <Calculator className="w-5 h-5" />
-          <span>EPF Bonus Calculation Selection</span>
+          <span>Enhanced EPF Calculation Selection</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <Alert>
-          <Info className="w-4 h-4" />
+          <DollarSign className="w-4 h-4" />
           <AlertDescription>
-            <strong>Enhanced EPF Calculation:</strong> For employees with monthly wages ≤ RM5,000 who receive bonuses 
-            that cause their total monthly wages to exceed RM5,000, the employer's EPF contribution can be calculated 
-            at 13% (instead of standard 12%) and rounded up to the next ringgit.
+            <div className="space-y-2">
+              <p><strong>Enhanced EPF Calculation Rule:</strong></p>
+              <p>When an employee with basic salary ≤ RM5,000 receives a bonus that causes their <strong>total monthly wages</strong> to exceed RM5,000, the employer's EPF contribution is calculated at <strong>13%</strong> (instead of 12%) and rounded up to the next ringgit.</p>
+              <p className="text-sm text-blue-600 font-medium">✓ This applies whether the bonus is paid together with regular salary or separately, as long as both are for the same month.</p>
+            </div>
           </AlertDescription>
         </Alert>
 
@@ -118,7 +120,7 @@ export const EpfBonusSelectionStep = ({
                       <p className="text-sm text-gray-600">{entry.department}</p>
                     </div>
                   </div>
-                  <Badge variant="secondary">Qualifies</Badge>
+                  <Badge variant="secondary">Qualifies for Enhanced EPF</Badge>
                 </div>
                 
                 <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
@@ -127,36 +129,52 @@ export const EpfBonusSelectionStep = ({
                     <span className="ml-2 font-medium">RM {entry.basic_salary.toLocaleString()}</span>
                   </div>
                   <div>
-                    <span className="text-gray-600">Bonus:</span>
+                    <span className="text-gray-600">Monthly Bonus:</span>
                     <span className="ml-2 font-medium">RM {entry.bonus.toLocaleString()}</span>
                   </div>
                   <div>
-                    <span className="text-gray-600">Without Bonus:</span>
+                    <span className="text-gray-600">Wages without Bonus:</span>
                     <span className="ml-2">RM {grossPayWithoutBonus.toLocaleString()}</span>
                   </div>
                   <div>
-                    <span className="text-gray-600">Total Gross:</span>
-                    <span className="ml-2 font-medium">RM {entry.gross_pay.toLocaleString()}</span>
+                    <span className="text-gray-600">Total Monthly Wages:</span>
+                    <span className="ml-2 font-medium text-blue-600">RM {entry.gross_pay.toLocaleString()}</span>
                   </div>
                 </div>
                 
-                {isSelected && (
-                  <div className="mt-3 p-3 bg-blue-50 rounded">
-                    <p className="text-sm text-blue-800">
-                      <strong>Enhanced EPF:</strong> 13% × RM{entry.gross_pay.toLocaleString()} = 
-                      RM{Math.ceil(entry.gross_pay * 0.13)} (rounded up)
-                    </p>
+                <div className="mt-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">EPF Calculation Options:</span>
                   </div>
-                )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+                    <div className="p-2 bg-gray-50 rounded text-xs">
+                      <strong>Standard (12%):</strong> RM{Math.round(Math.min(entry.gross_pay, 5000) * 0.12 * 100) / 100}
+                    </div>
+                    <div className={`p-2 rounded text-xs ${isSelected ? 'bg-blue-50 border border-blue-200' : 'bg-green-50'}`}>
+                      <strong>Enhanced (13%):</strong> RM{Math.ceil(entry.gross_pay * 0.13)} (rounded up)
+                      {isSelected && <span className="text-blue-600 ml-1">← Selected</span>}
+                    </div>
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
 
+        <div className="bg-blue-50 p-4 rounded-lg">
+          <h4 className="font-medium text-blue-800 mb-2">Important Notes:</h4>
+          <ul className="text-sm text-blue-700 space-y-1">
+            <li>• Enhanced EPF applies to the total wages for the month, regardless of payment timing</li>
+            <li>• This includes regular salary, allowances, commissions, overtime, and bonuses</li>
+            <li>• The 13% rate applies to the entire gross pay amount, not just the bonus portion</li>
+            <li>• Selection is optional - you can choose standard EPF rates if preferred</li>
+          </ul>
+        </div>
+
         <div className="flex justify-between pt-4">
           <Button variant="outline" onClick={onBack}>Back</Button>
           <Button onClick={handleApplySelection}>
-            Apply Selection ({selectedEmployees.size} employees)
+            Apply Enhanced EPF Selection ({selectedEmployees.size} employees)
           </Button>
         </div>
       </CardContent>

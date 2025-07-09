@@ -1,4 +1,3 @@
-
 export interface StatutoryDeductions {
   epf: number;
   socso: number;
@@ -39,21 +38,28 @@ export const calculateEPFContribution = (
   bonus: number,
   useEnhancedEpfForBonus: boolean = false
 ): number => {
-  // Standard EPF calculation: 11% of gross pay, capped at RM5,000
   const standardCeiling = 5000;
   const standardRate = 0.11; // 11%
   const enhancedRate = 0.13; // 13% for bonus cases
   
   console.log(`EPF Calculation Input: Gross Pay: RM${grossPay}, Basic Salary: RM${basicSalary}, Bonus: RM${bonus}, Enhanced: ${useEnhancedEpfForBonus}`);
   
-  // Check if employee qualifies for enhanced EPF calculation
+  // Enhanced EPF Logic:
+  // - Employee must have basic salary ≤ RM5,000
+  // - Must have received a bonus > 0
+  // - Total monthly wages (gross pay) must exceed RM5,000
+  // - This applies whether bonus is paid separately or together
   if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling) {
-    // Employee receives monthly wages of RM5,000 and below, but bonus makes total exceed RM5,000
-    // Employer contribution calculated at 13% and rounded up to next ringgit
     const contribution = grossPay * enhancedRate;
     const roundedUpContribution = Math.ceil(contribution);
     
-    console.log(`Enhanced EPF Calculation: ${enhancedRate * 100}% of RM${grossPay} = RM${contribution.toFixed(2)}, Rounded up: RM${roundedUpContribution}`);
+    console.log(`✅ Enhanced EPF Applied: Employee qualifies for 13% EPF rate`);
+    console.log(`   - Basic Salary: RM${basicSalary} (≤ RM${standardCeiling})`);
+    console.log(`   - Bonus: RM${bonus} (> 0)`);
+    console.log(`   - Total Monthly Wages: RM${grossPay} (> RM${standardCeiling})`);
+    console.log(`   - Enhanced EPF Calculation: ${enhancedRate * 100}% of RM${grossPay} = RM${contribution.toFixed(2)}`);
+    console.log(`   - Rounded up to next ringgit: RM${roundedUpContribution}`);
+    
     return roundedUpContribution;
   } else {
     // Standard EPF calculation
@@ -61,7 +67,12 @@ export const calculateEPFContribution = (
     const contribution = epfableWage * standardRate;
     
     console.log(`Standard EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
-    return Math.round(contribution * 100) / 100; // Round to 2 decimal places
+    
+    if (bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling && !useEnhancedEpfForBonus) {
+      console.log(`⚠️  Note: Employee may qualify for Enhanced EPF but it was not selected`);
+    }
+    
+    return Math.round(contribution * 100) / 100;
   }
 };
 
@@ -208,7 +219,7 @@ export const calculateStatutoryDeductions = (
     useEnhancedEpfForBonus?: boolean;
   }
 ): StatutoryDeductions => {
-  console.log(`Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}`);
+  console.log(`📊 Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}`);
   
   const epf = calculateEPFContribution(grossPay, basicSalary, bonus, options?.useEnhancedEpfForBonus);
   const socso = calculateSOCSO(grossPay);
@@ -217,13 +228,13 @@ export const calculateStatutoryDeductions = (
   const mtd = calculateMTD(grossPay);
 
   const totalStatutory = epf + socso + eis + hrdc + mtd;
-  console.log(`Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
+  console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
 
   return { epf, socso, eis, hrdc, mtd };
 };
 
 export const calculatePayroll = (input: PayrollCalculationInput): PayrollCalculationResult => {
-  console.log('Starting payroll calculation with input:', input);
+  console.log('🚀 Starting payroll calculation with input:', input);
   
   const grossPay = calculateGrossPay(input);
   const statutoryDeductions = calculateStatutoryDeductions(
@@ -243,7 +254,7 @@ export const calculatePayroll = (input: PayrollCalculationInput): PayrollCalcula
   const totalDeductions = totalStatutoryDeductions + totalOtherDeductions;
   const netPay = grossPay - totalDeductions;
 
-  console.log(`Payroll Summary: Gross Pay: RM${grossPay}, Total Deductions: RM${totalDeductions.toFixed(2)}, Net Pay: RM${netPay.toFixed(2)}`);
+  console.log(`📋 Payroll Summary: Gross Pay: RM${grossPay}, Total Deductions: RM${totalDeductions.toFixed(2)}, Net Pay: RM${netPay.toFixed(2)}`);
 
   return {
     grossPay,
