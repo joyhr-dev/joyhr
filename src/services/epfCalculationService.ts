@@ -160,7 +160,7 @@ export class EPFCalculationService {
     try {
       console.log(`🔍 EPF Fixed Lookup: Searching ${tableName} for salary RM${salary}`);
       
-      // Use the correct column names based on the table
+      // Use the correct column names and ordering based on the table
       let data: any[] | null = null;
       let error: any = null;
       
@@ -169,14 +169,19 @@ export class EPFCalculationService {
         const result = await supabase.from('test_Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
         data = result.data;
         error = result.error;
+      } else if (tableName === 'Section A_epf_malaysian_below60') {
+        // Updated table structure with lowercase column names
+        const result = await supabase.from('Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
+        data = result.data;
+        error = result.error;
+      } else if (tableName === 'Section E_epf_malaysian_above60') {
+        // Malaysian above 60 table - use lowercase column names
+        const result = await supabase.from('Section E_epf_malaysian_above60').select('*').order('salary_max', { ascending: true });
+        data = result.data;
+        error = result.error;
       } else {
-        // Handle other tables with their existing column structures
+        // Handle other tables with their existing column structures (uppercase)
         switch (tableName) {
-          case 'Section A_epf_malaysian_below60':
-            const resultA = await supabase.from('Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
-            data = resultA.data;
-            error = resultA.error;
-            break;
           case 'Section B_epf_nonmalaysian_below60':
             const resultB = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('Salary_Max', { ascending: true });
             data = resultB.data;
@@ -191,11 +196,6 @@ export class EPFCalculationService {
             const resultD = await supabase.from('Section D_epf_nonmalaysian_above60').select('*').order('Salary_Max', { ascending: true });
             data = resultD.data;
             error = resultD.error;
-            break;
-          case 'Section E_epf_malaysian_above60':
-            const resultE = await supabase.from('Section E_epf_malaysian_above60').select('*').order('Salary_Max', { ascending: true });
-            data = resultE.data;
-            error = resultE.error;
             break;
           default:
             const resultDefault = await supabase.from('test_Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
@@ -223,22 +223,17 @@ export class EPFCalculationService {
         // Use the correct column names based on the table
         let salaryMin, salaryMax, employeeContrib, employerContrib, totalContrib;
         
-        if (tableName === 'test_Section A_epf_malaysian_below60') {
-          // New test table with consistent lowercase column names
-          salaryMin = row.salary_min;
-          salaryMax = row.salary_max;
-          employeeContrib = row.employee_contribution;
-          employerContrib = row.employer_contribution;
-          totalContrib = row.total_contribution;
-        } else if (tableName === 'Section A_epf_malaysian_below60') {
-          // Updated table structure with lowercase column names
+        if (tableName === 'test_Section A_epf_malaysian_below60' || 
+            tableName === 'Section A_epf_malaysian_below60' ||
+            tableName === 'Section E_epf_malaysian_above60') {
+          // Tables with consistent lowercase column names
           salaryMin = row.salary_min;
           salaryMax = row.salary_max;
           employeeContrib = row.employee_contribution;
           employerContrib = row.employer_contribution;
           totalContrib = row.total_contribution;
         } else {
-          // Other tables still use the old naming convention
+          // Other tables still use the old naming convention with uppercase
           salaryMin = row.Salary_Min;
           salaryMax = row.Salary_Max;
           employeeContrib = row.Employee_Contribution;
@@ -283,11 +278,12 @@ export class EPFCalculationService {
       console.log(`❌ No matching salary range found for RM${salary} in ${tableName}`);
       console.log(`📋 Available ranges:`);
       data.slice(0, 5).forEach((row, idx) => {
-        const isTestTable = tableName === 'test_Section A_epf_malaysian_below60';
-        const isUpdatedTable = tableName === 'Section A_epf_malaysian_below60';
+        const isLowercaseTable = tableName === 'test_Section A_epf_malaysian_below60' || 
+                                 tableName === 'Section A_epf_malaysian_below60' ||
+                                 tableName === 'Section E_epf_malaysian_above60';
         
         let tableSalaryMin, tableSalaryMax;
-        if (isTestTable || isUpdatedTable) {
+        if (isLowercaseTable) {
           tableSalaryMin = row.salary_min;
           tableSalaryMax = row.salary_max;
         } else {
