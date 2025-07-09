@@ -1,4 +1,3 @@
-
 import { EPFCalculationService } from "@/services/epfCalculationService";
 
 export interface StatutoryDeductions {
@@ -23,6 +22,7 @@ export interface PayrollCalculationInput {
   hrdcRate?: number;
   socsoCategory?: string;
   useEnhancedEpfForBonus?: boolean;
+  employeeId?: string;
 }
 
 export interface PayrollCalculationResult {
@@ -43,9 +43,10 @@ export const calculateEPFContribution = async (
   bonus: number,
   nationality: string = 'Malaysian',
   dateOfBirth: string = '',
-  useEnhancedEpfForBonus: boolean = false
+  useEnhancedEpfForBonus: boolean = false,
+  employeeId?: string
 ): Promise<number> => {
-  console.log(`EPF Calculation Input: Gross Pay: RM${grossPay}, Basic Salary: RM${basicSalary}, Bonus: RM${bonus}, Enhanced: ${useEnhancedEpfForBonus}`);
+  console.log(`EPF Calculation Input: Gross Pay: RM${grossPay}, Basic Salary: RM${basicSalary}, Bonus: RM${bonus}, Enhanced: ${useEnhancedEpfForBonus}, Employee ID: ${employeeId}`);
   
   // Enhanced EPF Logic (takes precedence)
   if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= 5000 && grossPay > 5000) {
@@ -60,23 +61,22 @@ export const calculateEPFContribution = async (
     return contribution;
   }
   
-  // Use new EPF calculation service
-  if (dateOfBirth) {
-    try {
-      const result = await EPFCalculationService.calculateEPFContribution(
-        grossPay,
-        nationality,
-        dateOfBirth,
-        false // We handle enhanced EPF above
-      );
-      
-      console.log(`EPF Calculation Result: Employee: RM${result.employeeContribution.toFixed(2)}, Employer: RM${result.employerContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
-      
-      // Return total contribution for payroll processing
-      return result.totalContribution;
-    } catch (error) {
-      console.error('Error in EPF calculation, falling back to standard calculation:', error);
-    }
+  // Use new EPF calculation service with employee ID for override support
+  try {
+    const result = await EPFCalculationService.calculateEPFContribution(
+      grossPay,
+      nationality,
+      dateOfBirth,
+      false, // We handle enhanced EPF above
+      employeeId // Pass employee ID for override support
+    );
+    
+    console.log(`EPF Calculation Result: Employee: RM${result.employeeContribution.toFixed(2)}, Employer: RM${result.employerContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
+    
+    // Return total contribution for payroll processing
+    return result.totalContribution;
+  } catch (error) {
+    console.error('Error in EPF calculation, falling back to standard calculation:', error);
   }
   
   // Fallback to standard EPF calculation
@@ -237,11 +237,20 @@ export const calculateStatutoryDeductions = async (
     eisRate?: number;
     hrdcRate?: number;
     useEnhancedEpfForBonus?: boolean;
+    employeeId?: string;
   }
 ): Promise<StatutoryDeductions> => {
-  console.log(`📊 Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}`);
+  console.log(`📊 Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}, employee ID: ${options?.employeeId}`);
   
-  const epf = await calculateEPFContribution(grossPay, basicSalary, bonus, nationality, dateOfBirth, options?.useEnhancedEpfForBonus);
+  const epf = await calculateEPFContribution(
+    grossPay, 
+    basicSalary, 
+    bonus, 
+    nationality, 
+    dateOfBirth, 
+    options?.useEnhancedEpfForBonus,
+    options?.employeeId
+  );
   const socso = calculateSOCSO(grossPay);
   const eis = calculateEISContribution(grossPay);
   const hrdc = calculateHRDC(grossPay);
@@ -267,7 +276,8 @@ export const calculatePayroll = async (input: PayrollCalculationInput): Promise<
       epfRate: input.epfRate,
       eisRate: input.eisRate,
       hrdcRate: input.hrdcRate,
-      useEnhancedEpfForBonus: input.useEnhancedEpfForBonus
+      useEnhancedEpfForBonus: input.useEnhancedEpfForBonus,
+      employeeId: input.employeeId
     }
   );
   

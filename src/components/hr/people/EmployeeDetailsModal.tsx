@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 import type { Employee } from "@/hooks/useEmployeeData";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
+import { EPFCategoryOverride } from "./EPFCategoryOverride";
 
 interface EmployeeDetailsModalProps {
   employee: Employee | null;
@@ -167,298 +167,307 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
           </DialogTitle>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="personal">Personal</TabsTrigger>
-            <TabsTrigger value="employment">Employment</TabsTrigger>
-            <TabsTrigger value="training">Training</TabsTrigger>
-            <TabsTrigger value="experience">Experience</TabsTrigger>
-            <TabsTrigger value="skills">Skills</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-          </TabsList>
+        <div className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-6">
+              <TabsTrigger value="personal">Personal</TabsTrigger>
+              <TabsTrigger value="employment">Employment</TabsTrigger>
+              <TabsTrigger value="training">Training</TabsTrigger>
+              <TabsTrigger value="experience">Experience</TabsTrigger>
+              <TabsTrigger value="skills">Skills</TabsTrigger>
+              <TabsTrigger value="notes">Notes</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="personal" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Personal Information</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="full_name">Full Name</Label>
-                  <Input
-                    id="full_name"
-                    value={editedEmployee.full_name || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, full_name: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="employee_id">Employee ID</Label>
-                  <Input
-                    id="employee_id"
-                    value={editedEmployee.employee_id || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, employee_id: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="ic_number">IC Number</Label>
-                  <Input
-                    id="ic_number"
-                    value={editedEmployee.ic_number || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, ic_number: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={editedEmployee.email || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, email: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    value={editedEmployee.phone || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, phone: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="date_of_birth">Date of Birth</Label>
-                  <Input
-                    id="date_of_birth"
-                    type="date"
-                    value={editedEmployee.date_of_birth || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, date_of_birth: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+            <TabsContent value="personal" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Personal Information</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="full_name">Full Name</Label>
+                    <Input
+                      id="full_name"
+                      value={editedEmployee.full_name || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, full_name: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="employee_id">Employee ID</Label>
+                    <Input
+                      id="employee_id"
+                      value={editedEmployee.employee_id || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, employee_id: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ic_number">IC Number</Label>
+                    <Input
+                      id="ic_number"
+                      value={editedEmployee.ic_number || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, ic_number: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={editedEmployee.email || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, email: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      value={editedEmployee.phone || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, phone: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="date_of_birth">Date of Birth</Label>
+                    <Input
+                      id="date_of_birth"
+                      type="date"
+                      value={editedEmployee.date_of_birth || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, date_of_birth: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          <TabsContent value="employment" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Employment Details</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="job_title">Job Title</Label>
-                  <Input
-                    id="job_title"
-                    value={editedEmployee.job_title || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, job_title: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="department">Department</Label>
-                  <Input
-                    id="department"
-                    value={editedEmployee.department || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, department: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="start_date">Start Date</Label>
-                  <Input
-                    id="start_date"
-                    type="date"
-                    value={editedEmployee.start_date || ''}
-                    onChange={(e) => setEditedEmployee({...editedEmployee, start_date: e.target.value})}
-                    disabled={!isEditing}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="employment_type">Employment Type</Label>
-                  <Select 
-                    value={editedEmployee.employment_type || ''} 
-                    onValueChange={(value) => setEditedEmployee({...editedEmployee, employment_type: value})}
-                    disabled={!isEditing}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Permanent">Permanent</SelectItem>
-                      <SelectItem value="Contract">Contract</SelectItem>
-                      <SelectItem value="Part-time">Part-time</SelectItem>
-                      <SelectItem value="Intern">Intern</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+            <TabsContent value="employment" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Employment Details</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="job_title">Job Title</Label>
+                    <Input
+                      id="job_title"
+                      value={editedEmployee.job_title || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, job_title: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="department">Department</Label>
+                    <Input
+                      id="department"
+                      value={editedEmployee.department || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, department: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="start_date">Start Date</Label>
+                    <Input
+                      id="start_date"
+                      type="date"
+                      value={editedEmployee.start_date || ''}
+                      onChange={(e) => setEditedEmployee({...editedEmployee, start_date: e.target.value})}
+                      disabled={!isEditing}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="employment_type">Employment Type</Label>
+                    <Select 
+                      value={editedEmployee.employment_type || ''} 
+                      onValueChange={(value) => setEditedEmployee({...editedEmployee, employment_type: value})}
+                      disabled={!isEditing}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Permanent">Permanent</SelectItem>
+                        <SelectItem value="Contract">Contract</SelectItem>
+                        <SelectItem value="Part-time">Part-time</SelectItem>
+                        <SelectItem value="Intern">Intern</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          <TabsContent value="training" className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Training Records</h3>
-              <Button 
-                onClick={() => {
-                  // Add training form logic here
-                }} 
-                size="sm"
-              >
-                <Plus className="w-4 h-4 mr-1" />
-                Add Training
-              </Button>
-            </div>
-            
-            <div className="space-y-3">
-              {training.map((item) => (
-                <Card key={item.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-medium">{item.training_name}</h4>
-                        <p className="text-sm text-gray-600">{item.provider}</p>
-                        <div className="flex items-center space-x-4 mt-2">
-                          <Badge variant={item.status === 'completed' ? 'default' : 'secondary'}>
-                            {item.status}
-                          </Badge>
-                          {item.completion_date && (
-                            <span className="text-sm text-gray-500">
-                              Completed: {new Date(item.completion_date).toLocaleDateString()}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {training.length === 0 && (
-                <p className="text-center text-gray-500 py-8">No training records found</p>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="experience" className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Work Experience</h3>
-              <Button size="sm">
-                <Plus className="w-4 h-4 mr-1" />
-                Add Experience
-              </Button>
-            </div>
-            
-            <div className="space-y-3">
-              {workExperience.map((item) => (
-                <Card key={item.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-medium">{item.position}</h4>
-                        <p className="text-sm text-gray-600">{item.company_name}</p>
-                        <p className="text-sm text-gray-500 mt-1">
-                          {new Date(item.start_date).toLocaleDateString()} - {
-                            item.is_current_position ? 'Present' : 
-                            item.end_date ? new Date(item.end_date).toLocaleDateString() : 'N/A'
-                          }
-                        </p>
-                        {item.responsibilities && (
-                          <p className="text-sm mt-2">{item.responsibilities}</p>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {workExperience.length === 0 && (
-                <p className="text-center text-gray-500 py-8">No work experience records found</p>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="skills" className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Skills & Certifications</h3>
-              <Button size="sm">
-                <Plus className="w-4 h-4 mr-1" />
-                Add Skill
-              </Button>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {skills.map((skill) => (
-                <Card key={skill.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-medium">{skill.skill_name}</h4>
-                        <div className="flex items-center space-x-2 mt-2">
-                          <Badge variant="outline">{skill.proficiency_level}</Badge>
-                          {skill.is_certified && (
-                            <Badge variant="default">
-                              <Award className="w-3 h-3 mr-1" />
-                              Certified
+            <TabsContent value="training" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Training Records</h3>
+                <Button 
+                  onClick={() => {
+                    // Add training form logic here
+                  }} 
+                  size="sm"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Add Training
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                {training.map((item) => (
+                  <Card key={item.id}>
+                    <CardContent className="pt-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium">{item.training_name}</h4>
+                          <p className="text-sm text-gray-600">{item.provider}</p>
+                          <div className="flex items-center space-x-4 mt-2">
+                            <Badge variant={item.status === 'completed' ? 'default' : 'secondary'}>
+                              {item.status}
                             </Badge>
-                          )}
+                            {item.completion_date && (
+                              <span className="text-sm text-gray-500">
+                                Completed: {new Date(item.completion_date).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        {skill.years_of_experience && (
-                          <p className="text-sm text-gray-500 mt-1">
-                            {skill.years_of_experience} years experience
-                          </p>
-                        )}
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {skills.length === 0 && (
-                <div className="col-span-2">
-                  <p className="text-center text-gray-500 py-8">No skills records found</p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
+                    </CardContent>
+                  </Card>
+                ))}
+                {training.length === 0 && (
+                  <p className="text-center text-gray-500 py-8">No training records found</p>
+                )}
+              </div>
+            </TabsContent>
 
-          <TabsContent value="notes" className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Notes & Additional Information</h3>
-              <Button size="sm">
-                <Plus className="w-4 h-4 mr-1" />
-                Add Note
-              </Button>
-            </div>
-            
-            <div className="space-y-3">
-              {notes.map((note) => (
-                <Card key={note.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-2">
-                          <h4 className="font-medium">{note.title}</h4>
-                          <Badge variant="outline">{note.category}</Badge>
-                          {note.is_confidential && (
-                            <Badge variant="destructive">Confidential</Badge>
+            <TabsContent value="experience" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Work Experience</h3>
+                <Button size="sm">
+                  <Plus className="w-4 h-4 mr-1" />
+                  Add Experience
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                {workExperience.map((item) => (
+                  <Card key={item.id}>
+                    <CardContent className="pt-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium">{item.position}</h4>
+                          <p className="text-sm text-gray-600">{item.company_name}</p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {new Date(item.start_date).toLocaleDateString()} - {
+                              item.is_current_position ? 'Present' : 
+                              item.end_date ? new Date(item.end_date).toLocaleDateString() : 'N/A'
+                            }
+                          </p>
+                          {item.responsibilities && (
+                            <p className="text-sm mt-2">{item.responsibilities}</p>
                           )}
                         </div>
-                        <p className="text-sm text-gray-700 mb-2">{note.content}</p>
-                        <p className="text-xs text-gray-500">
-                          {new Date(note.created_at).toLocaleDateString()}
-                        </p>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {notes.length === 0 && (
-                <p className="text-center text-gray-500 py-8">No notes found</p>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+                    </CardContent>
+                  </Card>
+                ))}
+                {workExperience.length === 0 && (
+                  <p className="text-center text-gray-500 py-8">No work experience records found</p>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="skills" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Skills & Certifications</h3>
+                <Button size="sm">
+                  <Plus className="w-4 h-4 mr-1" />
+                  Add Skill
+                </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {skills.map((skill) => (
+                  <Card key={skill.id}>
+                    <CardContent className="pt-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h4 className="font-medium">{skill.skill_name}</h4>
+                          <div className="flex items-center space-x-2 mt-2">
+                            <Badge variant="outline">{skill.proficiency_level}</Badge>
+                            {skill.is_certified && (
+                              <Badge variant="default">
+                                <Award className="w-3 h-3 mr-1" />
+                                Certified
+                              </Badge>
+                            )}
+                          </div>
+                          {skill.years_of_experience && (
+                            <p className="text-sm text-gray-500 mt-1">
+                              {skill.years_of_experience} years experience
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {skills.length === 0 && (
+                  <div className="col-span-2">
+                    <p className="text-center text-gray-500 py-8">No skills records found</p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="notes" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Notes & Additional Information</h3>
+                <Button size="sm">
+                  <Plus className="w-4 h-4 mr-1" />
+                  Add Note
+                </Button>
+              </div>
+              
+              <div className="space-y-3">
+                {notes.map((note) => (
+                  <Card key={note.id}>
+                    <CardContent className="pt-4">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <h4 className="font-medium">{note.title}</h4>
+                            <Badge variant="outline">{note.category}</Badge>
+                            {note.is_confidential && (
+                              <Badge variant="destructive">Confidential</Badge>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-700 mb-2">{note.content}</p>
+                          <p className="text-xs text-gray-500">
+                            {new Date(note.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {notes.length === 0 && (
+                  <p className="text-center text-gray-500 py-8">No notes found</p>
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          <div className="border-t pt-6">
+            <EPFCategoryOverride 
+              employee={employee}
+              onEmployeeUpdated={onEmployeeUpdated}
+            />
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

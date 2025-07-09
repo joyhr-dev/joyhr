@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -30,6 +29,55 @@ export class EPFCalculationService {
     console.log(`Employee category determined: ${category}, Age: ${actualAge}, Age Group: ${ageGroup}`);
     
     return { category, ageGroup };
+  }
+
+  /**
+   * Get EPF category with manual override support
+   */
+  static async getEmployeeEPFCategory(
+    employeeId: string, 
+    nationality: string, 
+    dateOfBirth: string
+  ): Promise<{ category: EPFCategory; ageGroup: AgeGroup; isOverride: boolean }> {
+    try {
+      // First check if there's a manual override for this employee
+      const { data: employeeData, error } = await supabase
+        .from('employees')
+        .select('epf_category, epf_age_group, epf_category_override')
+        .eq('id', employeeId)
+        .single();
+
+      if (error) {
+        console.warn('Could not fetch employee EPF override data:', error);
+      }
+
+      // If manual override is enabled and we have valid override data, use it
+      if (employeeData?.epf_category_override && 
+          employeeData.epf_category && 
+          employeeData.epf_age_group) {
+        console.log(`Using manual EPF override for employee ${employeeId}: ${employeeData.epf_category} ${employeeData.epf_age_group}`);
+        return {
+          category: employeeData.epf_category as EPFCategory,
+          ageGroup: employeeData.epf_age_group as AgeGroup,
+          isOverride: true
+        };
+      }
+
+      // Otherwise, use automatic determination
+      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
+      return {
+        ...autoCategory,
+        isOverride: false
+      };
+    } catch (error) {
+      console.error('Error getting employee EPF category:', error);
+      // Fallback to automatic determination
+      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
+      return {
+        ...autoCategory,
+        isOverride: false
+      };
+    }
   }
   
   static getTableName(category: EPFCategory, ageGroup: AgeGroup): string {
@@ -175,7 +223,8 @@ export class EPFCalculationService {
     salary: number,
     nationality: string,
     dateOfBirth: string,
-    useEnhancedEpfForBonus: boolean = false
+    useEnhancedEpfForBonus: boolean = false,
+    employeeId?: string
   ): Promise<EPFCalculationResult> {
     
     // Handle enhanced EPF bonus calculation first
@@ -192,7 +241,25 @@ export class EPFCalculationService {
       };
     }
     
-    const { category, ageGroup } = this.determineEmployeeCategory(nationality, dateOfBirth);
+    // Get EPF category with override support
+    let category: EPFCategory;
+    let ageGroup: AgeGroup;
+    let isOverride = false;
+
+    if (employeeId) {
+      const epfCategoryData = await this.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
+      category = epfCategoryData.category;
+      ageGroup = epfCategoryData.ageGroup;
+      isOverride = epfCategoryData.isOverride;
+      
+      if (isOverride) {
+        console.log(`✅ Using manual EPF override: ${category} ${ageGroup}`);
+      }
+    } else {
+      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
+      category = autoCategory.category;
+      ageGroup = autoCategory.ageGroup;
+    }
     
     // Check if salary is RM20,000 or below for fixed lookup
     if (salary <= 20000) {
@@ -204,7 +271,7 @@ export class EPFCalculationService {
         const employerContribution = parseFloat(fixedData.Employer_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
         const totalContribution = parseFloat(fixedData.Total_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
         
-        console.log(`Fixed EPF lookup result:
+        console.log(`Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:
           Employee: RM${employeeContribution.toFixed(2)}
           Employer: RM${employerContribution.toFixed(2)}
           Total: RM${totalContribution.toFixed(2)}`);

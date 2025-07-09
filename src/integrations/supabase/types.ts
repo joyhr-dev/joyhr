@@ -925,6 +925,9 @@ export type Database = {
           emergency_contact_relation: string | null
           employee_id: string | null
           employment_type: string | null
+          epf_age_group: string | null
+          epf_category: string | null
+          epf_category_override: boolean | null
           epf_number: string | null
           epf_rate: number | null
           full_name: string
@@ -972,6 +975,9 @@ export type Database = {
           emergency_contact_relation?: string | null
           employee_id?: string | null
           employment_type?: string | null
+          epf_age_group?: string | null
+          epf_category?: string | null
+          epf_category_override?: boolean | null
           epf_number?: string | null
           epf_rate?: number | null
           full_name: string
@@ -1019,6 +1025,9 @@ export type Database = {
           emergency_contact_relation?: string | null
           employee_id?: string | null
           employment_type?: string | null
+          epf_age_group?: string | null
+          epf_category?: string | null
+          epf_category_override?: boolean | null
           epf_number?: string | null
           epf_rate?: number | null
           full_name?: string

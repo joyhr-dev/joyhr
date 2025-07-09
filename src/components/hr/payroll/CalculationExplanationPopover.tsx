@@ -53,10 +53,12 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
             entry.gross_pay,
             employeeData.nationality,
             employeeData.date_of_birth,
-            false
+            false,
+            entry.employee_id // Pass employee ID for override support
           );
           
-          const { category, ageGroup } = EPFCalculationService.determineEmployeeCategory(
+          const { category, ageGroup } = await EPFCalculationService.getEmployeeEPFCategory(
+            entry.employee_id,
             employeeData.nationality, 
             employeeData.date_of_birth
           );
@@ -82,7 +84,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
     if (open) {
       fetchEpfDetails();
     }
-  }, [open, entry.gross_pay, employeeData]);
+  }, [open, entry.gross_pay, entry.employee_id, employeeData]);
 
   // Calculate EIS details
   const eisableWage = Math.min(entry.gross_pay, 4000);
