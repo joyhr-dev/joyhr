@@ -1,4 +1,3 @@
-
 export interface Employee {
   id: string;
   employee_id: string;
@@ -17,6 +16,9 @@ export interface Employee {
   tax_exemption_status?: string;
   ic_number?: string;
   tax_number?: string;
+  epf_category?: string;
+  epf_age_group?: string;
+  epf_category_override?: boolean;
 }
 
 export interface AllowanceType {

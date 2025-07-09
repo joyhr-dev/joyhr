@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +41,9 @@ export interface Employee {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  epf_category: string | null;
+  epf_age_group: string | null;
+  epf_category_override: boolean | null;
 }
 
 export interface EmployeeStats {
