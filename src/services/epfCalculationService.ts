@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -54,63 +53,44 @@ export class EPFCalculationService {
     try {
       console.log(`Looking up EPF contribution in table: ${tableName} for salary: RM${salary}`);
       
-      // Use raw SQL query to handle dynamic table names
-      const { data, error } = await supabase.rpc('execute_sql', {
-        query: `SELECT * FROM "${tableName}" ORDER BY "Salary_Max" ASC NULLS LAST`
-      });
+      // Use specific table queries based on table name
+      let data: any[] | null = null;
+      let error: any = null;
+      
+      switch (tableName) {
+        case 'Section A_epf_malaysian_below60':
+          const resultA = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
+          data = resultA.data;
+          error = resultA.error;
+          break;
+        case 'Section B_epf_nonmalaysian_below60':
+          const resultB = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('Salary_Max', { ascending: true });
+          data = resultB.data;
+          error = resultB.error;
+          break;
+        case 'Section C_epf_nonmalaysianPR_above60':
+          const resultC = await supabase.from('Section C_epf_nonmalaysianPR_above60').select('*').order('Salary_Max', { ascending: true });
+          data = resultC.data;
+          error = resultC.error;
+          break;
+        case 'Section D_epf_nonmalaysian_above60':
+          const resultD = await supabase.from('Section D_epf_nonmalaysian_above60').select('*').order('Salary_Max', { ascending: true });
+          data = resultD.data;
+          error = resultD.error;
+          break;
+        case 'Section E_epf_malaysian_above60':
+          const resultE = await supabase.from('Section E_epf_malaysian_above60').select('*').order('Salary_Max', { ascending: true });
+          data = resultE.data;
+          error = resultE.error;
+          break;
+        default:
+          const resultDefault = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
+          data = resultDefault.data;
+          error = resultDefault.error;
+      }
       
       if (error) {
         console.error('Error fetching EPF data:', error);
-        
-        // Fallback to specific table queries based on table name
-        let fallbackData;
-        switch (tableName) {
-          case 'Section A_epf_malaysian_below60':
-            const { data: dataA } = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = dataA;
-            break;
-          case 'Section B_epf_nonmalaysian_below60':
-            const { data: dataB } = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = dataB;
-            break;
-          case 'Section C_epf_nonmalaysianPR_above60':
-            const { data: dataC } = await supabase.from('Section C_epf_nonmalaysianPR_above60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = dataC;
-            break;
-          case 'Section D_epf_nonmalaysian_above60':
-            const { data: dataD } = await supabase.from('Section D_epf_nonmalaysian_above60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = dataD;
-            break;
-          case 'Section E_epf_malaysian_above60':
-            const { data: dataE } = await supabase.from('Section E_epf_malaysian_above60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = dataE;
-            break;
-          default:
-            const { data: defaultData } = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
-            fallbackData = defaultData;
-        }
-        
-        if (!fallbackData) {
-          return null;
-        }
-        
-        // Find the appropriate salary range
-        for (const row of fallbackData) {
-          const salaryMin = parseFloat(row.Salary_Min?.toString().replace(/[^\d.-]/g, '') || '0');
-          const salaryMax = row.Salary_Max === null ? Infinity : parseFloat(row.Salary_Max?.toString().replace(/[^\d.-]/g, '') || '0');
-          
-          if (salary >= salaryMin && salary <= salaryMax) {
-            console.log(`Found matching salary range: ${salaryMin} - ${salaryMax}`);
-            return {
-              Salary_Min: row.Salary_Min?.toString() || '0',
-              Salary_Max: row.Salary_Max,
-              Employee_Contribution: row.Employee_Contribution?.toString() || '0',
-              Employer_Contribution: row.Employer_Contribution?.toString() || '0',
-              Total_Contribution: row.Total_Contribution?.toString() || '0'
-            };
-          }
-        }
-        
         return null;
       }
       
@@ -126,7 +106,13 @@ export class EPFCalculationService {
         
         if (salary >= salaryMin && salary <= salaryMax) {
           console.log(`Found matching salary range: ${salaryMin} - ${salaryMax}`);
-          return row as EPFContributionData;
+          return {
+            Salary_Min: row.Salary_Min?.toString() || '0',
+            Salary_Max: row.Salary_Max,
+            Employee_Contribution: row.Employee_Contribution?.toString() || '0',
+            Employer_Contribution: row.Employer_Contribution?.toString() || '0',
+            Total_Contribution: row.Total_Contribution?.toString() || '0'
+          };
         }
       }
       
