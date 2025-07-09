@@ -1505,33 +1505,6 @@ export type Database = {
         }
         Relationships: []
       }
-      "Section A_epf_malaysian_below60": {
-        Row: {
-          Calculation_Type: string | null
-          Employee_Contribution: string | null
-          Employer_Contribution: string | null
-          Salary_Max: number | null
-          Salary_Min: string | null
-          Total_Contribution: string | null
-        }
-        Insert: {
-          Calculation_Type?: string | null
-          Employee_Contribution?: string | null
-          Employer_Contribution?: string | null
-          Salary_Max?: number | null
-          Salary_Min?: string | null
-          Total_Contribution?: string | null
-        }
-        Update: {
-          Calculation_Type?: string | null
-          Employee_Contribution?: string | null
-          Employer_Contribution?: string | null
-          Salary_Max?: number | null
-          Salary_Min?: string | null
-          Total_Contribution?: string | null
-        }
-        Relationships: []
-      }
       user_roles: {
         Row: {
           assigned_at: string | null
