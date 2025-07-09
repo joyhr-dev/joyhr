@@ -1,3 +1,4 @@
+
 export interface Employee {
   id: string;
   employee_id: string;
@@ -43,6 +44,8 @@ export interface PayrollEntry {
   deductions: { [key: string]: number };
   statutory_deductions: {
     epf: number;
+    epf_employee?: number;
+    epf_employer?: number;
     socso: number;
     eis: number;
     hrdc: number;

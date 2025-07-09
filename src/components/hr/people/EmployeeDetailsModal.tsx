@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -463,8 +464,13 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
 
           <div className="border-t pt-6">
             <EPFCategoryOverride 
-              employee={employee}
-              onEmployeeUpdated={onEmployeeUpdated}
+              employeeId={employee.id}
+              nationality={employee.nationality}
+              dateOfBirth={employee.date_of_birth}
+              currentCategory={employee.epf_category}
+              currentAgeGroup={employee.epf_age_group}
+              currentOverride={employee.epf_category_override}
+              onUpdate={onEmployeeUpdated}
             />
           </div>
         </div>
