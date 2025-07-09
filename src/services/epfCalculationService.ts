@@ -3,32 +3,36 @@ import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from
 
 export class EPFCalculationService {
   
-  static determineEmployeeCategory(nationality: string, dateOfBirth: string): { category: EPFCategory; ageGroup: AgeGroup } {
+  static determineEmployeeCategory(nationality: string, dateOfBirth: string): { category: EPFCategory; ageGroup: AgeGroup; age: number } {
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
-    const age = today.getFullYear() - birthDate.getFullYear();
+    
+    // Calculate age more accurately
+    let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
     
     // Adjust age if birthday hasn't occurred this year
-    const actualAge = monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate()) ? age - 1 : age;
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age = age - 1;
+    }
     
-    const ageGroup: AgeGroup = actualAge >= 60 ? 'above_60' : 'below_60';
+    const ageGroup: AgeGroup = age >= 60 ? 'above_60' : 'below_60';
     
     let category: EPFCategory;
     
     // Determine category based on nationality
-    if (nationality?.toLowerCase().includes('malaysian') || nationality?.toLowerCase().includes('malaysia')) {
+    const nationalityLower = nationality?.toLowerCase() || '';
+    if (nationalityLower.includes('malaysian') || nationalityLower.includes('malaysia')) {
       category = 'malaysian';
-    } else if (nationality?.toLowerCase().includes('permanent resident') || nationality?.toLowerCase().includes('pr')) {
+    } else if (nationalityLower.includes('permanent resident') || nationalityLower.includes('pr')) {
       category = 'non_malaysian_pr';
     } else {
-      // For non-Malaysian, we'll default to the general non-Malaysian category
       category = 'non_malaysian';
     }
     
-    console.log(`Employee category determined: ${category}, Age: ${actualAge}, Age Group: ${ageGroup}`);
+    console.log(`Employee category determined: ${category}, Age: ${age}, Age Group: ${ageGroup}`);
     
-    return { category, ageGroup };
+    return { category, ageGroup, age };
   }
 
   /**
@@ -84,13 +88,13 @@ export class EPFCalculationService {
   }
 
   /**
-   * Get EPF category with manual override support
+   * Get EPF category with manual override support and age calculation
    */
   static async getEmployeeEPFCategory(
     employeeId: string, 
     nationality: string, 
     dateOfBirth: string
-  ): Promise<{ category: EPFCategory; ageGroup: AgeGroup; isOverride: boolean }> {
+  ): Promise<{ category: EPFCategory; ageGroup: AgeGroup; isOverride: boolean; age: number }> {
     try {
       // First check if there's a manual override for this employee
       const { data: employeeData, error } = await supabase
@@ -103,6 +107,9 @@ export class EPFCalculationService {
         console.warn('Could not fetch employee EPF override data:', error);
       }
 
+      // Calculate actual age from date of birth
+      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
+
       // If manual override is enabled and we have valid override data, use it
       if (employeeData?.epf_category_override && 
           employeeData.epf_category && 
@@ -111,12 +118,12 @@ export class EPFCalculationService {
         return {
           category: employeeData.epf_category as EPFCategory,
           ageGroup: employeeData.epf_age_group as AgeGroup,
-          isOverride: true
+          isOverride: true,
+          age: autoCategory.age // Still show actual age even with override
         };
       }
 
       // Otherwise, use automatic determination
-      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
       return {
         ...autoCategory,
         isOverride: false
@@ -352,27 +359,68 @@ export class EPFCalculationService {
     nationality: string,
     dateOfBirth: string,
     useEnhancedEpfForBonus: boolean = false,
-    employeeId?: string
-  ): Promise<EPFCalculationResult> {
+    employeeId?: string,
+    basicSalary?: number
+  ): Promise<EPFCalculationResult & { age?: number; breakdown?: any }> {
     
     console.log(`🚀 EPF Calculation Started:`);
     console.log(`   Salary: RM${salary}`);
+    console.log(`   Basic Salary: RM${basicSalary || 0}`);
     console.log(`   Nationality: ${nationality}`);
     console.log(`   Date of Birth: ${dateOfBirth}`);
     console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
     console.log(`   Employee ID: ${employeeId}`);
     
-    // Handle enhanced EPF bonus calculation first
-    if (useEnhancedEpfForBonus) {
-      const enhancedContribution = Math.ceil(salary * 0.13); // 13% rounded up
-      console.log(`✨ Enhanced EPF (13%): RM${enhancedContribution}`);
+    // Handle enhanced EPF bonus calculation
+    if (useEnhancedEpfForBonus && basicSalary && basicSalary <= 5000 && salary > 5000) {
+      console.log(`✨ Enhanced EPF Calculation:`);
+      console.log(`   Basic Salary: RM${basicSalary} (≤ RM5,000) ✓`);
+      console.log(`   Total Monthly Wages: RM${salary} (> RM5,000) ✓`);
+      
+      // For enhanced EPF: Employee contribution based on monthly wages table, Employer 13%
+      let employeeContribution = 0;
+      
+      // Get employee contribution from table based on total monthly wages
+      if (employeeId) {
+        const epfCategoryData = await this.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
+        const tableName = this.getTableName(epfCategoryData.category, epfCategoryData.ageGroup);
+        const fixedData = await this.lookupFixedContribution(tableName, salary);
+        
+        if (fixedData) {
+          employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+          console.log(`   Employee Contribution (from table): RM${employeeContribution.toFixed(2)}`);
+        } else {
+          // Fallback to 11% calculation if table lookup fails
+          employeeContribution = Math.min(salary, 5000) * 0.11;
+          console.log(`   Employee Contribution (fallback 11%): RM${employeeContribution.toFixed(2)}`);
+        }
+      } else {
+        // Fallback calculation
+        employeeContribution = Math.min(salary, 5000) * 0.11;
+        console.log(`   Employee Contribution (fallback): RM${employeeContribution.toFixed(2)}`);
+      }
+      
+      const enhancedEmployerContribution = Math.ceil(salary * 0.13); // 13% rounded up
+      const totalContribution = employeeContribution + enhancedEmployerContribution;
+      
+      console.log(`   Employer Contribution (13%): RM${enhancedEmployerContribution.toFixed(2)}`);
+      console.log(`   Total Enhanced EPF: RM${totalContribution.toFixed(2)}`);
       
       return {
-        employerContribution: enhancedContribution,
-        employeeContribution: 0, // Enhanced EPF is employer contribution only
-        totalContribution: enhancedContribution,
-        category: 'malaysian', // Default for enhanced
-        ageGroup: 'below_60'
+        employerContribution: enhancedEmployerContribution,
+        employeeContribution,
+        totalContribution,
+        category: 'malaysian',
+        ageGroup: 'below_60',
+        breakdown: {
+          type: 'enhanced',
+          employeeRate: 'Table-based',
+          employerRate: '13%',
+          basicSalary,
+          totalWages: salary,
+          employeeCalculation: `Table lookup for RM${salary}`,
+          employerCalculation: `13% of RM${salary} = RM${enhancedEmployerContribution.toFixed(2)}`
+        }
       };
     }
     
@@ -380,12 +428,14 @@ export class EPFCalculationService {
     let category: EPFCategory;
     let ageGroup: AgeGroup;
     let isOverride = false;
+    let age = 0;
 
     if (employeeId) {
       const epfCategoryData = await this.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
       category = epfCategoryData.category;
       ageGroup = epfCategoryData.ageGroup;
       isOverride = epfCategoryData.isOverride;
+      age = epfCategoryData.age;
       
       if (isOverride) {
         console.log(`🔧 Using manual EPF override: ${category} ${ageGroup}`);
@@ -394,9 +444,11 @@ export class EPFCalculationService {
       const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
       category = autoCategory.category;
       ageGroup = autoCategory.ageGroup;
+      age = autoCategory.age;
     }
     
     console.log(`📋 Final EPF Category: ${category} ${ageGroup}${isOverride ? ' (manual override)' : ' (auto-determined)'}`);
+    console.log(`👤 Employee Age: ${age} years`);
     
     // Check if salary is RM20,000 or below for fixed lookup
     if (salary <= 20000) {
@@ -415,19 +467,21 @@ export class EPFCalculationService {
         console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
         console.log(`   Total: RM${totalContribution.toFixed(2)}`);
         
-        // Additional validation - if total doesn't match employee + employer, log warning
-        const calculatedTotal = employeeContribution + employerContribution;
-        if (Math.abs(totalContribution - calculatedTotal) > 0.01) {
-          console.warn(`⚠️ Total contribution mismatch: Database total (${totalContribution}) vs calculated (${calculatedTotal})`);
-          console.warn(`   Using database total value: ${totalContribution}`);
-        }
-        
         return {
           employerContribution,
           employeeContribution,
           totalContribution,
           category,
-          ageGroup
+          ageGroup,
+          age,
+          breakdown: {
+            type: 'table',
+            salaryRange: `${fixedData.Salary_Min} - ${fixedData.Salary_Max || 'unlimited'}`,
+            employeeCalculation: `Table lookup: RM${employeeContribution.toFixed(2)}`,
+            employerCalculation: `Table lookup: RM${employerContribution.toFixed(2)}`,
+            category: `${category} ${ageGroup}`,
+            isOverride
+          }
         };
       } else {
         console.log(`⚠️ Fixed lookup failed, falling back to dynamic calculation`);
@@ -437,6 +491,27 @@ export class EPFCalculationService {
     }
     
     // Use dynamic calculation for salaries above RM20,000 or if fixed lookup fails
-    return this.calculateDynamicContribution(category, ageGroup, salary);
+    const result = this.calculateDynamicContribution(category, ageGroup, salary);
+    return {
+      ...result,
+      age,
+      breakdown: {
+        type: 'dynamic',
+        category: `${category} ${ageGroup}`,
+        employeeRate: category === 'malaysian' && ageGroup === 'above_60' ? '0%' : 
+                     category === 'non_malaysian' && ageGroup === 'above_60' ? '5.5%' :
+                     category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '5.5%' : '11%',
+        employerRate: category === 'non_malaysian' ? 'Fixed RM5.00' :
+                     category === 'malaysian' && ageGroup === 'above_60' ? '4%' :
+                     category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '6%' : '12%',
+        employeeCalculation: result.employeeContribution > 0 ? 
+          `${((result.employeeContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employeeContribution.toFixed(2)}` : 
+          'No contribution (Age 60+)',
+        employerCalculation: category === 'non_malaysian' ? 
+          'Fixed RM5.00' : 
+          `${((result.employerContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employerContribution.toFixed(2)}`,
+        isOverride
+      }
+    };
   }
 }

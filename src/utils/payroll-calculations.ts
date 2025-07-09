@@ -2,6 +2,8 @@ import { EPFCalculationService } from "@/services/epfCalculationService";
 
 export interface StatutoryDeductions {
   epf: number;
+  epf_employee?: number;
+  epf_employer?: number;
   socso: number;
   eis: number;
   hrdc: number;
@@ -45,7 +47,7 @@ export const calculateEPFContribution = async (
   dateOfBirth: string = '',
   useEnhancedEpfForBonus: boolean = false,
   employeeId?: string
-): Promise<number> => {
+): Promise<{ total: number; employee: number; employer: number; breakdown?: any }> => {
   console.log(`🔥 EPF Calculation Debug - calculateEPFContribution called:`);
   console.log(`   Gross Pay: RM${grossPay}`);
   console.log(`   Basic Salary: RM${basicSalary}`);
@@ -55,27 +57,14 @@ export const calculateEPFContribution = async (
   console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
   console.log(`   Employee ID: ${employeeId}`);
   
-  // Enhanced EPF Logic (takes precedence)
-  if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= 5000 && grossPay > 5000) {
-    const contribution = Math.ceil(grossPay * 0.13);
-    
-    console.log(`✅ Enhanced EPF Applied: Employee qualifies for 13% EPF rate`);
-    console.log(`   - Basic Salary: RM${basicSalary} (≤ RM5,000)`);
-    console.log(`   - Bonus: RM${bonus} (> 0)`);
-    console.log(`   - Total Monthly Wages: RM${grossPay} (> RM5,000)`);
-    console.log(`   - Enhanced EPF Calculation: 13% of RM${grossPay} = RM${contribution}`);
-    
-    return contribution;
-  }
-  
-  // Use new EPF calculation service with employee ID for override support
   try {
     const result = await EPFCalculationService.calculateEPFContribution(
       grossPay,
       nationality,
       dateOfBirth,
-      false, // We handle enhanced EPF above
-      employeeId // Pass employee ID for override support
+      useEnhancedEpfForBonus,
+      employeeId,
+      basicSalary
     );
     
     console.log(`🎯 EPF Service Result:`);
@@ -84,28 +73,31 @@ export const calculateEPFContribution = async (
     console.log(`   Total Contribution: RM${result.totalContribution.toFixed(2)}`);
     console.log(`   Category: ${result.category} ${result.ageGroup}`);
     
-    // For payroll processing, we typically return the total contribution
-    // But let's verify this is what's expected
-    console.log(`💼 Returning total contribution for payroll: RM${result.totalContribution}`);
-    
-    return result.totalContribution;
+    return {
+      total: result.totalContribution,
+      employee: result.employeeContribution,
+      employer: result.employerContribution,
+      breakdown: result.breakdown
+    };
   } catch (error) {
     console.error('❌ Error in EPF calculation, falling back to standard calculation:', error);
+    
+    // Fallback to standard EPF calculation
+    const standardCeiling = 5000;
+    const standardRate = 0.11; // 11%
+    const epfableWage = Math.min(grossPay, standardCeiling);
+    const employeeContribution = epfableWage * standardRate;
+    const employerContribution = epfableWage * 0.12; // 12%
+    const totalContribution = employeeContribution + employerContribution;
+    
+    console.log(`🔄 Fallback EPF Calculation: Employee ${standardRate * 100}%, Employer 12% of RM${epfableWage}`);
+    
+    return {
+      total: Math.round(totalContribution * 100) / 100,
+      employee: Math.round(employeeContribution * 100) / 100,
+      employer: Math.round(employerContribution * 100) / 100
+    };
   }
-  
-  // Fallback to standard EPF calculation
-  const standardCeiling = 5000;
-  const standardRate = 0.11; // 11%
-  const epfableWage = Math.min(grossPay, standardCeiling);
-  const contribution = epfableWage * standardRate;
-  
-  console.log(`🔄 Fallback EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
-  
-  if (bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling && !useEnhancedEpfForBonus) {
-    console.log(`⚠️  Note: Employee may qualify for Enhanced EPF but it was not selected`);
-  }
-  
-  return Math.round(contribution * 100) / 100;
 };
 
 export const calculateEISContribution = (grossPay: number): number => {
@@ -253,14 +245,14 @@ export const calculateStatutoryDeductions = async (
     useEnhancedEpfForBonus?: boolean;
     employeeId?: string;
   }
-): Promise<StatutoryDeductions> => {
+): Promise<StatutoryDeductions & { epf_breakdown?: any }> => {
   console.log(`📊 Calculating statutory deductions:`);
   console.log(`   Gross pay: RM${grossPay}`);
   console.log(`   Basic salary: RM${basicSalary}`);
   console.log(`   Bonus: RM${bonus}`);
   console.log(`   Employee ID: ${options?.employeeId}`);
   
-  const epf = await calculateEPFContribution(
+  const epfResult = await calculateEPFContribution(
     grossPay, 
     basicSalary, 
     bonus, 
@@ -269,20 +261,30 @@ export const calculateStatutoryDeductions = async (
     options?.useEnhancedEpfForBonus,
     options?.employeeId
   );
+  
   const socso = calculateSOCSO(grossPay);
   const eis = calculateEISContribution(grossPay);
   const hrdc = calculateHRDC(grossPay);
   const mtd = calculateMTD(grossPay);
 
-  const totalStatutory = epf + socso + eis + hrdc + mtd;
+  const totalStatutory = epfResult.total + socso + eis + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
-  console.log(`   EPF: RM${epf}`);
+  console.log(`   EPF Total: RM${epfResult.total} (Employee: RM${epfResult.employee}, Employer: RM${epfResult.employer})`);
   console.log(`   SOCSO: RM${socso}`);
   console.log(`   EIS: RM${eis}`);
   console.log(`   HRDC: RM${hrdc}`);
   console.log(`   MTD: RM${mtd}`);
 
-  return { epf, socso, eis, hrdc, mtd };
+  return { 
+    epf: epfResult.total,
+    epf_employee: epfResult.employee,
+    epf_employer: epfResult.employer,
+    socso, 
+    eis, 
+    hrdc, 
+    mtd,
+    epf_breakdown: epfResult.breakdown
+  };
 };
 
 export const calculatePayroll = async (input: PayrollCalculationInput): Promise<PayrollCalculationResult> => {

@@ -1,11 +1,14 @@
+
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Edit2, Save, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Edit2, Save, X, Info } from "lucide-react";
 import { PayrollEntry } from "@/types/payroll";
 import { CalculationExplanationPopover } from "./CalculationExplanationPopover";
+import { PayrollCalculationBreakdown } from "./PayrollCalculationBreakdown";
 
 interface PayrollPreviewTableProps {
   entries: PayrollEntry[];
@@ -75,6 +78,8 @@ export const PayrollPreviewTable = ({
 
   const totalGrossPay = entries.reduce((sum, entry) => sum + entry.gross_pay, 0);
   const totalNetPay = entries.reduce((sum, entry) => sum + entry.net_pay, 0);
+  const totalEPFEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employee || 0), 0);
+  const totalEPFEmployer = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employer || 0), 0);
   const totalEPF = entries.reduce((sum, entry) => sum + entry.statutory_deductions.epf, 0);
   const totalSOCSO = entries.reduce((sum, entry) => sum + entry.statutory_deductions.socso, 0);
   const totalEIS = entries.reduce((sum, entry) => sum + entry.statutory_deductions.eis, 0);
@@ -83,7 +88,7 @@ export const PayrollPreviewTable = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Payroll Preview</CardTitle>
+        <CardTitle>Payroll Preview & Adjustment</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border overflow-x-auto">
@@ -96,10 +101,11 @@ export const PayrollPreviewTable = ({
                 <TableHead>Bonus</TableHead>
                 <TableHead>Overtime</TableHead>
                 <TableHead>Gross Pay</TableHead>
-                <TableHead>EPF</TableHead>
-                <TableHead>SOCSO</TableHead>
-                <TableHead>EIS</TableHead>
-                <TableHead>MTD</TableHead>
+                <TableHead className="text-center">EPF Employee</TableHead>
+                <TableHead className="text-center">EPF Employer</TableHead>
+                <TableHead className="text-center">SOCSO</TableHead>
+                <TableHead className="text-center">EIS</TableHead>
+                <TableHead className="text-center">MTD</TableHead>
                 <TableHead>Net Pay</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -155,10 +161,15 @@ export const PayrollPreviewTable = ({
                       )}
                     </TableCell>
                     <TableCell className="font-semibold">RM {entry.gross_pay.toLocaleString()}</TableCell>
-                    <TableCell>RM {entry.statutory_deductions.epf.toFixed(2)}</TableCell>
-                    <TableCell>RM {entry.statutory_deductions.socso.toFixed(2)}</TableCell>
-                    <TableCell>RM {entry.statutory_deductions.eis.toFixed(2)}</TableCell>
-                    <TableCell>RM {entry.statutory_deductions.mtd.toFixed(2)}</TableCell>
+                    <TableCell className="text-center text-blue-600 font-medium">
+                      RM {(entry.statutory_deductions.epf_employee || 0).toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-center text-green-600 font-medium">
+                      RM {(entry.statutory_deductions.epf_employer || 0).toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-center">RM {entry.statutory_deductions.socso.toFixed(2)}</TableCell>
+                    <TableCell className="text-center">RM {entry.statutory_deductions.eis.toFixed(2)}</TableCell>
+                    <TableCell className="text-center">RM {entry.statutory_deductions.mtd.toFixed(2)}</TableCell>
                     <TableCell className="font-semibold text-green-600">RM {entry.net_pay.toLocaleString()}</TableCell>
                     <TableCell>
                       <div className="flex space-x-1">
@@ -180,6 +191,22 @@ export const PayrollPreviewTable = ({
                             )}
                           </>
                         )}
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" variant="outline">
+                              <Info className="w-4 h-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-3xl">
+                            <DialogHeader>
+                              <DialogTitle>Calculation Breakdown</DialogTitle>
+                            </DialogHeader>
+                            <PayrollCalculationBreakdown 
+                              entry={entry} 
+                              employeeData={employeeData}
+                            />
+                          </DialogContent>
+                        </Dialog>
                         <CalculationExplanationPopover 
                           entry={entry} 
                           employeeData={employeeData}
@@ -193,8 +220,8 @@ export const PayrollPreviewTable = ({
           </Table>
         </div>
 
-        {/* Summary Section */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {/* Updated Summary Section */}
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
           <div className="bg-blue-50 p-3 rounded-lg">
             <p className="text-sm text-gray-600">Total Employees</p>
             <p className="text-lg font-semibold">{entries.length}</p>
@@ -203,9 +230,13 @@ export const PayrollPreviewTable = ({
             <p className="text-sm text-gray-600">Total Gross Pay</p>
             <p className="text-lg font-semibold">RM {totalGrossPay.toLocaleString()}</p>
           </div>
-          <div className="bg-purple-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total EPF</p>
-            <p className="text-lg font-semibold">RM {totalEPF.toFixed(2)}</p>
+          <div className="bg-blue-100 p-3 rounded-lg">
+            <p className="text-sm text-gray-600">EPF Employee</p>
+            <p className="text-lg font-semibold text-blue-600">RM {totalEPFEmployee.toFixed(2)}</p>
+          </div>
+          <div className="bg-green-100 p-3 rounded-lg">
+            <p className="text-sm text-gray-600">EPF Employer</p>
+            <p className="text-lg font-semibold text-green-600">RM {totalEPFEmployer.toFixed(2)}</p>
           </div>
           <div className="bg-orange-50 p-3 rounded-lg">
             <p className="text-sm text-gray-600">Total SOCSO</p>

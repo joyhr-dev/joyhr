@@ -1,43 +1,72 @@
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Save, RotateCcw } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { EPFCalculationService } from "@/services/epfCalculationService";
-import type { Employee } from "@/hooks/useEmployeeData";
+import { supabase } from "@/integrations/supabase/client";
+import { User, Calendar, Settings } from "lucide-react";
 
 interface EPFCategoryOverrideProps {
-  employee: Employee;
-  onEmployeeUpdated: () => void;
+  employeeId: string;
+  nationality?: string;
+  dateOfBirth?: string;
+  currentCategory?: string;
+  currentAgeGroup?: string;
+  currentOverride?: boolean;
+  onUpdate?: () => void;
 }
 
-export const EPFCategoryOverride = ({ employee, onEmployeeUpdated }: EPFCategoryOverrideProps) => {
-  const [isOverrideEnabled, setIsOverrideEnabled] = useState(employee.epf_category_override || false);
-  const [selectedCategory, setSelectedCategory] = useState(employee.epf_category || '');
-  const [selectedAgeGroup, setSelectedAgeGroup] = useState(employee.epf_age_group || '');
+export const EPFCategoryOverride = ({
+  employeeId,
+  nationality = "Malaysian",
+  dateOfBirth,
+  currentCategory,
+  currentAgeGroup,
+  currentOverride = false,
+  onUpdate
+}: EPFCategoryOverrideProps) => {
+  const [isOverrideEnabled, setIsOverrideEnabled] = useState(currentOverride);
+  const [selectedCategory, setSelectedCategory] = useState(currentCategory || "");
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState(currentAgeGroup || "");
   const [isLoading, setIsLoading] = useState(false);
-  const [autoDetectedCategory, setAutoDetectedCategory] = useState<{
-    category: string;
-    ageGroup: string;
-  } | null>(null);
+  const [calculatedAge, setCalculatedAge] = useState<number | null>(null);
+  const [autoCategory, setAutoCategory] = useState<string>("");
+  const [autoAgeGroup, setAutoAgeGroup] = useState<string>("");
   const { toast } = useToast();
 
+  // Calculate age and auto-determined category
   useEffect(() => {
-    // Calculate what the system would automatically determine
-    if (employee.nationality && employee.date_of_birth) {
-      const detected = EPFCalculationService.determineEmployeeCategory(
-        employee.nationality, 
-        employee.date_of_birth
-      );
-      setAutoDetectedCategory(detected);
+    if (dateOfBirth) {
+      const today = new Date();
+      const birthDate = new Date(dateOfBirth);
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age = age - 1;
+      }
+      
+      setCalculatedAge(age);
+      
+      // Auto-determine category
+      const ageGroup = age >= 60 ? 'above_60' : 'below_60';
+      setAutoAgeGroup(ageGroup);
+      
+      const nationalityLower = nationality?.toLowerCase() || '';
+      let category = 'malaysian';
+      if (nationalityLower.includes('permanent resident') || nationalityLower.includes('pr')) {
+        category = 'non_malaysian_pr';
+      } else if (!nationalityLower.includes('malaysian') && !nationalityLower.includes('malaysia')) {
+        category = 'non_malaysian';
+      }
+      setAutoCategory(category);
     }
-  }, [employee.nationality, employee.date_of_birth]);
+  }, [dateOfBirth, nationality]);
 
   const handleSave = async () => {
     setIsLoading(true);
@@ -45,195 +74,168 @@ export const EPFCategoryOverride = ({ employee, onEmployeeUpdated }: EPFCategory
       const { error } = await supabase
         .from('employees')
         .update({
-          epf_category: selectedCategory,
-          epf_age_group: selectedAgeGroup,
           epf_category_override: isOverrideEnabled,
-          updated_at: new Date().toISOString()
+          epf_category: isOverrideEnabled ? selectedCategory : null,
+          epf_age_group: isOverrideEnabled ? selectedAgeGroup : null,
         })
-        .eq('id', employee.id);
+        .eq('id', employeeId);
 
       if (error) throw error;
 
       toast({
         title: "EPF Category Updated",
-        description: "Employee EPF category settings have been saved successfully.",
+        description: isOverrideEnabled 
+          ? `Manual override applied: ${selectedCategory} ${selectedAgeGroup}`
+          : "Auto-determination restored",
       });
 
-      onEmployeeUpdated();
-    } catch (error: any) {
+      onUpdate?.();
+    } catch (error) {
       console.error('Error updating EPF category:', error);
       toast({
         title: "Error",
-        description: "Failed to update EPF category settings. Please try again.",
-        variant: "destructive",
+        description: "Failed to update EPF category",
+        variant: "destructive"
       });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleResetToAuto = () => {
-    if (autoDetectedCategory) {
-      setSelectedCategory(autoDetectedCategory.category);
-      setSelectedAgeGroup(autoDetectedCategory.ageGroup);
-      setIsOverrideEnabled(false);
-    }
-  };
-
-  const getCategoryDisplay = (category: string, ageGroup: string) => {
-    if (category === 'malaysian' && ageGroup === 'below_60') return 'Malaysian below 60';
-    if (category === 'non_malaysian' && ageGroup === 'below_60') return 'Non-Malaysian below 60';
-    if (category === 'non_malaysian_pr' && ageGroup === 'above_60') return 'Permanent Resident above 60';
-    if (category === 'non_malaysian' && ageGroup === 'above_60') return 'Non-Malaysian above 60';
-    if (category === 'malaysian' && ageGroup === 'above_60') return 'Malaysian above 60';
-    return `${category} ${ageGroup}`;
-  };
-
-  const hasChanges = 
-    isOverrideEnabled !== (employee.epf_category_override || false) ||
-    selectedCategory !== (employee.epf_category || '') ||
-    selectedAgeGroup !== (employee.epf_age_group || '');
-
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-amber-500" />
+          <Settings className="w-5 h-5" />
           EPF Category Management
         </CardTitle>
-        <CardDescription>
-          Override the automatic EPF category determination for special cases or corrections.
-        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Auto-detected vs Current */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Auto-Detected Category</Label>
-            {autoDetectedCategory ? (
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                {getCategoryDisplay(autoDetectedCategory.category, autoDetectedCategory.ageGroup)}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="bg-gray-50 text-gray-500">
-                Unable to auto-detect
-              </Badge>
-            )}
-            <p className="text-xs text-gray-500">
-              Based on nationality: {employee.nationality || 'Not specified'} and age from DOB
-            </p>
+      <CardContent className="space-y-6">
+        {/* Employee Age Display */}
+        <div className="p-4 bg-muted/50 rounded-lg border">
+          <div className="flex items-center gap-2 mb-2">
+            <User className="w-4 h-4" />
+            <Label className="font-medium">Employee Information</Label>
           </div>
-
-          <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Current Active Category</Label>
-            {selectedCategory && selectedAgeGroup ? (
-              <Badge 
-                variant="outline" 
-                className={isOverrideEnabled 
-                  ? "bg-amber-50 text-amber-700 border-amber-200" 
-                  : "bg-blue-50 text-blue-700 border-blue-200"
-                }
-              >
-                {getCategoryDisplay(selectedCategory, selectedAgeGroup)}
-                {isOverrideEnabled && " (Manual Override)"}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="bg-gray-50 text-gray-500">
-                Not configured
-              </Badge>
-            )}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Date of Birth</p>
+              <Input 
+                value={dateOfBirth || 'Not set'} 
+                disabled 
+                className="bg-background"
+              />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Calculated Age</p>
+              <div className="flex items-center gap-2">
+                <Input 
+                  value={calculatedAge !== null ? `${calculatedAge} years` : 'Unknown'} 
+                  disabled 
+                  className="bg-background"
+                />
+                {calculatedAge !== null && (
+                  <Badge variant={calculatedAge >= 60 ? "destructive" : "default"}>
+                    {calculatedAge >= 60 ? 'Above 60' : 'Below 60'}
+                  </Badge>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Override Toggle */}
-        <div className="flex items-center space-x-2 p-3 bg-amber-50 rounded-lg">
-          <Switch
-            id="override-toggle"
-            checked={isOverrideEnabled}
-            onCheckedChange={setIsOverrideEnabled}
-          />
-          <Label htmlFor="override-toggle" className="font-medium">
-            Enable Manual Override
-          </Label>
-          <p className="text-sm text-gray-600 ml-2">
-            Use manual settings instead of auto-detection
+        {/* Auto-Determined Category */}
+        <div className="p-4 border rounded-lg">
+          <div className="flex items-center gap-2 mb-3">
+            <Calendar className="w-4 h-4" />
+            <Label className="font-medium">Auto-Determined EPF Category</Label>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Category</p>
+              <Input 
+                value={autoCategory} 
+                disabled 
+                className="bg-green-50 border-green-200"
+              />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Age Group</p>
+              <Input 
+                value={autoAgeGroup} 
+                disabled 
+                className="bg-green-50 border-green-200"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Based on nationality: "{nationality}" and age: {calculatedAge} years
           </p>
         </div>
 
-        {/* Manual Selection Controls */}
-        {isOverrideEnabled && (
-          <div className="space-y-4 p-4 border border-amber-200 rounded-lg bg-amber-50/50">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="epf-category">EPF Category</Label>
-                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger id="epf-category">
-                    <SelectValue placeholder="Select EPF category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="malaysian">Malaysian</SelectItem>
-                    <SelectItem value="non_malaysian">Non-Malaysian</SelectItem>
-                    <SelectItem value="non_malaysian_pr">Non-Malaysian Permanent Resident</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="age-group">Age Group</Label>
-                <Select value={selectedAgeGroup} onValueChange={setSelectedAgeGroup}>
-                  <SelectTrigger id="age-group">
-                    <SelectValue placeholder="Select age group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="below_60">Below 60 years</SelectItem>
-                    <SelectItem value="above_60">60 years and above</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="bg-amber-100 p-3 rounded border border-amber-200">
-              <p className="text-sm text-amber-800">
-                <strong>Warning:</strong> Manual overrides should only be used for special cases or when 
-                the automatic detection is incorrect. This will affect payroll calculations.
+        {/* Manual Override Section */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="override-switch" className="font-medium">
+                Manual EPF Category Override
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Enable to manually set EPF category instead of auto-determination
               </p>
             </div>
+            <Switch
+              id="override-switch"
+              checked={isOverrideEnabled}
+              onCheckedChange={setIsOverrideEnabled}
+            />
           </div>
-        )}
 
-        {/* Action Buttons */}
-        <div className="flex justify-between pt-4">
-          <Button
-            variant="outline"
-            onClick={handleResetToAuto}
-            disabled={!autoDetectedCategory || isLoading}
-            className="flex items-center gap-2"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset to Auto-Detect
-          </Button>
-
-          <Button
-            onClick={handleSave}
-            disabled={!hasChanges || isLoading || (isOverrideEnabled && (!selectedCategory || !selectedAgeGroup))}
-            className="flex items-center gap-2"
-          >
-            <Save className="w-4 h-4" />
-            {isLoading ? 'Saving...' : 'Save Changes'}
-          </Button>
+          {isOverrideEnabled && (
+            <div className="p-4 border-2 border-orange-200 bg-orange-50 rounded-lg space-y-4">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-orange-100">Manual Override Active</Badge>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>EPF Category</Label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="malaysian">Malaysian</SelectItem>
+                      <SelectItem value="non_malaysian">Non-Malaysian</SelectItem>
+                      <SelectItem value="non_malaysian_pr">Non-Malaysian PR</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label>Age Group</Label>
+                  <Select value={selectedAgeGroup} onValueChange={setSelectedAgeGroup}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select age group" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="below_60">Below 60</SelectItem>
+                      <SelectItem value="above_60">Above 60</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Help Text */}
-        <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded">
-          <strong>EPF Category Reference:</strong>
-          <ul className="mt-1 space-y-1">
-            <li>• <strong>Malaysian below 60:</strong> 11% employee, 12% employer contribution</li>
-            <li>• <strong>Non-Malaysian below 60:</strong> 11% employee, RM5 fixed employer</li>
-            <li>• <strong>Malaysian above 60:</strong> 0% employee, 4% employer contribution</li>
-            <li>• <strong>Non-Malaysian above 60:</strong> 5.5% employee, RM5 fixed employer</li>
-            <li>• <strong>PR above 60:</strong> 5.5% employee, 6% employer contribution</li>
-          </ul>
-        </div>
+        <Button 
+          onClick={handleSave} 
+          disabled={isLoading || (isOverrideEnabled && (!selectedCategory || !selectedAgeGroup))}
+          className="w-full"
+        >
+          {isLoading ? "Saving..." : "Save EPF Category Settings"}
+        </Button>
       </CardContent>
     </Card>
   );
