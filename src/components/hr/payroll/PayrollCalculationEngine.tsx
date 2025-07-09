@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Employee, AllowanceType, PayrollEntry } from "@/types/payroll";
 import { usePayrollData } from "@/hooks/usePayrollData";
 import { EmployeePayrollForm } from "./components/EmployeePayrollForm";
-import { EpfBonusSelectionStep } from "./components/EpfBonusSelectionStep";
+import { EnhancedEpfContributionsStep } from "./components/EnhancedEpfContributionsStep";
 
 interface PayrollCalculationEngineProps {
   employees: Employee[];
@@ -18,7 +18,7 @@ export const PayrollCalculationEngine = ({
   allowanceTypes, 
   onCalculationComplete 
 }: PayrollCalculationEngineProps) => {
-  const [currentStep, setCurrentStep] = useState<'form' | 'epf-bonus' | 'calculating'>('form');
+  const [currentStep, setCurrentStep] = useState<'form' | 'enhanced-epf' | 'calculating'>('form');
   const [preliminaryEntries, setPreliminaryEntries] = useState<PayrollEntry[]>([]);
   
   const {
@@ -42,14 +42,14 @@ export const PayrollCalculationEngine = ({
       const entries = await calculateAllPayroll();
       console.log('Preliminary calculation completed', entries);
       setPreliminaryEntries(entries);
-      setCurrentStep('epf-bonus');
+      setCurrentStep('enhanced-epf');
     } catch (error) {
       console.error('Error in preliminary payroll calculation:', error);
     }
   };
 
-  const handleEpfBonusSelectionComplete = async (updatedEntries: PayrollEntry[]) => {
-    console.log('EPF bonus selection completed', updatedEntries);
+  const handleEnhancedEpfSelectionComplete = async (updatedEntries: PayrollEntry[]) => {
+    console.log('Enhanced EPF selection completed', updatedEntries);
     
     setCurrentStep('calculating');
     
@@ -79,7 +79,8 @@ export const PayrollCalculationEngine = ({
               eisRate: employeeData.eis_rate,
               hrdcRate: employeeData.hrdc_rate,
               socsoCategory: employeeData.socso_category,
-              useEnhancedEpfForBonus: true
+              useEnhancedEpfForBonus: true,
+              employeeId: employeeData.id
             });
             
             finalEntries.push({
@@ -107,11 +108,11 @@ export const PayrollCalculationEngine = ({
     setPreliminaryEntries([]);
   };
 
-  if (currentStep === 'epf-bonus') {
+  if (currentStep === 'enhanced-epf') {
     return (
-      <EpfBonusSelectionStep
+      <EnhancedEpfContributionsStep
         entries={preliminaryEntries}
-        onSelectionComplete={handleEpfBonusSelectionComplete}
+        onSelectionComplete={handleEnhancedEpfSelectionComplete}
         onBack={handleBackToForm}
       />
     );
@@ -146,7 +147,7 @@ export const PayrollCalculationEngine = ({
               disabled={isCalculating || employeeData.length === 0}
               size="lg"
             >
-              {isCalculating ? 'Calculating...' : 'Proceed to EPF Bonus Selection'}
+              {isCalculating ? 'Calculating...' : 'Enhanced EPF Contributions'}
             </Button>
           </div>
         </div>

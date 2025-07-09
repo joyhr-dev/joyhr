@@ -1,91 +1,137 @@
 
-import { CheckCircle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle, Clock, Users, Calculator, FileText, Zap } from "lucide-react";
 
 export type ProcessingStep = 'create' | 'select' | 'calculate' | 'preview' | 'process';
 
 interface PayrollProgressStepsProps {
   currentStep: ProcessingStep;
   payrollRunId?: string;
-  selectedEmployeesCount: number;
-  payrollEntriesCount: number;
+  selectedEmployeesCount?: number;
+  payrollEntriesCount?: number;
 }
 
-export const PayrollProgressSteps = ({ 
-  currentStep, 
-  payrollRunId, 
-  selectedEmployeesCount, 
-  payrollEntriesCount 
+export const PayrollProgressSteps = ({
+  currentStep,
+  payrollRunId,
+  selectedEmployeesCount = 0,
+  payrollEntriesCount = 0
 }: PayrollProgressStepsProps) => {
   const steps = [
-    { 
-      key: 'create', 
-      label: 'Create Run', 
-      icon: Clock, 
-      status: currentStep === 'create' ? 'current' : payrollRunId ? 'completed' : 'pending' 
+    {
+      id: 'create',
+      title: 'Create Payroll Run',
+      description: 'Set up payroll period and details',
+      icon: FileText,
+      status: getStepStatus('create', currentStep)
     },
-    { 
-      key: 'select', 
-      label: 'Select Employees', 
-      icon: Clock, 
-      status: currentStep === 'select' ? 'current' : selectedEmployeesCount > 0 ? 'completed' : 'pending' 
+    {
+      id: 'select',
+      title: 'Select Employees',
+      description: `${selectedEmployeesCount} employees selected`,
+      icon: Users,
+      status: getStepStatus('select', currentStep)
     },
-    { 
-      key: 'calculate', 
-      label: 'Calculate', 
-      icon: Clock, 
-      status: currentStep === 'calculate' ? 'current' : payrollEntriesCount > 0 ? 'completed' : 'pending' 
+    {
+      id: 'calculate',
+      title: 'Enhanced EPF Contributions',
+      description: 'Configure enhanced EPF calculations',
+      icon: Zap,
+      status: getStepStatus('calculate', currentStep)
     },
-    { 
-      key: 'preview', 
-      label: 'Preview & Adjust', 
-      icon: Clock, 
-      status: currentStep === 'preview' ? 'current' : 'pending' 
+    {
+      id: 'preview',
+      title: 'Preview & Review',
+      description: `${payrollEntriesCount} entries calculated`,
+      icon: Calculator,
+      status: getStepStatus('preview', currentStep)
     },
-    { 
-      key: 'process', 
-      label: 'Process', 
-      icon: Clock, 
-      status: currentStep === 'process' ? 'current' : 'pending' 
+    {
+      id: 'process',
+      title: 'Process Payroll',
+      description: 'Finalize and save payroll',
+      icon: CheckCircle,
+      status: getStepStatus('process', currentStep)
     }
   ];
 
-  const getStepIcon = (status: string) => {
-    switch (status) {
-      case 'completed': return CheckCircle;
-      case 'current': return Clock;
-      default: return AlertTriangle;
-    }
-  };
-
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Payroll Processing Flow</CardTitle>
-        <CardDescription>Complete payroll processing workflow</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap items-center justify-between">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
           {steps.map((step, index) => {
-            const Icon = getStepIcon(step.status);
+            const Icon = step.icon;
+            const isActive = step.status === 'active';
+            const isCompleted = step.status === 'completed';
+            const isPending = step.status === 'pending';
+
             return (
-              <div key={step.key} className="flex items-center">
-                <div className={`flex items-center space-x-2 p-2 rounded-lg ${
-                  step.status === 'current' ? 'bg-blue-100 text-blue-700' :
-                  step.status === 'completed' ? 'bg-green-100 text-green-700' :
-                  'bg-gray-100 text-gray-500'
-                }`}>
-                  <Icon className="w-4 h-4" />
-                  <span className="text-sm font-medium">{step.label}</span>
+              <div key={step.id} className="flex items-center">
+                <div className="flex flex-col items-center">
+                  <div className={`
+                    flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all
+                    ${isCompleted 
+                      ? 'bg-green-100 border-green-500 text-green-600' 
+                      : isActive 
+                        ? 'bg-blue-100 border-blue-500 text-blue-600' 
+                        : 'bg-gray-100 border-gray-300 text-gray-400'
+                    }
+                  `}>
+                    {isCompleted ? (
+                      <CheckCircle className="w-6 h-6" />
+                    ) : isActive ? (
+                      <Clock className="w-6 h-6 animate-pulse" />
+                    ) : (
+                      <Icon className="w-6 h-6" />
+                    )}
+                  </div>
+                  
+                  <div className="mt-2 text-center">
+                    <h3 className={`text-sm font-medium ${
+                      isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-gray-500'
+                    }`}>
+                      {step.title}
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-1">{step.description}</p>
+                    
+                    {isActive && (
+                      <Badge variant="secondary" className="mt-1">
+                        Current
+                      </Badge>
+                    )}
+                  </div>
                 </div>
+                
                 {index < steps.length - 1 && (
-                  <ArrowRight className="w-4 h-4 mx-2 text-gray-400" />
+                  <div className={`
+                    flex-1 h-0.5 mx-4 transition-all
+                    ${isCompleted ? 'bg-green-300' : 'bg-gray-200'}
+                  `} />
                 )}
               </div>
             );
           })}
         </div>
+
+        {payrollRunId && (
+          <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+            <p className="text-sm text-blue-700">
+              <span className="font-medium">Payroll Run ID:</span> {payrollRunId}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
 };
+
+function getStepStatus(stepId: string, currentStep: ProcessingStep): 'completed' | 'active' | 'pending' {
+  const stepOrder = ['create', 'select', 'calculate', 'preview', 'process'];
+  const currentIndex = stepOrder.indexOf(currentStep);
+  const stepIndex = stepOrder.indexOf(stepId);
+  
+  if (stepIndex < currentIndex) return 'completed';
+  if (stepIndex === currentIndex) return 'active';
+  return 'pending';
+}
