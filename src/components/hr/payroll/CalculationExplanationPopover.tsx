@@ -1,13 +1,14 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calculator, Info } from "lucide-react";
+import { EPFCalculationService } from "@/services/epfCalculationService";
 
 interface CalculationExplanationPopoverProps {
   entry: {
     employee_name: string;
+    employee_id: string;
     basic_salary: number;
     commission: number;
     bonus: number;
@@ -23,24 +24,81 @@ interface CalculationExplanationPopoverProps {
     gross_pay: number;
     net_pay: number;
   };
+  employeeData?: {
+    nationality?: string;
+    date_of_birth?: string;
+  };
 }
 
-export const CalculationExplanationPopover = ({ entry }: CalculationExplanationPopoverProps) => {
+export const CalculationExplanationPopover = ({ entry, employeeData }: CalculationExplanationPopoverProps) => {
   const [open, setOpen] = useState(false);
+  const [epfDetails, setEpfDetails] = useState<{
+    employeeContribution: number;
+    employerContribution: number;
+    totalContribution: number;
+    category: string;
+    ageGroup: string;
+    isFixedLookup: boolean;
+    tableName?: string;
+  } | null>(null);
 
   const totalAllowances = Object.values(entry.allowances).reduce((sum, amount) => sum + (amount || 0), 0);
   const totalStatutoryDeductions = Object.values(entry.statutory_deductions).reduce((sum, amount) => sum + (amount || 0), 0);
 
-  // Calculate EPF details
-  const epfableWage = Math.min(entry.gross_pay, 5000);
-  const epfRate = 11;
-  
+  useEffect(() => {
+    const fetchEpfDetails = async () => {
+      if (employeeData?.nationality && employeeData?.date_of_birth) {
+        try {
+          const result = await EPFCalculationService.calculateEPFContribution(
+            entry.gross_pay,
+            employeeData.nationality,
+            employeeData.date_of_birth,
+            false
+          );
+          
+          const { category, ageGroup } = EPFCalculationService.determineEmployeeCategory(
+            employeeData.nationality, 
+            employeeData.date_of_birth
+          );
+          
+          const tableName = EPFCalculationService.getTableName(category, ageGroup);
+          const isFixedLookup = entry.gross_pay <= 20000;
+          
+          setEpfDetails({
+            employeeContribution: result.employeeContribution,
+            employerContribution: result.employerContribution,
+            totalContribution: result.totalContribution,
+            category,
+            ageGroup,
+            isFixedLookup,
+            tableName: isFixedLookup ? tableName : undefined
+          });
+        } catch (error) {
+          console.error('Error fetching EPF details:', error);
+        }
+      }
+    };
+
+    if (open) {
+      fetchEpfDetails();
+    }
+  }, [open, entry.gross_pay, employeeData]);
+
   // Calculate EIS details
   const eisableWage = Math.min(entry.gross_pay, 4000);
   const eisRate = 0.2;
   
   // Determine SOCSO applicability
   const socsoApplicable = entry.gross_pay <= 4000;
+
+  const getCategoryDisplay = (category: string, ageGroup: string) => {
+    if (category === 'malaysian' && ageGroup === 'below_60') return 'Malaysian below 60';
+    if (category === 'non_malaysian' && ageGroup === 'below_60') return 'Non-Malaysian below 60';
+    if (category === 'non_malaysian_pr' && ageGroup === 'above_60') return 'Permanent Resident above 60';
+    if (category === 'non_malaysian' && ageGroup === 'above_60') return 'Non-Malaysian above 60';
+    if (category === 'malaysian' && ageGroup === 'above_60') return 'Malaysian above 60';
+    return `${category} ${ageGroup}`;
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -50,7 +108,7 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
           View Calculation
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[420px]" align="start">
+      <PopoverContent className="w-[480px]" align="start">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center">
@@ -90,21 +148,54 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
               </div>
             </div>
 
-            {/* Statutory Deductions with Details */}
-            <div className="space-y-2">
-              <h4 className="font-semibold text-red-700">Statutory Deductions (Malaysian Rates 2024):</h4>
-              <div className="space-y-1 text-sm">
-                <div className="bg-blue-50 p-2 rounded">
-                  <div className="flex justify-between font-medium">
-                    <span>EPF (Employee 11%):</span>
-                    <span>RM {entry.statutory_deductions.epf.toFixed(2)}</span>
-                  </div>
-                  <div className="text-xs text-gray-600 mt-1">
-                    EPFable wage: RM {epfableWage.toLocaleString()} (max RM5,000)
-                    <br />Calculation: RM {epfableWage.toLocaleString()} × {epfRate}%
+            {/* EPF Details with Clear Employee/Employer Breakdown */}
+            {epfDetails && (
+              <div className="space-y-2">
+                <h4 className="font-semibold text-blue-700">EPF Contribution Breakdown:</h4>
+                <div className="bg-blue-50 p-3 rounded">
+                  <div className="text-sm space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium">Employee Category:</span>
+                      <span className="text-blue-700 font-medium">
+                        {getCategoryDisplay(epfDetails.category, epfDetails.ageGroup)}
+                      </span>
+                    </div>
+                    
+                    {epfDetails.isFixedLookup && epfDetails.tableName && (
+                      <div className="text-xs text-gray-600 mb-2">
+                        Using fixed contribution table: {epfDetails.tableName}
+                      </div>
+                    )}
+                    
+                    <div className="border-t pt-2 space-y-1">
+                      <div className="flex justify-between font-medium">
+                        <span>Employee Contribution:</span>
+                        <span className="text-red-600">RM {epfDetails.employeeContribution.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between font-medium">
+                        <span>Employer Contribution:</span>
+                        <span className="text-green-600">RM {epfDetails.employerContribution.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between font-bold border-t pt-1">
+                        <span>Total EPF:</span>
+                        <span className="text-blue-700">RM {epfDetails.totalContribution.toFixed(2)}</span>
+                      </div>
+                    </div>
+                    
+                    {!epfDetails.isFixedLookup && (
+                      <div className="text-xs text-gray-600 mt-2">
+                        Dynamic calculation used (salary > RM20,000)
+                      </div>
+                    )}
                   </div>
                 </div>
-                
+              </div>
+            )}
+
+            {/* Other Statutory Deductions */}
+            <div className="space-y-2">
+              <h4 className="font-semibold text-red-700">Other Statutory Deductions:</h4>
+              <div className="space-y-1 text-sm">
                 <div className="bg-orange-50 p-2 rounded">
                   <div className="flex justify-between font-medium">
                     <span>SOCSO (Employee):</span>
@@ -170,7 +261,8 @@ export const CalculationExplanationPopover = ({ entry }: CalculationExplanationP
             <div className="bg-gray-50 p-3 rounded text-xs">
               <p className="font-semibold mb-1">Malaysian Statutory Compliance 2024:</p>
               <ul className="space-y-1 text-gray-600">
-                <li>• EPF: 11% employee, 12% employer (KWSP Act)</li>
+                <li>• EPF: Fixed contribution lookup for wages ≤ RM20,000</li>
+                <li>• EPF: Dynamic calculation for wages > RM20,000</li>
                 <li>• EIS: 0.2% each employee & employer (PERKESO Act 800)</li>
                 <li>• SOCSO: Tiered rates for wages ≤ RM4,000 (PERKESO Act 4)</li>
                 <li>• HRDC: 1% employer contribution (HRDF Act)</li>

@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -23,7 +24,6 @@ export class EPFCalculationService {
       category = 'non_malaysian_pr';
     } else {
       // For non-Malaysian, we'll default to the general non-Malaysian category
-      // In a real implementation, you'd need additional data to determine registration date
       category = 'non_malaysian';
     }
     

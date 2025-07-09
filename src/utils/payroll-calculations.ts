@@ -1,3 +1,4 @@
+
 import { EPFCalculationService } from "@/services/epfCalculationService";
 
 export interface StatutoryDeductions {
@@ -69,12 +70,12 @@ export const calculateEPFContribution = async (
         false // We handle enhanced EPF above
       );
       
-      console.log(`New EPF Calculation: Employer: RM${result.employerContribution.toFixed(2)}, Employee: RM${result.employeeContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
+      console.log(`EPF Calculation Result: Employee: RM${result.employeeContribution.toFixed(2)}, Employer: RM${result.employerContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
       
-      // Return employer contribution for payroll processing
-      return result.employerContribution;
+      // Return total contribution for payroll processing
+      return result.totalContribution;
     } catch (error) {
-      console.error('Error in new EPF calculation, falling back to standard calculation:', error);
+      console.error('Error in EPF calculation, falling back to standard calculation:', error);
     }
   }
   
