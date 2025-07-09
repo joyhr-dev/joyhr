@@ -36,20 +36,27 @@ export const PayrollCalculationEngine = ({
   }, [employees, initializeEmployeeData]);
 
   const handleInitialCalculate = async () => {
-    console.log('Starting preliminary payroll calculation...');
+    console.log('🚀 Starting preliminary payroll calculation for Enhanced EPF step...');
     
     try {
-      const entries = await calculateAllPayroll();
-      console.log('Preliminary calculation completed', entries);
+      // Calculate preliminary entries without enhanced EPF
+      const entries = await calculateAllPayroll(false);
+      console.log('✅ Preliminary calculation completed:', entries);
+      
+      // Store preliminary entries
       setPreliminaryEntries(entries);
+      
+      // Transition to Enhanced EPF step
+      console.log('🔄 Transitioning to Enhanced EPF step...');
       setCurrentStep('enhanced-epf');
+      
     } catch (error) {
-      console.error('Error in preliminary payroll calculation:', error);
+      console.error('❌ Error in preliminary payroll calculation:', error);
     }
   };
 
   const handleEnhancedEpfSelectionComplete = async (updatedEntries: PayrollEntry[]) => {
-    console.log('Enhanced EPF selection completed', updatedEntries);
+    console.log('🎯 Enhanced EPF selection completed with entries:', updatedEntries);
     
     setCurrentStep('calculating');
     
@@ -59,6 +66,8 @@ export const PayrollCalculationEngine = ({
       
       for (const entry of updatedEntries) {
         if (entry.useEnhancedEpfForBonus) {
+          console.log(`💫 Recalculating with Enhanced EPF for employee: ${entry.employee_name}`);
+          
           // Find the employee data to recalculate with enhanced EPF
           const employeeData = employees.find(emp => emp.id === entry.employee_id);
           
@@ -96,25 +105,51 @@ export const PayrollCalculationEngine = ({
         }
       }
       
+      console.log('🏁 Final calculation complete, calling onCalculationComplete');
       onCalculationComplete(finalEntries);
+      
     } catch (error) {
-      console.error('Error in final EPF calculation:', error);
+      console.error('❌ Error in final EPF calculation:', error);
       onCalculationComplete(updatedEntries);
     }
   };
 
   const handleBackToForm = () => {
+    console.log('🔙 Going back to form step');
     setCurrentStep('form');
     setPreliminaryEntries([]);
   };
 
+  // Debug current step
+  console.log('🔍 Current step:', currentStep);
+  console.log('📋 Preliminary entries count:', preliminaryEntries.length);
+
   if (currentStep === 'enhanced-epf') {
+    console.log('🎨 Rendering EnhancedEpfContributionsStep');
     return (
       <EnhancedEpfContributionsStep
         entries={preliminaryEntries}
         onSelectionComplete={handleEnhancedEpfSelectionComplete}
         onBack={handleBackToForm}
       />
+    );
+  }
+
+  if (currentStep === 'calculating') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Processing Payroll</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center p-8">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+              <p>Finalizing payroll calculations...</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 

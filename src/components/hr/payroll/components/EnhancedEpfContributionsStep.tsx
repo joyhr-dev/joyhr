@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,26 +21,47 @@ export const EnhancedEpfContributionsStep = ({
 }: EnhancedEpfContributionsStepProps) => {
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
 
+  useEffect(() => {
+    console.log('🎯 EnhancedEpfContributionsStep mounted with entries:', entries.length);
+  }, [entries]);
+
   // Filter employees who qualify for enhanced EPF calculation
   const qualifyingEmployees = entries.filter(entry => {
     const grossPayWithoutBonus = entry.basic_salary + entry.commission + entry.overtime_amount + 
       Object.values(entry.allowances).reduce((sum, val) => sum + val, 0);
-    return entry.bonus > 0 && 
+    const qualifies = entry.bonus > 0 && 
            entry.basic_salary <= 5000 && 
            (grossPayWithoutBonus + entry.bonus) > 5000;
+    
+    if (qualifies) {
+      console.log(`✅ Employee ${entry.employee_name} qualifies for Enhanced EPF:`, {
+        basicSalary: entry.basic_salary,
+        bonus: entry.bonus,
+        grossPayWithoutBonus,
+        totalGrossPay: entry.gross_pay
+      });
+    }
+    
+    return qualifies;
   });
+
+  console.log(`📊 Qualifying employees for Enhanced EPF: ${qualifyingEmployees.length} out of ${entries.length}`);
 
   const handleEmployeeToggle = (employeeId: string, checked: boolean) => {
     const newSelected = new Set(selectedEmployees);
     if (checked) {
       newSelected.add(employeeId);
+      console.log(`✅ Selected employee ${employeeId} for Enhanced EPF`);
     } else {
       newSelected.delete(employeeId);
+      console.log(`❌ Deselected employee ${employeeId} for Enhanced EPF`);
     }
     setSelectedEmployees(newSelected);
   };
 
   const handleApplySelection = () => {
+    console.log(`🚀 Applying Enhanced EPF selection for ${selectedEmployees.size} employees`);
+    
     // Update entries with EPF bonus flag
     const updatedEntries = entries.map(entry => ({
       ...entry,
@@ -48,10 +69,12 @@ export const EnhancedEpfContributionsStep = ({
       useEnhancedEpfForBonus: selectedEmployees.has(entry.employee_id)
     }));
     
+    console.log('📋 Updated entries with Enhanced EPF flags:', updatedEntries);
     onSelectionComplete(updatedEntries);
   };
 
   if (qualifyingEmployees.length === 0) {
+    console.log('⚠️ No employees qualify for Enhanced EPF - showing info message');
     return (
       <Card>
         <CardHeader>
@@ -75,6 +98,8 @@ export const EnhancedEpfContributionsStep = ({
       </Card>
     );
   }
+
+  console.log('🎨 Rendering Enhanced EPF selection interface');
 
   return (
     <Card>
