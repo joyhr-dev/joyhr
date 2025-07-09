@@ -1,3 +1,4 @@
+
 import { EPFCalculationService } from "@/services/epfCalculationService";
 
 export interface StatutoryDeductions {
@@ -46,7 +47,14 @@ export const calculateEPFContribution = async (
   useEnhancedEpfForBonus: boolean = false,
   employeeId?: string
 ): Promise<number> => {
-  console.log(`EPF Calculation Input: Gross Pay: RM${grossPay}, Basic Salary: RM${basicSalary}, Bonus: RM${bonus}, Enhanced: ${useEnhancedEpfForBonus}, Employee ID: ${employeeId}`);
+  console.log(`🔥 EPF Calculation Debug - calculateEPFContribution called:`);
+  console.log(`   Gross Pay: RM${grossPay}`);
+  console.log(`   Basic Salary: RM${basicSalary}`);
+  console.log(`   Bonus: RM${bonus}`);
+  console.log(`   Nationality: ${nationality}`);
+  console.log(`   Date of Birth: ${dateOfBirth}`);
+  console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
+  console.log(`   Employee ID: ${employeeId}`);
   
   // Enhanced EPF Logic (takes precedence)
   if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= 5000 && grossPay > 5000) {
@@ -71,12 +79,19 @@ export const calculateEPFContribution = async (
       employeeId // Pass employee ID for override support
     );
     
-    console.log(`EPF Calculation Result: Employee: RM${result.employeeContribution.toFixed(2)}, Employer: RM${result.employerContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
+    console.log(`🎯 EPF Service Result:`);
+    console.log(`   Employee Contribution: RM${result.employeeContribution.toFixed(2)}`);
+    console.log(`   Employer Contribution: RM${result.employerContribution.toFixed(2)}`);
+    console.log(`   Total Contribution: RM${result.totalContribution.toFixed(2)}`);
+    console.log(`   Category: ${result.category} ${result.ageGroup}`);
     
-    // Return total contribution for payroll processing
+    // For payroll processing, we typically return the total contribution
+    // But let's verify this is what's expected
+    console.log(`💼 Returning total contribution for payroll: RM${result.totalContribution}`);
+    
     return result.totalContribution;
   } catch (error) {
-    console.error('Error in EPF calculation, falling back to standard calculation:', error);
+    console.error('❌ Error in EPF calculation, falling back to standard calculation:', error);
   }
   
   // Fallback to standard EPF calculation
@@ -85,7 +100,7 @@ export const calculateEPFContribution = async (
   const epfableWage = Math.min(grossPay, standardCeiling);
   const contribution = epfableWage * standardRate;
   
-  console.log(`Fallback EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
+  console.log(`🔄 Fallback EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
   
   if (bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling && !useEnhancedEpfForBonus) {
     console.log(`⚠️  Note: Employee may qualify for Enhanced EPF but it was not selected`);
@@ -240,7 +255,11 @@ export const calculateStatutoryDeductions = async (
     employeeId?: string;
   }
 ): Promise<StatutoryDeductions> => {
-  console.log(`📊 Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}, employee ID: ${options?.employeeId}`);
+  console.log(`📊 Calculating statutory deductions:`);
+  console.log(`   Gross pay: RM${grossPay}`);
+  console.log(`   Basic salary: RM${basicSalary}`);
+  console.log(`   Bonus: RM${bonus}`);
+  console.log(`   Employee ID: ${options?.employeeId}`);
   
   const epf = await calculateEPFContribution(
     grossPay, 
@@ -258,6 +277,11 @@ export const calculateStatutoryDeductions = async (
 
   const totalStatutory = epf + socso + eis + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
+  console.log(`   EPF: RM${epf}`);
+  console.log(`   SOCSO: RM${socso}`);
+  console.log(`   EIS: RM${eis}`);
+  console.log(`   HRDC: RM${hrdc}`);
+  console.log(`   MTD: RM${mtd}`);
 
   return { epf, socso, eis, hrdc, mtd };
 };

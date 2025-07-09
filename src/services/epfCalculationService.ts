@@ -99,7 +99,7 @@ export class EPFCalculationService {
   
   static async lookupFixedContribution(tableName: string, salary: number): Promise<EPFContributionData | null> {
     try {
-      console.log(`Looking up EPF contribution in table: ${tableName} for salary: RM${salary}`);
+      console.log(`🔍 EPF Fixed Lookup: Searching ${tableName} for salary RM${salary}`);
       
       // Use specific table queries based on table name
       let data: any[] | null = null;
@@ -138,36 +138,70 @@ export class EPFCalculationService {
       }
       
       if (error) {
-        console.error('Error fetching EPF data:', error);
+        console.error('❌ Error fetching EPF data:', error);
         return null;
       }
       
       if (!data || data.length === 0) {
-        console.error(`No data found in table: ${tableName}`);
+        console.error(`❌ No data found in table: ${tableName}`);
         return null;
       }
       
+      console.log(`📊 Found ${data.length} salary brackets in ${tableName}`);
+      
       // Find the appropriate salary range
-      for (const row of data) {
-        const salaryMin = parseFloat(row.Salary_Min?.toString().replace(/[^\d.-]/g, '') || '0');
-        const salaryMax = row.Salary_Max === null ? Infinity : parseFloat(row.Salary_Max?.toString().replace(/[^\d.-]/g, '') || '0');
+      for (const [index, row] of data.entries()) {
+        const salaryMinText = row.Salary_Min?.toString() || '0';
+        const salaryMaxValue = row.Salary_Max;
+        
+        // Parse salary min - handle different formats
+        const salaryMin = parseFloat(salaryMinText.replace(/[^\d.-]/g, '') || '0');
+        
+        // Handle salary max - could be null (for highest bracket) or a number
+        const salaryMax = salaryMaxValue === null ? Infinity : parseFloat(salaryMaxValue.toString().replace(/[^\d.-]/g, '') || '0');
+        
+        console.log(`🔸 Bracket ${index + 1}: RM${salaryMin} - ${salaryMax === Infinity ? 'unlimited' : `RM${salaryMax}`} | Testing salary: RM${salary}`);
         
         if (salary >= salaryMin && salary <= salaryMax) {
-          console.log(`Found matching salary range: ${salaryMin} - ${salaryMax}`);
-          return {
+          console.log(`✅ MATCH FOUND in bracket ${index + 1}:`);
+          console.log(`   Salary Range: RM${salaryMin} - ${salaryMax === Infinity ? 'unlimited' : `RM${salaryMax}`}`);
+          console.log(`   Employee Contribution: ${row.Employee_Contribution}`);
+          console.log(`   Employer Contribution: ${row.Employer_Contribution}`);
+          console.log(`   Total Contribution: ${row.Total_Contribution}`);
+          
+          const result = {
             Salary_Min: row.Salary_Min?.toString() || '0',
             Salary_Max: row.Salary_Max,
             Employee_Contribution: row.Employee_Contribution?.toString() || '0',
             Employer_Contribution: row.Employer_Contribution?.toString() || '0',
             Total_Contribution: row.Total_Contribution?.toString() || '0'
           };
+          
+          // Parse and log the actual numeric values
+          const employeeAmount = parseFloat(result.Employee_Contribution.replace(/[^\d.-]/g, '') || '0');
+          const employerAmount = parseFloat(result.Employer_Contribution.replace(/[^\d.-]/g, '') || '0');
+          const totalAmount = parseFloat(result.Total_Contribution.replace(/[^\d.-]/g, '') || '0');
+          
+          console.log(`💰 Parsed Values:`);
+          console.log(`   Employee: RM${employeeAmount.toFixed(2)}`);
+          console.log(`   Employer: RM${employerAmount.toFixed(2)}`);
+          console.log(`   Total: RM${totalAmount.toFixed(2)}`);
+          
+          return result;
         }
       }
       
-      console.log(`No matching salary range found for RM${salary} in ${tableName}`);
+      console.log(`❌ No matching salary range found for RM${salary} in ${tableName}`);
+      console.log(`📋 Available ranges:`);
+      data.slice(0, 5).forEach((row, idx) => {
+        const min = parseFloat(row.Salary_Min?.toString().replace(/[^\d.-]/g, '') || '0');
+        const max = row.Salary_Max === null ? 'unlimited' : parseFloat(row.Salary_Max.toString().replace(/[^\d.-]/g, '') || '0');
+        console.log(`   ${idx + 1}. RM${min} - ${max}`);
+      });
+      
       return null;
     } catch (error) {
-      console.error('Error in lookupFixedContribution:', error);
+      console.error('❌ Error in lookupFixedContribution:', error);
       return null;
     }
   }
@@ -177,7 +211,7 @@ export class EPFCalculationService {
     let employerRate = 0;
     let employerFixed = 0;
     
-    console.log(`Calculating dynamic EPF for category: ${category}, age group: ${ageGroup}, salary: RM${salary}`);
+    console.log(`🧮 Dynamic EPF calculation for: ${category} ${ageGroup}, salary: RM${salary}`);
     
     if (category === 'malaysian' && ageGroup === 'below_60') {
       // Section A: Malaysian below 60
@@ -205,7 +239,7 @@ export class EPFCalculationService {
     const employerContribution = employerFixed > 0 ? employerFixed : salary * employerRate;
     const totalContribution = Math.ceil(employeeContribution + employerContribution);
     
-    console.log(`Dynamic EPF calculation:
+    console.log(`🧮 Dynamic EPF calculation result:
       Employee: ${employeeRate * 100}% of RM${salary} = RM${employeeContribution.toFixed(2)}
       Employer: ${employerFixed > 0 ? `Fixed RM${employerFixed}` : `${employerRate * 100}% of RM${salary}`} = RM${employerContribution.toFixed(2)}
       Total: RM${totalContribution} (rounded up)`);
@@ -227,10 +261,17 @@ export class EPFCalculationService {
     employeeId?: string
   ): Promise<EPFCalculationResult> {
     
+    console.log(`🚀 EPF Calculation Started:`);
+    console.log(`   Salary: RM${salary}`);
+    console.log(`   Nationality: ${nationality}`);
+    console.log(`   Date of Birth: ${dateOfBirth}`);
+    console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
+    console.log(`   Employee ID: ${employeeId}`);
+    
     // Handle enhanced EPF bonus calculation first
     if (useEnhancedEpfForBonus) {
       const enhancedContribution = Math.ceil(salary * 0.13); // 13% rounded up
-      console.log(`Enhanced EPF (13%): RM${enhancedContribution}`);
+      console.log(`✨ Enhanced EPF (13%): RM${enhancedContribution}`);
       
       return {
         employerContribution: enhancedContribution,
@@ -253,7 +294,7 @@ export class EPFCalculationService {
       isOverride = epfCategoryData.isOverride;
       
       if (isOverride) {
-        console.log(`✅ Using manual EPF override: ${category} ${ageGroup}`);
+        console.log(`🔧 Using manual EPF override: ${category} ${ageGroup}`);
       }
     } else {
       const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
@@ -261,9 +302,13 @@ export class EPFCalculationService {
       ageGroup = autoCategory.ageGroup;
     }
     
+    console.log(`📋 Final EPF Category: ${category} ${ageGroup}${isOverride ? ' (manual override)' : ' (auto-determined)'}`);
+    
     // Check if salary is RM20,000 or below for fixed lookup
     if (salary <= 20000) {
       const tableName = this.getTableName(category, ageGroup);
+      console.log(`📊 Using fixed lookup table: ${tableName}`);
+      
       const fixedData = await this.lookupFixedContribution(tableName, salary);
       
       if (fixedData) {
@@ -271,10 +316,10 @@ export class EPFCalculationService {
         const employerContribution = parseFloat(fixedData.Employer_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
         const totalContribution = parseFloat(fixedData.Total_Contribution?.toString().replace(/[^\d.-]/g, '') || '0');
         
-        console.log(`Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:
-          Employee: RM${employeeContribution.toFixed(2)}
-          Employer: RM${employerContribution.toFixed(2)}
-          Total: RM${totalContribution.toFixed(2)}`);
+        console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
+        console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
+        console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
+        console.log(`   Total: RM${totalContribution.toFixed(2)}`);
         
         return {
           employerContribution,
@@ -283,7 +328,11 @@ export class EPFCalculationService {
           category,
           ageGroup
         };
+      } else {
+        console.log(`⚠️ Fixed lookup failed, falling back to dynamic calculation`);
       }
+    } else {
+      console.log(`💰 Salary RM${salary} > RM20,000, using dynamic calculation`);
     }
     
     // Use dynamic calculation for salaries above RM20,000 or if fixed lookup fails
