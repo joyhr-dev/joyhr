@@ -96,7 +96,7 @@ export const PayrollCalculationBreakdown = ({ entry, employeeData }: BreakdownPr
           <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
             <h5 className="font-medium text-yellow-800 mb-1">Enhanced EPF Applied</h5>
             <p className="text-sm text-yellow-700">
-              Employee qualifies for Enhanced EPF due to basic salary ≤ RM5,000 and total monthly wages > RM5,000
+              Employee qualifies for Enhanced EPF due to basic salary ≤ RM5,000 and total monthly wages {`>`} RM5,000
             </p>
           </div>
         )}
