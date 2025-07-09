@@ -50,20 +50,24 @@ export const usePayrollData = () => {
     ));
   }, []);
 
-  const calculateAllPayroll = useCallback((useEnhancedEpfForBonus: boolean = false) => {
+  const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
     setIsCalculating(true);
     
     try {
-      const entries: PayrollEntry[] = employeeData.map(data => {
+      const entries: PayrollEntry[] = [];
+      
+      for (const data of employeeData) {
         const { employee, commission, bonus, overtime_amount, allowances, deductions } = data;
         
-        const calculation = calculatePayroll({
+        const calculation = await calculatePayroll({
           basicSalary: employee.basic_salary || 0,
           commission,
           bonus,
           overtimeAmount: overtime_amount,
           allowances,
           deductions,
+          nationality: employee.nationality || 'Malaysian',
+          dateOfBirth: employee.date_of_birth || '',
           epfRate: employee.epf_rate,
           eisRate: employee.eis_rate,
           hrdcRate: employee.hrdc_rate,
@@ -71,7 +75,7 @@ export const usePayrollData = () => {
           useEnhancedEpfForBonus
         });
 
-        return {
+        entries.push({
           employee_id: employee.id,
           employee_name: employee.full_name,
           department: employee.department,
@@ -84,8 +88,8 @@ export const usePayrollData = () => {
           statutory_deductions: calculation.statutoryDeductions,
           gross_pay: calculation.grossPay,
           net_pay: calculation.netPay
-        };
-      });
+        });
+      }
 
       setPayrollEntries(entries);
       return entries;

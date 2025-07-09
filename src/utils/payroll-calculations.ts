@@ -1,3 +1,5 @@
+import { EPFCalculationService } from "@/services/epfCalculationService";
+
 export interface StatutoryDeductions {
   epf: number;
   socso: number;
@@ -13,11 +15,13 @@ export interface PayrollCalculationInput {
   overtimeAmount: number;
   allowances: { [key: string]: number };
   deductions: { [key: string]: number };
+  nationality?: string;
+  dateOfBirth?: string;
   epfRate?: number;
   eisRate?: number;
   hrdcRate?: number;
   socsoCategory?: string;
-  useEnhancedEpfForBonus?: boolean; // New flag for bonus EPF calculation
+  useEnhancedEpfForBonus?: boolean;
 }
 
 export interface PayrollCalculationResult {
@@ -32,48 +36,61 @@ export const calculateGrossPay = (input: PayrollCalculationInput): number => {
   return input.basicSalary + input.commission + input.bonus + input.overtimeAmount + totalAllowances;
 };
 
-export const calculateEPFContribution = (
-  grossPay: number, 
-  basicSalary: number, 
+export const calculateEPFContribution = async (
+  grossPay: number,
+  basicSalary: number,
   bonus: number,
+  nationality: string = 'Malaysian',
+  dateOfBirth: string = '',
   useEnhancedEpfForBonus: boolean = false
-): number => {
-  const standardCeiling = 5000;
-  const standardRate = 0.11; // 11%
-  const enhancedRate = 0.13; // 13% for bonus cases
-  
+): Promise<number> => {
   console.log(`EPF Calculation Input: Gross Pay: RM${grossPay}, Basic Salary: RM${basicSalary}, Bonus: RM${bonus}, Enhanced: ${useEnhancedEpfForBonus}`);
   
-  // Enhanced EPF Logic:
-  // - Employee must have basic salary ≤ RM5,000
-  // - Must have received a bonus > 0
-  // - Total monthly wages (gross pay) must exceed RM5,000
-  // - This applies whether bonus is paid separately or together
-  if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling) {
-    const contribution = grossPay * enhancedRate;
-    const roundedUpContribution = Math.ceil(contribution);
+  // Enhanced EPF Logic (takes precedence)
+  if (useEnhancedEpfForBonus && bonus > 0 && basicSalary <= 5000 && grossPay > 5000) {
+    const contribution = Math.ceil(grossPay * 0.13);
     
     console.log(`✅ Enhanced EPF Applied: Employee qualifies for 13% EPF rate`);
-    console.log(`   - Basic Salary: RM${basicSalary} (≤ RM${standardCeiling})`);
+    console.log(`   - Basic Salary: RM${basicSalary} (≤ RM5,000)`);
     console.log(`   - Bonus: RM${bonus} (> 0)`);
-    console.log(`   - Total Monthly Wages: RM${grossPay} (> RM${standardCeiling})`);
-    console.log(`   - Enhanced EPF Calculation: ${enhancedRate * 100}% of RM${grossPay} = RM${contribution.toFixed(2)}`);
-    console.log(`   - Rounded up to next ringgit: RM${roundedUpContribution}`);
+    console.log(`   - Total Monthly Wages: RM${grossPay} (> RM5,000)`);
+    console.log(`   - Enhanced EPF Calculation: 13% of RM${grossPay} = RM${contribution}`);
     
-    return roundedUpContribution;
-  } else {
-    // Standard EPF calculation
-    const epfableWage = Math.min(grossPay, standardCeiling);
-    const contribution = epfableWage * standardRate;
-    
-    console.log(`Standard EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
-    
-    if (bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling && !useEnhancedEpfForBonus) {
-      console.log(`⚠️  Note: Employee may qualify for Enhanced EPF but it was not selected`);
-    }
-    
-    return Math.round(contribution * 100) / 100;
+    return contribution;
   }
+  
+  // Use new EPF calculation service
+  if (dateOfBirth) {
+    try {
+      const result = await EPFCalculationService.calculateEPFContribution(
+        grossPay,
+        nationality,
+        dateOfBirth,
+        false // We handle enhanced EPF above
+      );
+      
+      console.log(`New EPF Calculation: Employer: RM${result.employerContribution.toFixed(2)}, Employee: RM${result.employeeContribution.toFixed(2)}, Total: RM${result.totalContribution.toFixed(2)}`);
+      
+      // Return employer contribution for payroll processing
+      return result.employerContribution;
+    } catch (error) {
+      console.error('Error in new EPF calculation, falling back to standard calculation:', error);
+    }
+  }
+  
+  // Fallback to standard EPF calculation
+  const standardCeiling = 5000;
+  const standardRate = 0.11; // 11%
+  const epfableWage = Math.min(grossPay, standardCeiling);
+  const contribution = epfableWage * standardRate;
+  
+  console.log(`Fallback EPF Calculation: ${standardRate * 100}% of RM${epfableWage} = RM${contribution.toFixed(2)}`);
+  
+  if (bonus > 0 && basicSalary <= standardCeiling && grossPay > standardCeiling && !useEnhancedEpfForBonus) {
+    console.log(`⚠️  Note: Employee may qualify for Enhanced EPF but it was not selected`);
+  }
+  
+  return Math.round(contribution * 100) / 100;
 };
 
 export const calculateEISContribution = (grossPay: number): number => {
@@ -208,20 +225,22 @@ export const calculateHRDC = (grossPay: number): number => {
   return Math.round(contribution * 100) / 100;
 };
 
-export const calculateStatutoryDeductions = (
+export const calculateStatutoryDeductions = async (
   grossPay: number, 
   basicSalary: number,
   bonus: number,
+  nationality: string = 'Malaysian',
+  dateOfBirth: string = '',
   options?: {
     epfRate?: number;
     eisRate?: number;
     hrdcRate?: number;
     useEnhancedEpfForBonus?: boolean;
   }
-): StatutoryDeductions => {
+): Promise<StatutoryDeductions> => {
   console.log(`📊 Calculating statutory deductions for gross pay: RM${grossPay}, basic salary: RM${basicSalary}, bonus: RM${bonus}`);
   
-  const epf = calculateEPFContribution(grossPay, basicSalary, bonus, options?.useEnhancedEpfForBonus);
+  const epf = await calculateEPFContribution(grossPay, basicSalary, bonus, nationality, dateOfBirth, options?.useEnhancedEpfForBonus);
   const socso = calculateSOCSO(grossPay);
   const eis = calculateEISContribution(grossPay);
   const hrdc = calculateHRDC(grossPay);
@@ -233,14 +252,16 @@ export const calculateStatutoryDeductions = (
   return { epf, socso, eis, hrdc, mtd };
 };
 
-export const calculatePayroll = (input: PayrollCalculationInput): PayrollCalculationResult => {
+export const calculatePayroll = async (input: PayrollCalculationInput): Promise<PayrollCalculationResult> => {
   console.log('🚀 Starting payroll calculation with input:', input);
   
   const grossPay = calculateGrossPay(input);
-  const statutoryDeductions = calculateStatutoryDeductions(
+  const statutoryDeductions = await calculateStatutoryDeductions(
     grossPay, 
     input.basicSalary,
     input.bonus,
+    input.nationality || 'Malaysian',
+    input.dateOfBirth || '',
     {
       epfRate: input.epfRate,
       eisRate: input.eisRate,

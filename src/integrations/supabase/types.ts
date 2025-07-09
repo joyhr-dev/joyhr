@@ -1505,6 +1505,126 @@ export type Database = {
         }
         Relationships: []
       }
+      "Section A_epf_malaysian_below60": {
+        Row: {
+          Employee_Contribution: string | null
+          Employer_Contribution: string | null
+          Salary_Max: number | null
+          Salary_Min: string | null
+          Total_Contribution: string | null
+        }
+        Insert: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Update: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Relationships: []
+      }
+      "Section B_epf_nonmalaysian_below60": {
+        Row: {
+          Employee_Contribution: string | null
+          Employer_Contribution: string | null
+          Salary_Max: string | null
+          Salary_Min: string | null
+          Total_Contribution: string | null
+        }
+        Insert: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: string | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Update: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: string | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Relationships: []
+      }
+      "Section C_epf_nonmalaysianPR_above60": {
+        Row: {
+          Employee_Contribution: string | null
+          Employer_Contribution: string | null
+          Salary_Max: number | null
+          Salary_Min: string | null
+          Total_Contribution: string | null
+        }
+        Insert: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Update: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Relationships: []
+      }
+      "Section D_epf_nonmalaysian_above60": {
+        Row: {
+          Employee_Contribution: string | null
+          Employer_Contribution: string | null
+          Salary_Max: number | null
+          Salary_Min: string | null
+          Total_Contribution: string | null
+        }
+        Insert: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Update: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Relationships: []
+      }
+      "Section E_epf_malaysian_above60": {
+        Row: {
+          Employee_Contribution: string | null
+          Employer_Contribution: string | null
+          Salary_Max: number | null
+          Salary_Min: string | null
+          Total_Contribution: string | null
+        }
+        Insert: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Update: {
+          Employee_Contribution?: string | null
+          Employer_Contribution?: string | null
+          Salary_Max?: number | null
+          Salary_Min?: string | null
+          Total_Contribution?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           assigned_at: string | null

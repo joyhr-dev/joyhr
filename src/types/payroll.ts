@@ -8,6 +8,8 @@ export interface Employee {
   job_title: string;
   employment_type: string;
   email: string;
+  date_of_birth?: string;
+  nationality?: string;
   epf_rate?: number;
   socso_category?: string;
   eis_rate?: number;
@@ -70,3 +72,23 @@ export interface EmployeePayrollData {
   allowances: { [key: string]: number };
   deductions: { [key: string]: number };
 }
+
+// New interfaces for EPF calculation
+export interface EPFContributionData {
+  Salary_Min: string;
+  Salary_Max: string | number;
+  Employer_Contribution: string;
+  Employee_Contribution: string;
+  Total_Contribution: string;
+}
+
+export interface EPFCalculationResult {
+  employerContribution: number;
+  employeeContribution: number;
+  totalContribution: number;
+  category: string;
+  ageGroup: string;
+}
+
+export type EPFCategory = 'malaysian' | 'non_malaysian' | 'non_malaysian_pr' | 'non_malaysian_registered_before_1998' | 'non_malaysian_registered_after_1998';
+export type AgeGroup = 'below_60' | 'above_60';

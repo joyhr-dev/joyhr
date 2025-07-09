@@ -39,7 +39,7 @@ export const PayrollCalculationEngine = ({
     console.log('Starting preliminary payroll calculation...');
     
     try {
-      const entries = calculateAllPayroll();
+      const entries = await calculateAllPayroll();
       console.log('Preliminary calculation completed', entries);
       setPreliminaryEntries(entries);
       setCurrentStep('epf-bonus');
@@ -48,38 +48,58 @@ export const PayrollCalculationEngine = ({
     }
   };
 
-  const handleEpfBonusSelectionComplete = (updatedEntries: PayrollEntry[]) => {
+  const handleEpfBonusSelectionComplete = async (updatedEntries: PayrollEntry[]) => {
     console.log('EPF bonus selection completed', updatedEntries);
     
-    // Recalculate with enhanced EPF flags
     setCurrentStep('calculating');
     
-    // Apply enhanced EPF calculation to selected employees
-    const finalEntries = updatedEntries.map(entry => {
-      if (entry.useEnhancedEpfForBonus) {
-        // Recalculate EPF with enhanced rate
-        const enhancedEpf = Math.ceil(entry.gross_pay * 0.13);
-        const updatedStatutoryDeductions = {
-          ...entry.statutory_deductions,
-          epf: enhancedEpf
-        };
-        
-        // Recalculate net pay
-        const totalStatutoryDeductions = Object.values(updatedStatutoryDeductions).reduce((sum, val) => sum + val, 0);
-        const totalOtherDeductions = Object.values(entry.deductions).reduce((sum, val) => sum + val, 0);
-        const totalDeductions = totalStatutoryDeductions + totalOtherDeductions;
-        const netPay = entry.gross_pay - totalDeductions;
-        
-        return {
-          ...entry,
-          statutory_deductions: updatedStatutoryDeductions,
-          net_pay: netPay
-        };
+    try {
+      // Recalculate with enhanced EPF flags for selected employees
+      const finalEntries: PayrollEntry[] = [];
+      
+      for (const entry of updatedEntries) {
+        if (entry.useEnhancedEpfForBonus) {
+          // Find the employee data to recalculate with enhanced EPF
+          const employeeData = employees.find(emp => emp.id === entry.employee_id);
+          
+          if (employeeData) {
+            // Recalculate with enhanced EPF
+            const { calculatePayroll } = await import('@/utils/payroll-calculations');
+            
+            const calculation = await calculatePayroll({
+              basicSalary: entry.basic_salary,
+              commission: entry.commission,
+              bonus: entry.bonus,
+              overtimeAmount: entry.overtime_amount,
+              allowances: entry.allowances,
+              deductions: entry.deductions,
+              nationality: employeeData.nationality || 'Malaysian',
+              dateOfBirth: employeeData.date_of_birth || '',
+              epfRate: employeeData.epf_rate,
+              eisRate: employeeData.eis_rate,
+              hrdcRate: employeeData.hrdc_rate,
+              socsoCategory: employeeData.socso_category,
+              useEnhancedEpfForBonus: true
+            });
+            
+            finalEntries.push({
+              ...entry,
+              statutory_deductions: calculation.statutoryDeductions,
+              net_pay: calculation.netPay
+            });
+          } else {
+            finalEntries.push(entry);
+          }
+        } else {
+          finalEntries.push(entry);
+        }
       }
-      return entry;
-    });
-    
-    onCalculationComplete(finalEntries);
+      
+      onCalculationComplete(finalEntries);
+    } catch (error) {
+      console.error('Error in final EPF calculation:', error);
+      onCalculationComplete(updatedEntries);
+    }
   };
 
   const handleBackToForm = () => {
