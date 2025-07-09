@@ -46,6 +46,7 @@ export interface PayrollEntry {
   };
   gross_pay: number;
   net_pay: number;
+  useEnhancedEpfForBonus?: boolean;
 }
 
 export interface PayrollRun {
