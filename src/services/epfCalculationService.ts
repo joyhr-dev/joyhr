@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -154,13 +153,13 @@ export class EPFCalculationService {
     try {
       console.log(`🔍 EPF Fixed Lookup: Searching ${tableName} for salary RM${salary}`);
       
-      // Use specific table queries based on table name
+      // Use the correct lowercase column names for the updated table structure
       let data: any[] | null = null;
       let error: any = null;
       
       switch (tableName) {
         case 'Section A_epf_malaysian_below60':
-          const resultA = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
+          const resultA = await supabase.from('Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
           data = resultA.data;
           error = resultA.error;
           break;
@@ -185,7 +184,7 @@ export class EPFCalculationService {
           error = resultE.error;
           break;
         default:
-          const resultDefault = await supabase.from('Section A_epf_malaysian_below60').select('*').order('Salary_Max', { ascending: true });
+          const resultDefault = await supabase.from('Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
           data = resultDefault.data;
           error = resultDefault.error;
       }
@@ -202,19 +201,39 @@ export class EPFCalculationService {
       
       console.log(`📊 Found ${data.length} salary brackets in ${tableName}`);
       
-      // Find the appropriate salary range using improved logic
+      // Find the appropriate salary range using the correct column names
       for (const [index, row] of data.entries()) {
         console.log(`🔸 Bracket ${index + 1}: Testing salary RM${salary} against range:`);
-        console.log(`   Raw Salary_Min: ${JSON.stringify(row.Salary_Min)}`);
-        console.log(`   Raw Salary_Max: ${JSON.stringify(row.Salary_Max)}`);
         
-        if (this.isInSalaryRange(salary, row.Salary_Min, row.Salary_Max)) {
+        // Use the correct column names based on the table
+        let salaryMin, salaryMax, employeeContrib, employerContrib, totalContrib;
+        
+        if (tableName === 'Section A_epf_malaysian_below60') {
+          // Updated table structure with lowercase column names
+          salaryMin = row.salary_min;
+          salaryMax = row.salary_max;
+          employeeContrib = row.employee_contribution;
+          employerContrib = row.employer_contribution;
+          totalContrib = row.total_contribution;
+        } else {
+          // Other tables still use the old naming convention
+          salaryMin = row.Salary_Min;
+          salaryMax = row.Salary_Max;
+          employeeContrib = row.Employee_Contribution;
+          employerContrib = row.Employer_Contribution;
+          totalContrib = row.Total_Contribution;
+        }
+        
+        console.log(`   Raw Salary_Min: ${JSON.stringify(salaryMin)}`);
+        console.log(`   Raw Salary_Max: ${JSON.stringify(salaryMax)}`);
+        
+        if (this.isInSalaryRange(salary, salaryMin, salaryMax)) {
           console.log(`✅ MATCH FOUND in bracket ${index + 1}:`);
           
           // Parse contribution values using the enhanced parser
-          const employeeAmount = this.parseContributionValue(row.Employee_Contribution);
-          const employerAmount = this.parseContributionValue(row.Employer_Contribution);
-          const totalAmount = this.parseContributionValue(row.Total_Contribution);
+          const employeeAmount = this.parseContributionValue(employeeContrib);
+          const employerAmount = this.parseContributionValue(employerContrib);
+          const totalAmount = this.parseContributionValue(totalContrib);
           
           console.log(`💰 Parsed Values:`);
           console.log(`   Employee: RM${employeeAmount.toFixed(2)}`);
@@ -224,14 +243,14 @@ export class EPFCalculationService {
           // Validate parsed values
           if (employeeAmount === 0 && employerAmount === 0 && totalAmount === 0) {
             console.warn(`⚠️ All contribution values parsed to 0, raw data might be corrupted`);
-            console.warn(`   Raw Employee_Contribution: ${JSON.stringify(row.Employee_Contribution)}`);
-            console.warn(`   Raw Employer_Contribution: ${JSON.stringify(row.Employer_Contribution)}`);
-            console.warn(`   Raw Total_Contribution: ${JSON.stringify(row.Total_Contribution)}`);
+            console.warn(`   Raw Employee_Contribution: ${JSON.stringify(employeeContrib)}`);
+            console.warn(`   Raw Employer_Contribution: ${JSON.stringify(employerContrib)}`);
+            console.warn(`   Raw Total_Contribution: ${JSON.stringify(totalContrib)}`);
           }
           
           return {
-            Salary_Min: String(row.Salary_Min || '0'),
-            Salary_Max: row.Salary_Max,
+            Salary_Min: String(salaryMin || '0'),
+            Salary_Max: salaryMax,
             Employee_Contribution: String(employeeAmount),
             Employer_Contribution: String(employerAmount),
             Total_Contribution: String(totalAmount)
@@ -242,8 +261,10 @@ export class EPFCalculationService {
       console.log(`❌ No matching salary range found for RM${salary} in ${tableName}`);
       console.log(`📋 Available ranges:`);
       data.slice(0, 5).forEach((row, idx) => {
-        const min = this.parseContributionValue(row.Salary_Min);
-        const max = row.Salary_Max === null ? 'unlimited' : this.parseContributionValue(row.Salary_Max);
+        const tableSalaryMin = tableName === 'Section A_epf_malaysian_below60' ? row.salary_min : row.Salary_Min;
+        const tableSalaryMax = tableName === 'Section A_epf_malaysian_below60' ? row.salary_max : row.Salary_Max;
+        const min = this.parseContributionValue(tableSalaryMin);
+        const max = tableSalaryMax === null ? 'unlimited' : this.parseContributionValue(tableSalaryMax);
         console.log(`   ${idx + 1}. RM${min} - ${max === Infinity ? 'unlimited' : `RM${max}`}`);
       });
       
