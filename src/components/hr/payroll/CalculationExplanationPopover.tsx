@@ -184,7 +184,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                     
                     {!epfDetails.isFixedLookup && (
                       <div className="text-xs text-gray-600 mt-2">
-                        Dynamic calculation used (salary > RM20,000)
+                        Dynamic calculation used (salary {'>'}  RM20,000)
                       </div>
                     )}
                   </div>
@@ -204,7 +204,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                   <div className="text-xs text-gray-600 mt-1">
                     {socsoApplicable 
                       ? `Tiered rate based on wage bracket (≤ RM4,000)`
-                      : 'Not applicable (wage > RM4,000)'
+                      : 'Not applicable (wage {'>'}  RM4,000)'
                     }
                   </div>
                 </div>
@@ -262,7 +262,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
               <p className="font-semibold mb-1">Malaysian Statutory Compliance 2024:</p>
               <ul className="space-y-1 text-gray-600">
                 <li>• EPF: Fixed contribution lookup for wages ≤ RM20,000</li>
-                <li>• EPF: Dynamic calculation for wages > RM20,000</li>
+                <li>• EPF: Dynamic calculation for wages {'>'}  RM20,000</li>
                 <li>• EIS: 0.2% each employee & employer (PERKESO Act 800)</li>
                 <li>• SOCSO: Tiered rates for wages ≤ RM4,000 (PERKESO Act 4)</li>
                 <li>• HRDC: 1% employer contribution (HRDF Act)</li>
