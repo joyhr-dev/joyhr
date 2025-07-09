@@ -72,7 +72,8 @@ export const usePayrollData = () => {
           eisRate: employee.eis_rate,
           hrdcRate: employee.hrdc_rate,
           socsoCategory: employee.socso_category,
-          useEnhancedEpfForBonus
+          useEnhancedEpfForBonus,
+          employeeId: employee.id // Pass employee ID for EPF override support
         });
 
         entries.push({
@@ -87,7 +88,8 @@ export const usePayrollData = () => {
           deductions,
           statutory_deductions: calculation.statutoryDeductions,
           gross_pay: calculation.grossPay,
-          net_pay: calculation.netPay
+          net_pay: calculation.netPay,
+          useEnhancedEpfForBonus // Add this field to track EPF calculation method
         });
       }
 
