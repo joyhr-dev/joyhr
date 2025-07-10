@@ -1,27 +1,53 @@
 
 import { useState } from "react";
 import { Employee, AllowanceType, PayrollEntry } from "@/types/payroll";
+import { AppUser } from "@/types/user";
 import { PayrollCalculationEngine } from "./PayrollCalculationEngine";
 import { PayrollPreviewTable } from "./PayrollPreviewTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { useEmployees } from "@/hooks/useEmployees";
+import { useCompanyData } from "@/hooks/useCompanyData";
 
 interface PayrollProcessingFlowProps {
-  employees: Employee[];
-  allowanceTypes: AllowanceType[];
+  user: AppUser;
   onComplete?: (entries: PayrollEntry[]) => void;
 }
 
 export const PayrollProcessingFlow = ({
-  employees,
-  allowanceTypes,
+  user,
   onComplete
 }: PayrollProcessingFlowProps) => {
   const [currentStep, setCurrentStep] = useState<'calculation' | 'preview'>('calculation');
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
+  
+  const { currentCompany } = useCompanyData();
+  const { employees } = useEmployees(currentCompany?.id);
 
   console.log('🔍 PayrollProcessingFlow render - Step:', currentStep, 'Entries:', payrollEntries.length);
+
+  // Mock allowance types for now - this should come from the database
+  const allowanceTypes: AllowanceType[] = [
+    {
+      id: '1',
+      name: 'Transport Allowance',
+      is_taxable: false,
+      include_in_epf: false,
+      include_in_socso: false,
+      include_in_eis: false,
+      include_in_hrdc: false
+    },
+    {
+      id: '2',
+      name: 'Meal Allowance',
+      is_taxable: true,
+      include_in_epf: true,
+      include_in_socso: true,
+      include_in_eis: true,
+      include_in_hrdc: true
+    }
+  ];
 
   const handleCalculationComplete = (entries: PayrollEntry[]) => {
     console.log('✅ Calculation completed with', entries.length, 'entries');
