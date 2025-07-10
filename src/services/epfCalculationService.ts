@@ -1,6 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
+type EPFTableName = 'epf_a' | 'epf_b' | 'epf_c' | 'epf_d' | 'epf_e';
+
 export class EPFCalculationService {
   
   static determineEmployeeCategory(nationality: string, dateOfBirth: string): { category: EPFCategory; ageGroup: AgeGroup; age: number } {
@@ -130,24 +132,24 @@ export class EPFCalculationService {
     }
   }
   
-  static getTableName(category: EPFCategory, ageGroup: AgeGroup): string | null {
+  static getTableName(category: EPFCategory, ageGroup: AgeGroup): EPFTableName | null {
     if (category === 'malaysian' && ageGroup === 'below_60') {
-      return 'EPF_A';
+      return 'epf_a';
     } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
-      return 'EPF_B';
+      return 'epf_b';
     } else if (category === 'non_malaysian_pr' && ageGroup === 'above_60') {
-      return 'EPF_C';
+      return 'epf_c';
     } else if (category === 'non_malaysian' && ageGroup === 'above_60') {
-      return 'EPF_D';
+      return 'epf_d';
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
-      return 'EPF_E';
+      return 'epf_e';
     }
     
     console.log(`No table available for ${category} ${ageGroup}, will use dynamic calculation`);
     return null;
   }
   
-  static async lookupFixedContribution(tableName: string, salary: number): Promise<EPFContributionData | null> {
+  static async lookupFixedContribution(tableName: EPFTableName, salary: number): Promise<EPFContributionData | null> {
     try {
       console.log(`🔍 EPF Fixed Lookup: Searching ${tableName} for salary RM${salary}`);
       
@@ -157,9 +159,9 @@ export class EPFCalculationService {
       let data: any[] | null = null;
       let error: any = null;
       
-      // Use the new table names
+      // Use the table name directly without conversion
       const result = await supabase
-        .from(tableName.toLowerCase())
+        .from(tableName)
         .select('*')
         .order('salary_max', { ascending: true })
         .limit(maxResults);

@@ -1069,32 +1069,32 @@ export type Database = {
         Row: {
           contribution_type: string | null
           created_at: string | null
-          employee_contribution: number
-          employer_contribution: number
+          employee_contribution: number | null
+          employer_contribution: number | null
           id: number
           salary_max: number | null
           salary_min: number
-          total_contribution: number
+          total_contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min?: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }
@@ -1102,32 +1102,32 @@ export type Database = {
         Row: {
           contribution_type: string | null
           created_at: string | null
-          employee_contribution: number
-          employer_contribution: number
+          employee_contribution: number | null
+          employer_contribution: number | null
           id: number
           salary_max: number | null
           salary_min: number
-          total_contribution: number
+          total_contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min?: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }
@@ -1135,32 +1135,32 @@ export type Database = {
         Row: {
           contribution_type: string | null
           created_at: string | null
-          employee_contribution: number
-          employer_contribution: number
+          employee_contribution: number | null
+          employer_contribution: number | null
           id: number
           salary_max: number | null
           salary_min: number
-          total_contribution: number
+          total_contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min?: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }
@@ -1168,32 +1168,32 @@ export type Database = {
         Row: {
           contribution_type: string | null
           created_at: string | null
-          employee_contribution: number
-          employer_contribution: number
+          employee_contribution: number | null
+          employer_contribution: number | null
           id: number
           salary_max: number | null
           salary_min: number
-          total_contribution: number
+          total_contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min?: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }
@@ -1201,32 +1201,32 @@ export type Database = {
         Row: {
           contribution_type: string | null
           created_at: string | null
-          employee_contribution: number
-          employer_contribution: number
+          employee_contribution: number | null
+          employer_contribution: number | null
           id: number
           salary_max: number | null
           salary_min: number
-          total_contribution: number
+          total_contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
           created_at?: string | null
-          employee_contribution?: number
-          employer_contribution?: number
+          employee_contribution?: number | null
+          employer_contribution?: number | null
           id?: number
           salary_max?: number | null
           salary_min?: number
-          total_contribution?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }
