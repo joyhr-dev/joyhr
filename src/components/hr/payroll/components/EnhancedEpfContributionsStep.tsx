@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -132,8 +133,8 @@ export const EnhancedEpfContributionsStep = ({
               No employees are eligible for Enhanced EPF. Employees must have:
               <ul className="list-disc ml-6 mt-2">
                 <li>Basic salary ≤ RM5,000</li>
-                <li>Total monthly wages > RM5,000</li>
-                <li>Bonus payment > RM0</li>
+                <li>Total monthly wages {'>'}  RM5,000</li>
+                <li>Bonus payment {'>'} RM0</li>
               </ul>
             </AlertDescription>
           </Alert>
