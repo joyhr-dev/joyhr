@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,8 @@ export const PayrollPreviewTable = ({
 }: PayrollPreviewTableProps) => {
   const [editingEntry, setEditingEntry] = useState<string | null>(null);
   const [editValues, setEditValues] = useState<Partial<PayrollEntry>>({});
+
+  console.log('🔍 PayrollPreviewTable rendered with:', entries.length, 'entries');
 
   const handleEdit = (entry: PayrollEntry) => {
     setEditingEntry(entry.employee_id);
@@ -76,6 +77,7 @@ export const PayrollPreviewTable = ({
     setEditValues({});
   };
 
+  // Calculate totals
   const totalGrossPay = entries.reduce((sum, entry) => sum + entry.gross_pay, 0);
   const totalNetPay = entries.reduce((sum, entry) => sum + entry.net_pay, 0);
   const totalEPFEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employee || 0), 0);
@@ -85,10 +87,29 @@ export const PayrollPreviewTable = ({
   const totalEIS = entries.reduce((sum, entry) => sum + entry.statutory_deductions.eis, 0);
   const totalMTD = entries.reduce((sum, entry) => sum + entry.statutory_deductions.mtd, 0);
 
+  if (entries.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Payroll Preview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8 text-muted-foreground">
+            <p>No payroll entries to display.</p>
+            <p className="text-sm mt-2">Please complete the payroll calculation first.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Payroll Preview & Adjustment</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Review payroll calculations and EPF contribution breakdown below.
+        </p>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border overflow-x-auto">
@@ -101,8 +122,18 @@ export const PayrollPreviewTable = ({
                 <TableHead>Bonus</TableHead>
                 <TableHead>Overtime</TableHead>
                 <TableHead>Gross Pay</TableHead>
-                <TableHead className="text-center">EPF Employee</TableHead>
-                <TableHead className="text-center">EPF Employer</TableHead>
+                <TableHead className="text-center">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">EPF Employee</span>
+                    <span className="text-xs text-muted-foreground">11%</span>
+                  </div>
+                </TableHead>
+                <TableHead className="text-center">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">EPF Employer</span>
+                    <span className="text-xs text-muted-foreground">12%/13%</span>
+                  </div>
+                </TableHead>
                 <TableHead className="text-center">SOCSO</TableHead>
                 <TableHead className="text-center">EIS</TableHead>
                 <TableHead className="text-center">MTD</TableHead>
@@ -121,6 +152,11 @@ export const PayrollPreviewTable = ({
                       <div>
                         <div>{entry.employee_name}</div>
                         <div className="text-sm text-gray-500">{entry.department}</div>
+                        {entry.useEnhancedEpfForBonus && (
+                          <div className="text-xs bg-yellow-100 text-yellow-800 px-1 rounded mt-1">
+                            Enhanced EPF
+                          </div>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>RM {entry.basic_salary.toLocaleString()}</TableCell>
@@ -161,11 +197,25 @@ export const PayrollPreviewTable = ({
                       )}
                     </TableCell>
                     <TableCell className="font-semibold">RM {entry.gross_pay.toLocaleString()}</TableCell>
-                    <TableCell className="text-center text-blue-600 font-medium">
-                      RM {(entry.statutory_deductions.epf_employee || 0).toFixed(2)}
+                    <TableCell className="text-center">
+                      <div className="bg-blue-50 p-2 rounded">
+                        <div className="text-blue-600 font-medium">
+                          RM {(entry.statutory_deductions.epf_employee || 0).toFixed(2)}
+                        </div>
+                        <div className="text-xs text-blue-500">
+                          Employee Share
+                        </div>
+                      </div>
                     </TableCell>
-                    <TableCell className="text-center text-green-600 font-medium">
-                      RM {(entry.statutory_deductions.epf_employer || 0).toFixed(2)}
+                    <TableCell className="text-center">
+                      <div className="bg-green-50 p-2 rounded">
+                        <div className="text-green-600 font-medium">
+                          RM {(entry.statutory_deductions.epf_employer || 0).toFixed(2)}
+                        </div>
+                        <div className="text-xs text-green-500">
+                          Employer Share
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="text-center">RM {entry.statutory_deductions.socso.toFixed(2)}</TableCell>
                     <TableCell className="text-center">RM {entry.statutory_deductions.eis.toFixed(2)}</TableCell>
@@ -220,35 +270,58 @@ export const PayrollPreviewTable = ({
           </Table>
         </div>
 
-        {/* Updated Summary Section */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
-          <div className="bg-blue-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total Employees</p>
-            <p className="text-lg font-semibold">{entries.length}</p>
+        {/* Enhanced Summary Section with EPF Breakdown */}
+        <div className="mt-6 space-y-4">
+          <div className="text-lg font-semibold mb-3">Payroll Summary</div>
+          
+          {/* EPF Breakdown Highlight */}
+          <div className="bg-gradient-to-r from-blue-50 to-green-50 p-4 rounded-lg border">
+            <h3 className="font-semibold text-gray-800 mb-3">EPF Contribution Breakdown</h3>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-600">RM {totalEPFEmployee.toFixed(2)}</div>
+                <div className="text-sm text-blue-500">Employee Contribution</div>
+                <div className="text-xs text-gray-500">Deducted from salary</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">RM {totalEPFEmployer.toFixed(2)}</div>
+                <div className="text-sm text-green-500">Employer Contribution</div>
+                <div className="text-xs text-gray-500">Company expense</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-600">RM {totalEPF.toFixed(2)}</div>
+                <div className="text-sm text-purple-500">Total EPF</div>
+                <div className="text-xs text-gray-500">Combined contribution</div>
+              </div>
+            </div>
           </div>
-          <div className="bg-green-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total Gross Pay</p>
-            <p className="text-lg font-semibold">RM {totalGrossPay.toLocaleString()}</p>
-          </div>
-          <div className="bg-blue-100 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">EPF Employee</p>
-            <p className="text-lg font-semibold text-blue-600">RM {totalEPFEmployee.toFixed(2)}</p>
-          </div>
-          <div className="bg-green-100 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">EPF Employer</p>
-            <p className="text-lg font-semibold text-green-600">RM {totalEPFEmployer.toFixed(2)}</p>
-          </div>
-          <div className="bg-orange-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total SOCSO</p>
-            <p className="text-lg font-semibold">RM {totalSOCSO.toFixed(2)}</p>
-          </div>
-          <div className="bg-yellow-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total EIS</p>
-            <p className="text-lg font-semibold">RM {totalEIS.toFixed(2)}</p>
-          </div>
-          <div className="bg-red-50 p-3 rounded-lg">
-            <p className="text-sm text-gray-600">Total Net Pay</p>
-            <p className="text-lg font-semibold">RM {totalNetPay.toLocaleString()}</p>
+
+          {/* Other Summary Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="bg-blue-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total Employees</p>
+              <p className="text-lg font-semibold">{entries.length}</p>
+            </div>
+            <div className="bg-green-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total Gross Pay</p>
+              <p className="text-lg font-semibold">RM {totalGrossPay.toLocaleString()}</p>
+            </div>
+            <div className="bg-orange-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total SOCSO</p>
+              <p className="text-lg font-semibold">RM {totalSOCSO.toFixed(2)}</p>
+            </div>
+            <div className="bg-yellow-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total EIS</p>
+              <p className="text-lg font-semibold">RM {totalEIS.toFixed(2)}</p>
+            </div>
+            <div className="bg-purple-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total MTD</p>
+              <p className="text-lg font-semibold">RM {totalMTD.toFixed(2)}</p>
+            </div>
+            <div className="bg-red-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Total Net Pay</p>
+              <p className="text-lg font-semibold">RM {totalNetPay.toLocaleString()}</p>
+            </div>
           </div>
         </div>
       </CardContent>

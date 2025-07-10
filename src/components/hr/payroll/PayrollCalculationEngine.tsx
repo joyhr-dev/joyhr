@@ -65,9 +65,11 @@ export const PayrollCalculationEngine = ({
     setCurrentStep('calculating');
     
     try {
-      // If we have updated entries, process them for enhanced EPF
+      let finalEntries: PayrollEntry[] = [];
+      
+      // If we have updated entries from Enhanced EPF step, use them
       if (updatedEntries.length > 0) {
-        const finalEntries: PayrollEntry[] = [];
+        console.log('📋 Processing Enhanced EPF selections...');
         
         for (const entry of updatedEntries) {
           if (entry.useEnhancedEpfForBonus) {
@@ -115,27 +117,48 @@ export const PayrollCalculationEngine = ({
             finalEntries.push(entry);
           }
         }
+      } else {
+        // If no entries from Enhanced EPF step, use preliminary entries or recalculate
+        console.log('⚠️ No entries from Enhanced EPF step, using preliminary entries or recalculating...');
         
-        console.log('🏁 Final calculation complete, calling onCalculationComplete');
+        if (preliminaryEntries.length > 0) {
+          finalEntries = preliminaryEntries;
+        } else {
+          // Last resort: recalculate from scratch
+          console.log('🔄 Recalculating from employeeData as fallback...');
+          finalEntries = await calculateAllPayroll(false);
+        }
+      }
+      
+      console.log('🏁 Final entries ready for preview:', finalEntries);
+      console.log('📊 Calling onCalculationComplete with', finalEntries.length, 'entries');
+      
+      // Ensure we have valid entries before calling completion
+      if (finalEntries.length > 0) {
         onCalculationComplete(finalEntries);
       } else {
-        // If no entries, try to recalculate from scratch
-        console.log('🔄 No entries provided, recalculating from employeeData...');
-        const freshEntries = await calculateAllPayroll(false);
-        onCalculationComplete(freshEntries);
+        console.error('❌ No final entries to display');
+        // Try one more recalculation
+        const fallbackEntries = await calculateAllPayroll(false);
+        onCalculationComplete(fallbackEntries);
       }
       
     } catch (error) {
       console.error('❌ Error in final EPF calculation:', error);
       // Fallback: use the updated entries as-is or recalculate basic payroll
       if (updatedEntries.length > 0) {
+        console.log('🔧 Using updated entries as fallback');
         onCalculationComplete(updatedEntries);
+      } else if (preliminaryEntries.length > 0) {
+        console.log('🔧 Using preliminary entries as fallback');
+        onCalculationComplete(preliminaryEntries);
       } else {
         try {
+          console.log('🔧 Final fallback: recalculating basic payroll');
           const fallbackEntries = await calculateAllPayroll(false);
           onCalculationComplete(fallbackEntries);
         } catch (fallbackError) {
-          console.error('❌ Fallback calculation also failed:', fallbackError);
+          console.error('❌ All fallback calculations failed:', fallbackError);
           onCalculationComplete([]);
         }
       }
@@ -211,7 +234,7 @@ export const PayrollCalculationEngine = ({
               disabled={isCalculating || employeeData.length === 0}
               size="lg"
             >
-              {isCalculating ? 'Calculating...' : 'Enhanced EPF Contributions'}
+              {isCalculating ? 'Calculating...' : 'Continue to Enhanced EPF'}
             </Button>
           </div>
         </div>
