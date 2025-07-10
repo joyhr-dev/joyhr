@@ -141,7 +141,7 @@ export class EPFCalculationService {
   
   static getTableName(category: EPFCategory, ageGroup: AgeGroup): string | null {
     if (category === 'malaysian' && ageGroup === 'below_60') {
-      return 'test_Section A_epf_malaysian_below60'; // Use the new test table
+      return 'Section A_epf_malaysian_below60';
     } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
       return 'Section B_epf_nonmalaysian_below60';
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
@@ -157,28 +157,34 @@ export class EPFCalculationService {
     try {
       console.log(`🔍 EPF Fixed Lookup: Searching ${tableName} for salary RM${salary}`);
       
-      // Use the correct column names and ordering based on the table
+      // Set a reasonable timeout and limit results for performance
+      const maxResults = 50;
+      
       let data: any[] | null = null;
       let error: any = null;
       
-      if (tableName === 'test_Section A_epf_malaysian_below60') {
-        // New test table with consistent lowercase column names
-        const result = await supabase.from('test_Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
-        data = result.data;
-        error = result.error;
-      } else if (tableName === 'Section A_epf_malaysian_below60') {
-        // Updated table structure with lowercase column names
-        const result = await supabase.from('Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
+      if (tableName === 'Section A_epf_malaysian_below60') {
+        const result = await supabase
+          .from('Section A_epf_malaysian_below60')
+          .select('*')
+          .order('salary_max', { ascending: true })
+          .limit(maxResults);
         data = result.data;
         error = result.error;
       } else if (tableName === 'Section E_epf_malaysian_above60') {
-        // Malaysian above 60 table - use lowercase column names
-        const result = await supabase.from('Section E_epf_malaysian_above60').select('*').order('salary_max', { ascending: true });
+        const result = await supabase
+          .from('Section E_epf_malaysian_above60')
+          .select('*')
+          .order('salary_max', { ascending: true })
+          .limit(maxResults);
         data = result.data;
         error = result.error;
       } else if (tableName === 'Section B_epf_nonmalaysian_below60') {
-        // Non-Malaysian below 60 table - use uppercase column names (legacy)
-        const result = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('salary_max', { ascending: true });
+        const result = await supabase
+          .from('Section B_epf_nonmalaysian_below60')
+          .select('*')
+          .order('salary_max', { ascending: true })
+          .limit(maxResults);
         data = result.data;
         error = result.error;
       } else {
@@ -198,33 +204,21 @@ export class EPFCalculationService {
       
       console.log(`📊 Found ${data.length} salary brackets in ${tableName}`);
       
-      // Find the appropriate salary range using the correct column names
+      // Check if salary is too high for table lookup (e.g., above RM5000 for Malaysian above 60)
+      const maxSalaryInTable = Math.max(...data.map(row => this.parseContributionValue(row.salary_max)).filter(val => val !== Infinity && !isNaN(val)));
+      
+      if (salary > maxSalaryInTable && maxSalaryInTable > 0) {
+        console.log(`💰 Salary RM${salary} exceeds table maximum RM${maxSalaryInTable}, using dynamic calculation`);
+        return null;
+      }
+      
+      // Find the appropriate salary range
       for (const [index, row] of data.entries()) {
-        console.log(`🔸 Bracket ${index + 1}: Testing salary RM${salary} against range:`);
-        
-        // Use the correct column names based on the table
-        let salaryMin, salaryMax, employeeContrib, employerContrib, totalContrib;
-        
-        if (tableName === 'test_Section A_epf_malaysian_below60' || 
-            tableName === 'Section A_epf_malaysian_below60' ||
-            tableName === 'Section E_epf_malaysian_above60') {
-          // Tables with consistent lowercase column names
-          salaryMin = row.salary_min;
-          salaryMax = row.salary_max;
-          employeeContrib = row.employee_contribution;
-          employerContrib = row.employer_contribution;
-          totalContrib = row.total_contribution;
-        } else {
-          // Other tables still use the old naming convention with uppercase
-          salaryMin = row.salary_min || row.Salary_Min;
-          salaryMax = row.salary_max || row.Salary_Max;
-          employeeContrib = row.employee_contribution || row.Employee_Contribution;
-          employerContrib = row.employer_contribution || row.Employer_Contribution;
-          totalContrib = row.total_contribution || row.Total_Contribution;
-        }
-        
-        console.log(`   Raw Salary_Min: ${JSON.stringify(salaryMin)}`);
-        console.log(`   Raw Salary_Max: ${JSON.stringify(salaryMax)}`);
+        const salaryMin = row.salary_min;
+        const salaryMax = row.salary_max;
+        const employeeContrib = row.employee_contribution;
+        const employerContrib = row.employer_contribution;
+        const totalContrib = row.total_contribution;
         
         if (this.isInSalaryRange(salary, salaryMin, salaryMax)) {
           console.log(`✅ MATCH FOUND in bracket ${index + 1}:`);
@@ -239,14 +233,6 @@ export class EPFCalculationService {
           console.log(`   Employer: RM${employerAmount.toFixed(2)}`);
           console.log(`   Total: RM${totalAmount.toFixed(2)}`);
           
-          // Validate parsed values
-          if (employeeAmount === 0 && employerAmount === 0 && totalAmount === 0) {
-            console.warn(`⚠️ All contribution values parsed to 0, raw data might be corrupted`);
-            console.warn(`   Raw Employee_Contribution: ${JSON.stringify(employeeContrib)}`);
-            console.warn(`   Raw Employer_Contribution: ${JSON.stringify(employerContrib)}`);
-            console.warn(`   Raw Total_Contribution: ${JSON.stringify(totalContrib)}`);
-          }
-          
           return {
             Salary_Min: String(salaryMin || '0'),
             Salary_Max: salaryMax,
@@ -255,29 +241,15 @@ export class EPFCalculationService {
             Total_Contribution: String(totalAmount)
           };
         }
+        
+        // Stop early if we've checked enough brackets and salary is clearly higher than this range
+        if (index > 10 && salary > this.parseContributionValue(salaryMax) * 10) {
+          console.log(`⚡ Early exit: Salary RM${salary} is much higher than current bracket range`);
+          break;
+        }
       }
       
       console.log(`❌ No matching salary range found for RM${salary} in ${tableName}`);
-      console.log(`📋 Available ranges:`);
-      data.slice(0, 5).forEach((row, idx) => {
-        const isLowercaseTable = tableName === 'test_Section A_epf_malaysian_below60' || 
-                                 tableName === 'Section A_epf_malaysian_below60' ||
-                                 tableName === 'Section E_epf_malaysian_above60';
-        
-        let tableSalaryMin, tableSalaryMax;
-        if (isLowercaseTable) {
-          tableSalaryMin = row.salary_min;
-          tableSalaryMax = row.salary_max;
-        } else {
-          tableSalaryMin = row.salary_min || row.Salary_Min;
-          tableSalaryMax = row.salary_max || row.Salary_Max;
-        }
-        
-        const min = this.parseContributionValue(tableSalaryMin);
-        const max = tableSalaryMax === null ? 'unlimited' : this.parseContributionValue(tableSalaryMax);
-        console.log(`   ${idx + 1}. RM${min} - ${max === Infinity ? 'unlimited' : `RM${max}`}`);
-      });
-      
       return null;
     } catch (error) {
       console.error('❌ Error in lookupFixedContribution:', error);
@@ -435,52 +407,75 @@ export class EPFCalculationService {
     console.log(`📋 Final EPF Category: ${category} ${ageGroup}${isOverride ? ' (manual override)' : ' (auto-determined)'}`);
     console.log(`👤 Employee Age: ${age} years`);
     
-    // Check if salary is RM20,000 or below for fixed lookup
-    if (salary <= 20000) {
-      const tableName = this.getTableName(category, ageGroup);
-      
-      if (tableName) {
-        console.log(`📊 Using fixed lookup table: ${tableName}`);
-        
-        const fixedData = await this.lookupFixedContribution(tableName, salary);
-        
-        if (fixedData) {
-          const employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
-          const employerContribution = this.parseContributionValue(fixedData.Employer_Contribution);
-          const totalContribution = this.parseContributionValue(fixedData.Total_Contribution);
-          
-          console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
-          console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
-          console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
-          console.log(`   Total: RM${totalContribution.toFixed(2)}`);
-          
-          return {
-            employerContribution,
-            employeeContribution,
-            totalContribution,
-            category,
-            ageGroup,
-            age,
-            breakdown: {
-              type: 'table',
-              salaryRange: `${fixedData.Salary_Min} - ${fixedData.Salary_Max || 'unlimited'}`,
-              employeeCalculation: `Table lookup: RM${employeeContribution.toFixed(2)}`,
-              employerCalculation: `Table lookup: RM${employerContribution.toFixed(2)}`,
-              category: `${category} ${ageGroup}`,
-              isOverride
-            }
-          };
-        } else {
-          console.log(`⚠️ Fixed lookup failed for ${tableName}, falling back to dynamic calculation`);
+    // For salaries above RM5000 or if lookup fails/times out, use dynamic calculation
+    if (salary > 5000) {
+      console.log(`💰 Salary RM${salary} > RM5,000, using dynamic calculation`);
+      const result = this.calculateDynamicContribution(category, ageGroup, salary);
+      return {
+        ...result,
+        age,
+        breakdown: {
+          type: 'dynamic',
+          category: `${category} ${ageGroup}`,
+          employeeRate: category === 'malaysian' && ageGroup === 'above_60' ? '0%' : 
+                       category === 'non_malaysian' && ageGroup === 'above_60' ? '5.5%' :
+                       category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '5.5%' : '11%',
+          employerRate: category === 'non_malaysian' ? 'Fixed RM5.00' :
+                       category === 'malaysian' && ageGroup === 'above_60' ? '4%' :
+                       category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '6%' : '12%',
+          employeeCalculation: result.employeeContribution > 0 ? 
+            `${((result.employeeContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employeeContribution.toFixed(2)}` : 
+            'No contribution (Age 60+)',
+          employerCalculation: category === 'non_malaysian' ? 
+            'Fixed RM5.00' : 
+            `${((result.employerContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employerContribution.toFixed(2)}`,
+          isOverride
         }
-      } else {
-        console.log(`⚠️ No table available for ${category} ${ageGroup}, using dynamic calculation`);
-      }
-    } else {
-      console.log(`💰 Salary RM${salary} > RM20,000, using dynamic calculation`);
+      };
     }
     
-    // Use dynamic calculation for salaries above RM20,000 or if fixed lookup fails
+    // Try table lookup for salaries RM5000 and below
+    const tableName = this.getTableName(category, ageGroup);
+    
+    if (tableName) {
+      console.log(`📊 Using fixed lookup table: ${tableName}`);
+      
+      const fixedData = await this.lookupFixedContribution(tableName, salary);
+      
+      if (fixedData) {
+        const employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+        const employerContribution = this.parseContributionValue(fixedData.Employer_Contribution);
+        const totalContribution = this.parseContributionValue(fixedData.Total_Contribution);
+        
+        console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
+        console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
+        console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
+        console.log(`   Total: RM${totalContribution.toFixed(2)}`);
+        
+        return {
+          employerContribution,
+          employeeContribution,
+          totalContribution,
+          category,
+          ageGroup,
+          age,
+          breakdown: {
+            type: 'table',
+            salaryRange: `${fixedData.Salary_Min} - ${fixedData.Salary_Max || 'unlimited'}`,
+            employeeCalculation: `Table lookup: RM${employeeContribution.toFixed(2)}`,
+            employerCalculation: `Table lookup: RM${employerContribution.toFixed(2)}`,
+            category: `${category} ${ageGroup}`,
+            isOverride
+          }
+        };
+      } else {
+        console.log(`⚠️ Fixed lookup failed for ${tableName}, falling back to dynamic calculation`);
+      }
+    } else {
+      console.log(`⚠️ No table available for ${category} ${ageGroup}, using dynamic calculation`);
+    }
+    
+    // Use dynamic calculation as fallback
     const result = this.calculateDynamicContribution(category, ageGroup, salary);
     return {
       ...result,

@@ -52,6 +52,10 @@ export const PayrollCalculationEngine = ({
       
     } catch (error) {
       console.error('❌ Error in preliminary payroll calculation:', error);
+      // If calculation fails, still proceed to enhanced EPF step with empty entries
+      console.log('⚠️ Proceeding to Enhanced EPF step despite calculation error');
+      setPreliminaryEntries([]);
+      setCurrentStep('enhanced-epf');
     }
   };
 
@@ -61,56 +65,80 @@ export const PayrollCalculationEngine = ({
     setCurrentStep('calculating');
     
     try {
-      // Recalculate with enhanced EPF flags for selected employees
-      const finalEntries: PayrollEntry[] = [];
-      
-      for (const entry of updatedEntries) {
-        if (entry.useEnhancedEpfForBonus) {
-          console.log(`💫 Recalculating with Enhanced EPF for employee: ${entry.employee_name}`);
-          
-          // Find the employee data to recalculate with enhanced EPF
-          const employeeData = employees.find(emp => emp.id === entry.employee_id);
-          
-          if (employeeData) {
-            // Recalculate with enhanced EPF
-            const { calculatePayroll } = await import('@/utils/payroll-calculations');
+      // If we have updated entries, process them for enhanced EPF
+      if (updatedEntries.length > 0) {
+        const finalEntries: PayrollEntry[] = [];
+        
+        for (const entry of updatedEntries) {
+          if (entry.useEnhancedEpfForBonus) {
+            console.log(`💫 Recalculating with Enhanced EPF for employee: ${entry.employee_name}`);
             
-            const calculation = await calculatePayroll({
-              basicSalary: entry.basic_salary,
-              commission: entry.commission,
-              bonus: entry.bonus,
-              overtimeAmount: entry.overtime_amount,
-              allowances: entry.allowances,
-              deductions: entry.deductions,
-              nationality: employeeData.nationality || 'Malaysian',
-              dateOfBirth: employeeData.date_of_birth || '',
-              epfRate: employeeData.epf_rate,
-              eisRate: employeeData.eis_rate,
-              hrdcRate: employeeData.hrdc_rate,
-              socsoCategory: employeeData.socso_category,
-              useEnhancedEpfForBonus: true,
-              employeeId: employeeData.id
-            });
+            // Find the employee data to recalculate with enhanced EPF
+            const employeeData = employees.find(emp => emp.id === entry.employee_id);
             
-            finalEntries.push({
-              ...entry,
-              statutory_deductions: calculation.statutoryDeductions,
-              net_pay: calculation.netPay
-            });
+            if (employeeData) {
+              try {
+                // Recalculate with enhanced EPF
+                const { calculatePayroll } = await import('@/utils/payroll-calculations');
+                
+                const calculation = await calculatePayroll({
+                  basicSalary: entry.basic_salary,
+                  commission: entry.commission,
+                  bonus: entry.bonus,
+                  overtimeAmount: entry.overtime_amount,
+                  allowances: entry.allowances,
+                  deductions: entry.deductions,
+                  nationality: employeeData.nationality || 'Malaysian',
+                  dateOfBirth: employeeData.date_of_birth || '',
+                  epfRate: employeeData.epf_rate,
+                  eisRate: employeeData.eis_rate,
+                  hrdcRate: employeeData.hrdc_rate,
+                  socsoCategory: employeeData.socso_category,
+                  useEnhancedEpfForBonus: true,
+                  employeeId: employeeData.id
+                });
+                
+                finalEntries.push({
+                  ...entry,
+                  statutory_deductions: calculation.statutoryDeductions,
+                  net_pay: calculation.netPay
+                });
+              } catch (calcError) {
+                console.error(`❌ Error recalculating EPF for employee ${entry.employee_name}:`, calcError);
+                // Use original entry if recalculation fails
+                finalEntries.push(entry);
+              }
+            } else {
+              finalEntries.push(entry);
+            }
           } else {
             finalEntries.push(entry);
           }
-        } else {
-          finalEntries.push(entry);
         }
+        
+        console.log('🏁 Final calculation complete, calling onCalculationComplete');
+        onCalculationComplete(finalEntries);
+      } else {
+        // If no entries, try to recalculate from scratch
+        console.log('🔄 No entries provided, recalculating from employeeData...');
+        const freshEntries = await calculateAllPayroll(false);
+        onCalculationComplete(freshEntries);
       }
-      
-      console.log('🏁 Final calculation complete, calling onCalculationComplete');
-      onCalculationComplete(finalEntries);
       
     } catch (error) {
       console.error('❌ Error in final EPF calculation:', error);
-      onCalculationComplete(updatedEntries);
+      // Fallback: use the updated entries as-is or recalculate basic payroll
+      if (updatedEntries.length > 0) {
+        onCalculationComplete(updatedEntries);
+      } else {
+        try {
+          const fallbackEntries = await calculateAllPayroll(false);
+          onCalculationComplete(fallbackEntries);
+        } catch (fallbackError) {
+          console.error('❌ Fallback calculation also failed:', fallbackError);
+          onCalculationComplete([]);
+        }
+      }
     }
   };
 
@@ -123,6 +151,7 @@ export const PayrollCalculationEngine = ({
   // Debug current step
   console.log('🔍 Current step:', currentStep);
   console.log('📋 Preliminary entries count:', preliminaryEntries.length);
+  console.log('👥 Employee data count:', employeeData.length);
 
   if (currentStep === 'enhanced-epf') {
     console.log('🎨 Rendering EnhancedEpfContributionsStep');

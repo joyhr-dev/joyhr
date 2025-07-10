@@ -1520,7 +1520,7 @@ export type Database = {
           employee_contribution: number | null
           employer_contribution: number | null
           salary_max: number | null
-          salary_min: number | null
+          salary_min: number
           total_contribution: number | null
         }
         Insert: {
@@ -1528,7 +1528,7 @@ export type Database = {
           employee_contribution?: number | null
           employer_contribution?: number | null
           salary_max?: number | null
-          salary_min?: number | null
+          salary_min: number
           total_contribution?: number | null
         }
         Update: {
@@ -1536,7 +1536,7 @@ export type Database = {
           employee_contribution?: number | null
           employer_contribution?: number | null
           salary_max?: number | null
-          salary_min?: number | null
+          salary_min?: number
           total_contribution?: number | null
         }
         Relationships: []
@@ -1568,34 +1568,61 @@ export type Database = {
         }
         Relationships: []
       }
-      "Section E_epf_malaysian_above60": {
+      "Section C_epf_nonmalaysianPR_above60": {
         Row: {
           contribution_type: string | null
-          employee_contribution: number | null
-          employer_contribution: number | null
-          salary_max: number | null
-          salary_min: number | null
-          total_contribution: number | null
+          Employee_Contribution: number | null
+          Employer_Contribution: number | null
+          Salary_Max: number | null
+          Salary_Min: number | null
+          Total_Contribution: number | null
         }
         Insert: {
           contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
+          Employee_Contribution?: number | null
+          Employer_Contribution?: number | null
+          Salary_Max?: number | null
+          Salary_Min?: number | null
+          Total_Contribution?: number | null
         }
         Update: {
           contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
+          Employee_Contribution?: number | null
+          Employer_Contribution?: number | null
+          Salary_Max?: number | null
+          Salary_Min?: number | null
+          Total_Contribution?: number | null
         }
         Relationships: []
       }
-      "test_Section A_epf_malaysian_below60": {
+      "Section D_epf_nonmalaysian_above60": {
+        Row: {
+          contribution_type: string | null
+          Employee_Contribution: number | null
+          Employer_Contribution: number | null
+          Salary_Max: number | null
+          Salary_Min: number | null
+          Total_Contribution: number | null
+        }
+        Insert: {
+          contribution_type?: string | null
+          Employee_Contribution?: number | null
+          Employer_Contribution?: number | null
+          Salary_Max?: number | null
+          Salary_Min?: number | null
+          Total_Contribution?: number | null
+        }
+        Update: {
+          contribution_type?: string | null
+          Employee_Contribution?: number | null
+          Employer_Contribution?: number | null
+          Salary_Max?: number | null
+          Salary_Min?: number | null
+          Total_Contribution?: number | null
+        }
+        Relationships: []
+      }
+      "Section E_epf_malaysian_above60": {
         Row: {
           contribution_type: string | null
           employee_contribution: number | null
