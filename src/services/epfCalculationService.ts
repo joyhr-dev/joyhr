@@ -329,66 +329,6 @@ export class EPFCalculationService {
     console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
     console.log(`   Employee ID: ${employeeId}`);
     
-    // Handle enhanced EPF bonus calculation
-    if (useEnhancedEpfForBonus && basicSalary && basicSalary <= 5000 && salary > 5000) {
-      console.log(`✨ Enhanced EPF Calculation:`);
-      console.log(`   Basic Salary: RM${basicSalary} (≤ RM5,000) ✓`);
-      console.log(`   Total Monthly Wages: RM${salary} (> RM5,000) ✓`);
-      
-      // For enhanced EPF: Employee contribution based on monthly wages table, Employer 13%
-      let employeeContribution = 0;
-      
-      // Get employee contribution from table based on total monthly wages
-      if (employeeId) {
-        const epfCategoryData = await this.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
-        const tableName = this.getTableName(epfCategoryData.category, epfCategoryData.ageGroup);
-        
-        if (tableName) {
-          const fixedData = await this.lookupFixedContribution(tableName, salary);
-          
-          if (fixedData) {
-            employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
-            console.log(`   Employee Contribution (from table): RM${employeeContribution.toFixed(2)}`);
-          } else {
-            // Fallback to 11% calculation if table lookup fails
-            employeeContribution = Math.min(salary, 5000) * 0.11;
-            console.log(`   Employee Contribution (fallback 11%): RM${employeeContribution.toFixed(2)}`);
-          }
-        } else {
-          // Fallback calculation if no table available
-          employeeContribution = Math.min(salary, 5000) * 0.11;
-          console.log(`   Employee Contribution (no table, fallback): RM${employeeContribution.toFixed(2)}`);
-        }
-      } else {
-        // Fallback calculation
-        employeeContribution = Math.min(salary, 5000) * 0.11;
-        console.log(`   Employee Contribution (fallback): RM${employeeContribution.toFixed(2)}`);
-      }
-      
-      const enhancedEmployerContribution = Math.ceil(salary * 0.13); // 13% rounded up
-      const totalContribution = employeeContribution + enhancedEmployerContribution;
-      
-      console.log(`   Employer Contribution (13%): RM${enhancedEmployerContribution.toFixed(2)}`);
-      console.log(`   Total Enhanced EPF: RM${totalContribution.toFixed(2)}`);
-      
-      return {
-        employerContribution: enhancedEmployerContribution,
-        employeeContribution,
-        totalContribution,
-        category: 'malaysian',
-        ageGroup: 'below_60',
-        breakdown: {
-          type: 'enhanced',
-          employeeRate: 'Table-based',
-          employerRate: '13%',
-          basicSalary,
-          totalWages: salary,
-          employeeCalculation: `Table lookup for RM${salary}`,
-          employerCalculation: `13% of RM${salary} = RM${enhancedEmployerContribution.toFixed(2)}`
-        }
-      };
-    }
-    
     // Get EPF category with override support
     let category: EPFCategory;
     let ageGroup: AgeGroup;
@@ -415,10 +355,75 @@ export class EPFCalculationService {
     console.log(`📋 Final EPF Category: ${category} ${ageGroup}${isOverride ? ' (manual override)' : ' (auto-determined)'}`);
     console.log(`👤 Employee Age: ${age} years`);
     
-    // Category E Malaysian above 60 are NOT entitled to enhanced EPF
-    if (category === 'malaysian' && ageGroup === 'above_60' && useEnhancedEpfForBonus) {
-      console.log(`❌ Category E Malaysian above 60 is NOT entitled to enhanced EPF bonus calculation`);
-      // Fall through to normal calculation
+    // Handle enhanced EPF bonus calculation - ONLY for Category A and Category C
+    if (useEnhancedEpfForBonus && basicSalary && basicSalary <= 5000 && salary > 5000) {
+      // Check if employee is eligible for enhanced EPF (Category A or Category C only)
+      const isEligibleForEnhancedEpf = 
+        (category === 'malaysian' && ageGroup === 'below_60') || // Category A
+        (category === 'non_malaysian_pr' && ageGroup === 'above_60'); // Category C
+      
+      if (!isEligibleForEnhancedEpf) {
+        console.log(`❌ Employee is ${category} ${ageGroup} - NOT eligible for enhanced EPF (only Category A and C are eligible)`);
+        // Fall through to normal calculation
+      } else {
+        console.log(`✨ Enhanced EPF Calculation for ${category} ${ageGroup}:`);
+        console.log(`   Basic Salary: RM${basicSalary} (≤ RM5,000) ✓`);
+        console.log(`   Total Monthly Wages: RM${salary} (> RM5,000) ✓`);
+        console.log(`   Category: ${category} ${ageGroup} (eligible for enhanced EPF) ✓`);
+        
+        // For enhanced EPF: Employee contribution based on monthly wages table, Employer 13%
+        let employeeContribution = 0;
+        
+        // Get employee contribution from table based on total monthly wages
+        if (employeeId) {
+          const tableName = this.getTableName(category, ageGroup);
+          
+          if (tableName) {
+            const fixedData = await this.lookupFixedContribution(tableName, salary);
+            
+            if (fixedData) {
+              employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+              console.log(`   Employee Contribution (from table): RM${employeeContribution.toFixed(2)}`);
+            } else {
+              // Fallback to 11% calculation if table lookup fails
+              employeeContribution = Math.min(salary, 5000) * 0.11;
+              console.log(`   Employee Contribution (fallback 11%): RM${employeeContribution.toFixed(2)}`);
+            }
+          } else {
+            // Fallback calculation if no table available
+            employeeContribution = Math.min(salary, 5000) * 0.11;
+            console.log(`   Employee Contribution (no table, fallback): RM${employeeContribution.toFixed(2)}`);
+          }
+        } else {
+          // Fallback calculation
+          employeeContribution = Math.min(salary, 5000) * 0.11;
+          console.log(`   Employee Contribution (fallback): RM${employeeContribution.toFixed(2)}`);
+        }
+        
+        const enhancedEmployerContribution = Math.ceil(salary * 0.13); // 13% rounded up
+        const totalContribution = employeeContribution + enhancedEmployerContribution;
+        
+        console.log(`   Employer Contribution (13%): RM${enhancedEmployerContribution.toFixed(2)}`);
+        console.log(`   Total Enhanced EPF: RM${totalContribution.toFixed(2)}`);
+        
+        return {
+          employerContribution: enhancedEmployerContribution,
+          employeeContribution,
+          totalContribution,
+          category,
+          ageGroup,
+          breakdown: {
+            type: 'enhanced',
+            employeeRate: 'Table-based',
+            employerRate: '13%',
+            basicSalary,
+            totalWages: salary,
+            employeeCalculation: `Table lookup for RM${salary}`,
+            employerCalculation: `13% of RM${salary} = RM${enhancedEmployerContribution.toFixed(2)}`,
+            eligibilityNote: `Enhanced EPF applies to Category A (Malaysian below 60) and Category C (Non-Malaysian PR above 60) only`
+          }
+        };
+      }
     }
 
     // For Category E Malaysian above 60 with salaries > RM20,000, use special calculation

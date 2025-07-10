@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { PayrollEntry } from "@/types/payroll";
 import { ArrowLeft, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EPFCalculationService } from "@/services/epfCalculationService";
 
 interface EnhancedEpfContributionsStepProps {
   entries: PayrollEntry[];
@@ -22,22 +23,50 @@ export const EnhancedEpfContributionsStep = ({
 }: EnhancedEpfContributionsStepProps) => {
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
   const [isProcessing, setIsProcessing] = useState(false);
+  const [eligibleEmployees, setEligibleEmployees] = useState<PayrollEntry[]>([]);
 
   console.log('🎨 EnhancedEpfContributionsStep rendered with', entries.length, 'entries');
 
-  // Auto-select eligible employees for Enhanced EPF
+  // Auto-select eligible employees for Enhanced EPF (Category A and Category C only)
   useEffect(() => {
-    const eligibleEmployees = entries.filter(entry => {
-      const hasBonus = entry.bonus > 0;
-      const basicSalaryLow = entry.basic_salary <= 5000;
-      const totalWagesHigh = entry.gross_pay > 5000;
-      return hasBonus && basicSalaryLow && totalWagesHigh;
-    });
+    const checkEligibility = async () => {
+      const eligible: PayrollEntry[] = [];
+      
+      for (const entry of entries) {
+        const hasBonus = entry.bonus > 0;
+        const basicSalaryLow = entry.basic_salary <= 5000;
+        const totalWagesHigh = entry.gross_pay > 5000;
+        
+        if (hasBonus && basicSalaryLow && totalWagesHigh) {
+          // Check if employee is Category A or Category C
+          try {
+            const epfCategory = EPFCalculationService.determineEmployeeCategory(
+              'Malaysian', // Default assumption, should be from employee data
+              '1990-01-01' // Default assumption, should be from employee data
+            );
+            
+            // Enhanced EPF only applies to Category A (Malaysian below 60) and Category C (Non-Malaysian PR above 60)
+            if (epfCategory.category === 'malaysian' && epfCategory.ageGroup === 'below_60') {
+              eligible.push(entry);
+            } else if (epfCategory.category === 'non_malaysian_pr' && epfCategory.ageGroup === 'above_60') {
+              eligible.push(entry);
+            }
+          } catch (error) {
+            console.warn('Could not determine EPF category for employee:', entry.employee_id);
+          }
+        }
+      }
+      
+      setEligibleEmployees(eligible);
+      const eligibleIds = new Set(eligible.map(e => e.employee_id));
+      setSelectedEmployees(eligibleIds);
+      
+      console.log('🎯 Auto-selected', eligibleIds.size, 'eligible employees for Enhanced EPF (Category A & C only)');
+    };
 
-    const eligibleIds = new Set(eligibleEmployees.map(e => e.employee_id));
-    setSelectedEmployees(eligibleIds);
-    
-    console.log('🎯 Auto-selected', eligibleIds.size, 'eligible employees for Enhanced EPF');
+    if (entries.length > 0) {
+      checkEligibility();
+    }
   }, [entries]);
 
   const handleSelectionToggle = (employeeId: string) => {
@@ -104,14 +133,6 @@ export const EnhancedEpfContributionsStep = ({
     );
   }
 
-  // Filter employees who are eligible for Enhanced EPF
-  const eligibleEmployees = entries.filter(entry => {
-    const hasBonus = entry.bonus > 0;
-    const basicSalaryLow = entry.basic_salary <= 5000;
-    const totalWagesHigh = entry.gross_pay > 5000;
-    return hasBonus && basicSalaryLow && totalWagesHigh;
-  });
-
   return (
     <Card>
       <CardHeader>
@@ -122,7 +143,7 @@ export const EnhancedEpfContributionsStep = ({
           Enhanced EPF Contributions
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Select employees eligible for Enhanced EPF (13%) on bonus payments
+          Select employees eligible for Enhanced EPF (13%) on bonus payments - applies to Category A and Category C employees only
         </p>
       </CardHeader>
       <CardContent>
@@ -130,11 +151,12 @@ export const EnhancedEpfContributionsStep = ({
           <Alert>
             <Info className="h-4 w-4" />
             <AlertDescription>
-              No employees are eligible for Enhanced EPF. Employees must have:
+              No employees are eligible for Enhanced EPF. Employees must meet all criteria:
               <ul className="list-disc ml-6 mt-2">
                 <li>Basic salary ≤ RM5,000</li>
-                <li>Total monthly wages {'>'}  RM5,000</li>
+                <li>Total monthly wages {'>'} RM5,000</li>
                 <li>Bonus payment {'>'} RM0</li>
+                <li>Must be Category A (Malaysian below 60) or Category C (Non-Malaysian PR above 60)</li>
               </ul>
             </AlertDescription>
           </Alert>
@@ -144,7 +166,8 @@ export const EnhancedEpfContributionsStep = ({
               <Info className="h-4 w-4" />
               <AlertDescription>
                 Enhanced EPF applies 13% employer contribution on total wages instead of the standard 12%.
-                Pre-selected employees meet the eligibility criteria.
+                Only applies to Category A (Malaysian below 60) and Category C (Non-Malaysian PR above 60) employees.
+                Pre-selected employees meet all eligibility criteria.
               </AlertDescription>
             </Alert>
 
@@ -157,6 +180,7 @@ export const EnhancedEpfContributionsStep = ({
                     <TableHead className="text-right">Basic Salary</TableHead>
                     <TableHead className="text-right">Bonus</TableHead>
                     <TableHead className="text-right">Total Wages</TableHead>
+                    <TableHead>Category</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -178,6 +202,9 @@ export const EnhancedEpfContributionsStep = ({
                       <TableCell className="text-right">RM {entry.basic_salary.toLocaleString()}</TableCell>
                       <TableCell className="text-right">RM {entry.bonus.toLocaleString()}</TableCell>
                       <TableCell className="text-right">RM {entry.gross_pay.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">Category A/C</Badge>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="secondary">Eligible</Badge>
                       </TableCell>

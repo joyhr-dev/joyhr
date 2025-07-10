@@ -105,6 +105,9 @@ export const PayrollProcessingFlow = ({
         <Card>
           <CardHeader>
             <CardTitle>Step 1: Create Payroll Run</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Set up a new payroll run by defining the pay period and run details
+            </p>
           </CardHeader>
         </Card>
         
@@ -121,23 +124,29 @@ export const PayrollProcessingFlow = ({
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Step 2: Select Employees</CardTitle>
-              <div className="flex space-x-2">
-                <Button variant="outline" onClick={() => setCurrentStep('run-creation')}>
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Run Creation
-                </Button>
-                <Button 
-                  onClick={handleEmployeeSelectionComplete}
-                  disabled={selectedEmployees.length === 0}
-                >
-                  Continue to Calculation
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </div>
-            </div>
+            <CardTitle>Step 2: Select Employees</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose which employees to include in this payroll run
+            </p>
           </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <Button variant="outline" onClick={() => setCurrentStep('run-creation')}>
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Run Creation
+              </Button>
+              <div className="text-sm text-muted-foreground">
+                {selectedEmployees.length} employee{selectedEmployees.length !== 1 ? 's' : ''} selected
+              </div>
+              <Button 
+                onClick={handleEmployeeSelectionComplete}
+                disabled={selectedEmployees.length === 0}
+              >
+                Continue to Calculation
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </div>
+          </CardContent>
         </Card>
         
         <EmployeeSelectionGrid
@@ -155,14 +164,22 @@ export const PayrollProcessingFlow = ({
       <div className="space-y-6">
         <Card>
           <CardHeader>
+            <CardTitle>Step 3: Calculate Payroll</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Enter payroll details and calculate statutory deductions for selected employees
+            </p>
+          </CardHeader>
+          <CardContent>
             <div className="flex items-center justify-between">
-              <CardTitle>Step 3: Calculate Payroll</CardTitle>
               <Button variant="outline" onClick={handleBackToEmployeeSelection}>
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Employee Selection
               </Button>
+              <div className="text-sm text-muted-foreground">
+                Processing {selectedEmployeeObjects.length} employee{selectedEmployeeObjects.length !== 1 ? 's' : ''}
+              </div>
             </div>
-          </CardHeader>
+          </CardContent>
         </Card>
 
         <PayrollCalculationEngine
@@ -179,19 +196,25 @@ export const PayrollProcessingFlow = ({
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Step 4: Review & Complete Payroll</CardTitle>
-              <div className="flex space-x-2">
-                <Button variant="outline" onClick={handleBackToCalculation}>
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Calculation
-                </Button>
-                <Button onClick={handleFinalComplete}>
-                  Complete Payroll
-                </Button>
-              </div>
-            </div>
+            <CardTitle>Step 4: Review & Complete Payroll</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Review calculated payroll entries and make final adjustments before completion
+            </p>
           </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <Button variant="outline" onClick={handleBackToCalculation}>
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Calculation
+              </Button>
+              <div className="text-sm text-muted-foreground">
+                {payrollEntries.length} payroll entr{payrollEntries.length !== 1 ? 'ies' : 'y'} ready for review
+              </div>
+              <Button onClick={handleFinalComplete}>
+                Complete Payroll
+              </Button>
+            </div>
+          </CardContent>
         </Card>
         
         <PayrollPreviewTable
