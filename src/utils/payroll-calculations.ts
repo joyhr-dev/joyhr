@@ -1,3 +1,4 @@
+
 import { EPFCalculationService } from "@/services/epfCalculationService";
 
 export interface StatutoryDeductions {
@@ -334,20 +335,21 @@ export const calculatePayroll = async (params: PayrollCalculationParams): Promis
   console.log('   Bonus: RM' + bonus);
   console.log('   Employee ID:', employeeId);
 
-  // Calculate statutory deductions
-  const statutoryDeductions = await calculateStatutoryDeductions({
+  // Calculate statutory deductions - Fixed: passing all required arguments
+  const statutoryDeductions = await calculateStatutoryDeductions(
     grossPay,
     basicSalary,
     bonus,
     nationality,
     dateOfBirth,
-    epfRate,
-    eisRate,
-    hrdcRate,
-    socsoCategory,
-    useEnhancedEpfForBonus,
-    employeeId
-  });
+    {
+      epfRate,
+      eisRate,
+      hrdcRate,
+      useEnhancedEpfForBonus,
+      employeeId
+    }
+  );
 
   // Calculate total deductions
   const totalCustomDeductions = Object.values(deductions).reduce((sum, amount) => sum + (Number(amount) || 0), 0);
@@ -366,6 +368,7 @@ export const calculatePayroll = async (params: PayrollCalculationParams): Promis
   return {
     grossPay: Number(grossPay.toFixed(2)),
     netPay: Number(netPay.toFixed(2)),
+    totalDeductions: Number(totalDeductions.toFixed(2)),
     statutoryDeductions: {
       epf: Number(statutoryDeductions.epf.toFixed(2)),
       epf_employee: Number((statutoryDeductions.epf_employee || 0).toFixed(2)),
