@@ -1065,6 +1065,171 @@ export type Database = {
           },
         ]
       }
+      epf_a: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number
+          employer_contribution: number
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number
+        }
+        Relationships: []
+      }
+      epf_b: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number
+          employer_contribution: number
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number
+        }
+        Relationships: []
+      }
+      epf_c: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number
+          employer_contribution: number
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number
+        }
+        Relationships: []
+      }
+      epf_d: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number
+          employer_contribution: number
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number
+        }
+        Relationships: []
+      }
+      epf_e: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number
+          employer_contribution: number
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number
+          employer_contribution?: number
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number
+        }
+        Relationships: []
+      }
       leave_requests: {
         Row: {
           approved_at: string | null
@@ -1511,141 +1676,6 @@ export type Database = {
           position?: string | null
           status?: string | null
           updated_at?: string | null
-        }
-        Relationships: []
-      }
-      "Section A_epf_malaysian_below60": {
-        Row: {
-          contribution_type: string | null
-          employee_contribution: number | null
-          employer_contribution: number | null
-          salary_max: number | null
-          salary_min: number
-          total_contribution: number | null
-        }
-        Insert: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min: number
-          total_contribution?: number | null
-        }
-        Update: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number
-          total_contribution?: number | null
-        }
-        Relationships: []
-      }
-      "Section B_epf_nonmalaysian_below60": {
-        Row: {
-          contribution_type: string | null
-          employee_contribution: number | null
-          employer_contribution: number | null
-          salary_max: number | null
-          salary_min: number | null
-          total_contribution: number | null
-        }
-        Insert: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
-        }
-        Update: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
-        }
-        Relationships: []
-      }
-      "Section C_epf_nonmalaysianPR_above60": {
-        Row: {
-          contribution_type: string | null
-          Employee_Contribution: number | null
-          Employer_Contribution: number | null
-          Salary_Max: number | null
-          Salary_Min: number | null
-          Total_Contribution: number | null
-        }
-        Insert: {
-          contribution_type?: string | null
-          Employee_Contribution?: number | null
-          Employer_Contribution?: number | null
-          Salary_Max?: number | null
-          Salary_Min?: number | null
-          Total_Contribution?: number | null
-        }
-        Update: {
-          contribution_type?: string | null
-          Employee_Contribution?: number | null
-          Employer_Contribution?: number | null
-          Salary_Max?: number | null
-          Salary_Min?: number | null
-          Total_Contribution?: number | null
-        }
-        Relationships: []
-      }
-      "Section D_epf_nonmalaysian_above60": {
-        Row: {
-          contribution_type: string | null
-          Employee_Contribution: number | null
-          Employer_Contribution: number | null
-          Salary_Max: number | null
-          Salary_Min: number | null
-          Total_Contribution: number | null
-        }
-        Insert: {
-          contribution_type?: string | null
-          Employee_Contribution?: number | null
-          Employer_Contribution?: number | null
-          Salary_Max?: number | null
-          Salary_Min?: number | null
-          Total_Contribution?: number | null
-        }
-        Update: {
-          contribution_type?: string | null
-          Employee_Contribution?: number | null
-          Employer_Contribution?: number | null
-          Salary_Max?: number | null
-          Salary_Min?: number | null
-          Total_Contribution?: number | null
-        }
-        Relationships: []
-      }
-      "Section E_epf_malaysian_above60": {
-        Row: {
-          contribution_type: string | null
-          employee_contribution: number | null
-          employer_contribution: number | null
-          salary_max: number | null
-          salary_min: number | null
-          total_contribution: number | null
-        }
-        Insert: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
-        }
-        Update: {
-          contribution_type?: string | null
-          employee_contribution?: number | null
-          employer_contribution?: number | null
-          salary_max?: number | null
-          salary_min?: number | null
-          total_contribution?: number | null
         }
         Relationships: []
       }

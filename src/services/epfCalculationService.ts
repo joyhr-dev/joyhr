@@ -132,14 +132,17 @@ export class EPFCalculationService {
   
   static getTableName(category: EPFCategory, ageGroup: AgeGroup): string | null {
     if (category === 'malaysian' && ageGroup === 'below_60') {
-      return 'Section A_epf_malaysian_below60';
+      return 'EPF_A';
     } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
-      return 'Section B_epf_nonmalaysian_below60';
+      return 'EPF_B';
+    } else if (category === 'non_malaysian_pr' && ageGroup === 'above_60') {
+      return 'EPF_C';
+    } else if (category === 'non_malaysian' && ageGroup === 'above_60') {
+      return 'EPF_D';
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
-      return 'Section E_epf_malaysian_above60';
+      return 'EPF_E';
     }
     
-    // For categories that don't have tables (Section C and D), return null to force dynamic calculation
     console.log(`No table available for ${category} ${ageGroup}, will use dynamic calculation`);
     return null;
   }
@@ -154,34 +157,15 @@ export class EPFCalculationService {
       let data: any[] | null = null;
       let error: any = null;
       
-      if (tableName === 'Section A_epf_malaysian_below60') {
-        const result = await supabase
-          .from('Section A_epf_malaysian_below60')
-          .select('*')
-          .order('salary_max', { ascending: true })
-          .limit(maxResults);
-        data = result.data;
-        error = result.error;
-      } else if (tableName === 'Section E_epf_malaysian_above60') {
-        const result = await supabase
-          .from('Section E_epf_malaysian_above60')
-          .select('*')
-          .order('salary_max', { ascending: true })
-          .limit(maxResults);
-        data = result.data;
-        error = result.error;
-      } else if (tableName === 'Section B_epf_nonmalaysian_below60') {
-        const result = await supabase
-          .from('Section B_epf_nonmalaysian_below60')
-          .select('*')
-          .order('salary_max', { ascending: true })
-          .limit(maxResults);
-        data = result.data;
-        error = result.error;
-      } else {
-        console.error(`❌ Unknown table name: ${tableName}`);
-        return null;
-      }
+      // Use the new table names
+      const result = await supabase
+        .from(tableName.toLowerCase())
+        .select('*')
+        .order('salary_max', { ascending: true })
+        .limit(maxResults);
+      
+      data = result.data;
+      error = result.error;
       
       if (error) {
         console.error('❌ Error fetching EPF data:', error);
@@ -247,7 +231,7 @@ export class EPFCalculationService {
       return null;
     }
   }
-  
+
   static calculateDynamicContribution(category: EPFCategory, ageGroup: AgeGroup, salary: number): EPFCalculationResult {
     let employeeRate = 0;
     let employerRate = 0;
