@@ -78,13 +78,14 @@ export interface EmployeePayrollData {
   deductions: { [key: string]: number };
 }
 
-// New interfaces for EPF calculation
+// Updated interfaces for EPF calculation
 export interface EPFContributionData {
   Salary_Min: string;
   Salary_Max: string | number;
   Employer_Contribution: string;
   Employee_Contribution: string;
   Total_Contribution: string;
+  contribution_type?: string; // 'fixed', 'percentage', or 'mixed'
 }
 
 export interface EPFCalculationResult {
