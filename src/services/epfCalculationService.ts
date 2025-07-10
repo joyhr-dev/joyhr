@@ -139,21 +139,18 @@ export class EPFCalculationService {
     }
   }
   
-  static getTableName(category: EPFCategory, ageGroup: AgeGroup): string {
+  static getTableName(category: EPFCategory, ageGroup: AgeGroup): string | null {
     if (category === 'malaysian' && ageGroup === 'below_60') {
       return 'test_Section A_epf_malaysian_below60'; // Use the new test table
     } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
       return 'Section B_epf_nonmalaysian_below60';
-    } else if (category === 'non_malaysian_pr' && ageGroup === 'above_60') {
-      return 'Section C_epf_nonmalaysianPR_above60';
-    } else if (category === 'non_malaysian' && ageGroup === 'above_60') {
-      return 'Section D_epf_nonmalaysian_above60';
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
       return 'Section E_epf_malaysian_above60';
     }
     
-    // Default fallback to test table
-    return 'test_Section A_epf_malaysian_below60';
+    // For categories that don't have tables (Section C and D), return null to force dynamic calculation
+    console.log(`No table available for ${category} ${ageGroup}, will use dynamic calculation`);
+    return null;
   }
   
   static async lookupFixedContribution(tableName: string, salary: number): Promise<EPFContributionData | null> {
@@ -179,29 +176,14 @@ export class EPFCalculationService {
         const result = await supabase.from('Section E_epf_malaysian_above60').select('*').order('salary_max', { ascending: true });
         data = result.data;
         error = result.error;
+      } else if (tableName === 'Section B_epf_nonmalaysian_below60') {
+        // Non-Malaysian below 60 table - use uppercase column names (legacy)
+        const result = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('salary_max', { ascending: true });
+        data = result.data;
+        error = result.error;
       } else {
-        // Handle other tables with their existing column structures (uppercase)
-        switch (tableName) {
-          case 'Section B_epf_nonmalaysian_below60':
-            const resultB = await supabase.from('Section B_epf_nonmalaysian_below60').select('*').order('Salary_Max', { ascending: true });
-            data = resultB.data;
-            error = resultB.error;
-            break;
-          case 'Section C_epf_nonmalaysianPR_above60':
-            const resultC = await supabase.from('Section C_epf_nonmalaysianPR_above60').select('*').order('Salary_Max', { ascending: true });
-            data = resultC.data;
-            error = resultC.error;
-            break;
-          case 'Section D_epf_nonmalaysian_above60':
-            const resultD = await supabase.from('Section D_epf_nonmalaysian_above60').select('*').order('Salary_Max', { ascending: true });
-            data = resultD.data;
-            error = resultD.error;
-            break;
-          default:
-            const resultDefault = await supabase.from('test_Section A_epf_malaysian_below60').select('*').order('salary_max', { ascending: true });
-            data = resultDefault.data;
-            error = resultDefault.error;
-        }
+        console.error(`❌ Unknown table name: ${tableName}`);
+        return null;
       }
       
       if (error) {
@@ -234,11 +216,11 @@ export class EPFCalculationService {
           totalContrib = row.total_contribution;
         } else {
           // Other tables still use the old naming convention with uppercase
-          salaryMin = row.Salary_Min;
-          salaryMax = row.Salary_Max;
-          employeeContrib = row.Employee_Contribution;
-          employerContrib = row.Employer_Contribution;
-          totalContrib = row.Total_Contribution;
+          salaryMin = row.salary_min || row.Salary_Min;
+          salaryMax = row.salary_max || row.Salary_Max;
+          employeeContrib = row.employee_contribution || row.Employee_Contribution;
+          employerContrib = row.employer_contribution || row.Employer_Contribution;
+          totalContrib = row.total_contribution || row.Total_Contribution;
         }
         
         console.log(`   Raw Salary_Min: ${JSON.stringify(salaryMin)}`);
@@ -287,8 +269,8 @@ export class EPFCalculationService {
           tableSalaryMin = row.salary_min;
           tableSalaryMax = row.salary_max;
         } else {
-          tableSalaryMin = row.Salary_Min;
-          tableSalaryMax = row.Salary_Max;
+          tableSalaryMin = row.salary_min || row.Salary_Min;
+          tableSalaryMax = row.salary_max || row.Salary_Max;
         }
         
         const min = this.parseContributionValue(tableSalaryMin);
@@ -380,15 +362,22 @@ export class EPFCalculationService {
       if (employeeId) {
         const epfCategoryData = await this.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
         const tableName = this.getTableName(epfCategoryData.category, epfCategoryData.ageGroup);
-        const fixedData = await this.lookupFixedContribution(tableName, salary);
         
-        if (fixedData) {
-          employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
-          console.log(`   Employee Contribution (from table): RM${employeeContribution.toFixed(2)}`);
+        if (tableName) {
+          const fixedData = await this.lookupFixedContribution(tableName, salary);
+          
+          if (fixedData) {
+            employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+            console.log(`   Employee Contribution (from table): RM${employeeContribution.toFixed(2)}`);
+          } else {
+            // Fallback to 11% calculation if table lookup fails
+            employeeContribution = Math.min(salary, 5000) * 0.11;
+            console.log(`   Employee Contribution (fallback 11%): RM${employeeContribution.toFixed(2)}`);
+          }
         } else {
-          // Fallback to 11% calculation if table lookup fails
+          // Fallback calculation if no table available
           employeeContribution = Math.min(salary, 5000) * 0.11;
-          console.log(`   Employee Contribution (fallback 11%): RM${employeeContribution.toFixed(2)}`);
+          console.log(`   Employee Contribution (no table, fallback): RM${employeeContribution.toFixed(2)}`);
         }
       } else {
         // Fallback calculation
@@ -449,38 +438,43 @@ export class EPFCalculationService {
     // Check if salary is RM20,000 or below for fixed lookup
     if (salary <= 20000) {
       const tableName = this.getTableName(category, ageGroup);
-      console.log(`📊 Using fixed lookup table: ${tableName}`);
       
-      const fixedData = await this.lookupFixedContribution(tableName, salary);
-      
-      if (fixedData) {
-        const employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
-        const employerContribution = this.parseContributionValue(fixedData.Employer_Contribution);
-        const totalContribution = this.parseContributionValue(fixedData.Total_Contribution);
+      if (tableName) {
+        console.log(`📊 Using fixed lookup table: ${tableName}`);
         
-        console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
-        console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
-        console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
-        console.log(`   Total: RM${totalContribution.toFixed(2)}`);
+        const fixedData = await this.lookupFixedContribution(tableName, salary);
         
-        return {
-          employerContribution,
-          employeeContribution,
-          totalContribution,
-          category,
-          ageGroup,
-          age,
-          breakdown: {
-            type: 'table',
-            salaryRange: `${fixedData.Salary_Min} - ${fixedData.Salary_Max || 'unlimited'}`,
-            employeeCalculation: `Table lookup: RM${employeeContribution.toFixed(2)}`,
-            employerCalculation: `Table lookup: RM${employerContribution.toFixed(2)}`,
-            category: `${category} ${ageGroup}`,
-            isOverride
-          }
-        };
+        if (fixedData) {
+          const employeeContribution = this.parseContributionValue(fixedData.Employee_Contribution);
+          const employerContribution = this.parseContributionValue(fixedData.Employer_Contribution);
+          const totalContribution = this.parseContributionValue(fixedData.Total_Contribution);
+          
+          console.log(`✅ Fixed EPF lookup result${isOverride ? ' (manual override)' : ''}:`);
+          console.log(`   Employee: RM${employeeContribution.toFixed(2)}`);
+          console.log(`   Employer: RM${employerContribution.toFixed(2)}`);
+          console.log(`   Total: RM${totalContribution.toFixed(2)}`);
+          
+          return {
+            employerContribution,
+            employeeContribution,
+            totalContribution,
+            category,
+            ageGroup,
+            age,
+            breakdown: {
+              type: 'table',
+              salaryRange: `${fixedData.Salary_Min} - ${fixedData.Salary_Max || 'unlimited'}`,
+              employeeCalculation: `Table lookup: RM${employeeContribution.toFixed(2)}`,
+              employerCalculation: `Table lookup: RM${employerContribution.toFixed(2)}`,
+              category: `${category} ${ageGroup}`,
+              isOverride
+            }
+          };
+        } else {
+          console.log(`⚠️ Fixed lookup failed for ${tableName}, falling back to dynamic calculation`);
+        }
       } else {
-        console.log(`⚠️ Fixed lookup failed, falling back to dynamic calculation`);
+        console.log(`⚠️ No table available for ${category} ${ageGroup}, using dynamic calculation`);
       }
     } else {
       console.log(`💰 Salary RM${salary} > RM20,000, using dynamic calculation`);
