@@ -7,7 +7,7 @@ import { PayrollPreviewTable } from "./PayrollPreviewTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { useEmployees } from "@/hooks/useEmployees";
+import { useEmployeeData } from "@/hooks/useEmployeeData";
 import { useCompanyData } from "@/hooks/useCompanyData";
 
 interface PayrollProcessingFlowProps {
@@ -23,7 +23,7 @@ export const PayrollProcessingFlow = ({
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
   
   const { currentCompany } = useCompanyData();
-  const { employees } = useEmployees(currentCompany?.id);
+  const { employees } = useEmployeeData();
 
   console.log('🔍 PayrollProcessingFlow render - Step:', currentStep, 'Entries:', payrollEntries.length);
 
