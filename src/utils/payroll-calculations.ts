@@ -27,6 +27,23 @@ export interface PayrollCalculationInput {
   employeeId?: string;
 }
 
+export interface PayrollCalculationParams {
+  basicSalary: number;
+  commission: number;
+  bonus: number;
+  overtimeAmount: number;
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
+  nationality?: string;
+  dateOfBirth?: string;
+  epfRate?: number;
+  eisRate?: number;
+  hrdcRate?: number;
+  socsoCategory?: string;
+  useEnhancedEpfForBonus?: boolean;
+  employeeId?: string;
+}
+
 export interface PayrollCalculationResult {
   grossPay: number;
   statutoryDeductions: StatutoryDeductions;
@@ -287,36 +304,76 @@ export const calculateStatutoryDeductions = async (
   };
 };
 
-export const calculatePayroll = async (input: PayrollCalculationInput): Promise<PayrollCalculationResult> => {
-  console.log('🚀 Starting payroll calculation with input:', input);
+export const calculatePayroll = async (params: PayrollCalculationParams): Promise<PayrollCalculationResult> => {
+  console.log('🚀 Starting payroll calculation with input:', params);
   
-  const grossPay = calculateGrossPay(input);
-  const statutoryDeductions = await calculateStatutoryDeductions(
-    grossPay, 
-    input.basicSalary,
-    input.bonus,
-    input.nationality || 'Malaysian',
-    input.dateOfBirth || '',
-    {
-      epfRate: input.epfRate,
-      eisRate: input.eisRate,
-      hrdcRate: input.hrdcRate,
-      useEnhancedEpfForBonus: input.useEnhancedEpfForBonus,
-      employeeId: input.employeeId
-    }
-  );
+  const {
+    basicSalary,
+    commission,
+    bonus,
+    overtimeAmount,
+    allowances = {},
+    deductions = {},
+    nationality = 'Malaysian',
+    dateOfBirth,
+    epfRate,
+    eisRate,
+    hrdcRate,
+    socsoCategory,
+    useEnhancedEpfForBonus = false,
+    employeeId
+  } = params;
+
+  // Calculate gross pay
+  const totalAllowances = Object.values(allowances).reduce((sum, amount) => sum + (amount || 0), 0);
+  const grossPay = basicSalary + commission + bonus + overtimeAmount + totalAllowances;
   
-  const totalStatutoryDeductions = Object.values(statutoryDeductions).reduce((sum, amount) => sum + amount, 0);
-  const totalOtherDeductions = Object.values(input.deductions).reduce((sum, amount) => sum + (amount || 0), 0);
-  const totalDeductions = totalStatutoryDeductions + totalOtherDeductions;
+  console.log('📊 Calculating statutory deductions:');
+  console.log('   Gross pay: RM' + grossPay);
+  console.log('   Basic salary: RM' + basicSalary);
+  console.log('   Bonus: RM' + bonus);
+  console.log('   Employee ID:', employeeId);
+
+  // Calculate statutory deductions
+  const statutoryDeductions = await calculateStatutoryDeductions({
+    grossPay,
+    basicSalary,
+    bonus,
+    nationality,
+    dateOfBirth,
+    epfRate,
+    eisRate,
+    hrdcRate,
+    socsoCategory,
+    useEnhancedEpfForBonus,
+    employeeId
+  });
+
+  // Calculate total deductions
+  const totalCustomDeductions = Object.values(deductions).reduce((sum, amount) => sum + (Number(amount) || 0), 0);
+  const totalStatutoryDeductions = statutoryDeductions.epf + statutoryDeductions.socso + statutoryDeductions.eis + statutoryDeductions.mtd;
+  const totalDeductions = totalCustomDeductions + totalStatutoryDeductions;
+
+  console.log('💰 Total Custom Deductions: RM' + totalCustomDeductions.toFixed(2));
+  console.log('💰 Total Statutory Deductions: RM' + totalStatutoryDeductions.toFixed(2));
+  console.log('💰 Total All Deductions: RM' + totalDeductions.toFixed(2));
+
+  // Calculate net pay
   const netPay = grossPay - totalDeductions;
 
-  console.log(`📋 Payroll Summary: Gross Pay: RM${grossPay}, Total Deductions: RM${totalDeductions.toFixed(2)}, Net Pay: RM${netPay.toFixed(2)}`);
+  console.log('💰 Final Net Pay: RM' + netPay.toFixed(2));
 
   return {
-    grossPay,
-    statutoryDeductions,
-    totalDeductions,
-    netPay
+    grossPay: Number(grossPay.toFixed(2)),
+    netPay: Number(netPay.toFixed(2)),
+    statutoryDeductions: {
+      epf: Number(statutoryDeductions.epf.toFixed(2)),
+      epf_employee: Number((statutoryDeductions.epf_employee || 0).toFixed(2)),
+      epf_employer: Number((statutoryDeductions.epf_employer || 0).toFixed(2)),
+      socso: Number(statutoryDeductions.socso.toFixed(2)),
+      eis: Number(statutoryDeductions.eis.toFixed(2)),
+      hrdc: Number(statutoryDeductions.hrdc.toFixed(2)),
+      mtd: Number(statutoryDeductions.mtd.toFixed(2))
+    }
   };
 };
