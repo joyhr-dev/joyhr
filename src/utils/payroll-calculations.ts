@@ -44,7 +44,7 @@ export interface PayrollCalculationResult {
 }
 
 // Re-export types and functions for backward compatibility
-export { StatutoryDeductions } from "./payroll/statutory-deductions";
+export type { StatutoryDeductions } from "./payroll/statutory-deductions";
 export { calculateGrossPay } from "./payroll/gross-pay-calculator";
 
 export const calculatePayroll = async (params: PayrollCalculationParams): Promise<PayrollCalculationResult> => {

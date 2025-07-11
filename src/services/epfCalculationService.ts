@@ -3,6 +3,19 @@ import { EPFCategoryService } from "./epf/epf-category-service";
 import { EPFTableService } from "./epf/epf-table-service";
 
 export class EPFCalculationService {
+  // Re-export methods from EPFCategoryService and EPFTableService for compatibility
+  static async getEmployeeEPFCategory(
+    employeeId: string,
+    nationality: string,
+    dateOfBirth: string
+  ) {
+    return EPFCategoryService.getEmployeeEPFCategory(employeeId, nationality, dateOfBirth);
+  }
+
+  static getTableName(category: EPFCategory, ageGroup: AgeGroup) {
+    return EPFTableService.getTableName(category, ageGroup);
+  }
+
   // Keep the dynamic calculation as fallback only
   static calculateDynamicContribution(category: EPFCategory, ageGroup: AgeGroup, salary: number): EPFCalculationResult {
     let employeeRate = 0;
@@ -104,13 +117,17 @@ export class EPFCalculationService {
     
     // Handle enhanced EPF bonus calculation - ONLY for Category A and Category C
     if (useEnhancedEpfForBonus && basicSalary && basicSalary <= 5000 && salary > 5000) {
-      // Check if employee is eligible for enhanced EPF (Category A or Category C only)
+      // CORRECTED: Check if employee is eligible for enhanced EPF (Category A or Category C only)
+      // Category A: Malaysian OR Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and below 60
+      // Category C: Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and 60+ years
       const isEligibleForEnhancedEpf = 
         ((category === 'malaysian' || category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'below_60') || // Category A
-        ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60'); // Category C
+        ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60'); // Category C - FIXED: Excludes malaysian above 60
       
       if (!isEligibleForEnhancedEpf) {
         console.log(`❌ Employee is ${category} ${ageGroup} - NOT eligible for enhanced EPF (only Category A and C are eligible)`);
+        console.log(`❌ Category A: Malaysian OR Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and below 60 years old`);
+        console.log(`❌ Category C: Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and 60+ years old`);
         // Fall through to normal calculation
       } else {
         console.log(`✨ Enhanced EPF Calculation for ${category} ${ageGroup}:`);
