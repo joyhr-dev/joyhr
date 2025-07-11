@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { PayrollEntry } from "@/types/payroll";
 import { ArrowLeft, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { EPFCalculationService } from "@/services/epfCalculationService";
+import { filterEligibleEmployees } from "./EnhancedEpfEligibilityChecker";
 
 interface EnhancedEpfContributionsStepProps {
   entries: PayrollEntry[];
@@ -30,27 +30,9 @@ export const EnhancedEpfContributionsStep = ({
   // Auto-select eligible employees for Enhanced EPF (Category A and Category C only)
   useEffect(() => {
     const checkEligibility = async () => {
-      const eligible: PayrollEntry[] = [];
-      
-      for (const entry of entries) {
-        const hasBonus = entry.bonus > 0;
-        const basicSalaryLow = entry.basic_salary <= 5000;
-        const totalWagesHigh = entry.gross_pay > 5000;
-        
-        if (hasBonus && basicSalaryLow && totalWagesHigh) {
-          // Check if employee is Category A or Category C based on new categorization
-          try {
-            // We need to get actual employee data to determine nationality and dates
-            // For now, we'll assume all eligible employees can potentially qualify
-            // In a real implementation, you'd fetch the employee details here
-            eligible.push(entry);
-          } catch (error) {
-            console.warn('Could not determine EPF category for employee:', entry.employee_id);
-          }
-        }
-      }
-      
+      const eligible = await filterEligibleEmployees(entries);
       setEligibleEmployees(eligible);
+      
       const eligibleIds = new Set(eligible.map(e => e.employee_id));
       setSelectedEmployees(eligibleIds);
       
