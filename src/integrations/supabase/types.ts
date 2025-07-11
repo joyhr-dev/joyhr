@@ -473,6 +473,39 @@ export type Database = {
         }
         Relationships: []
       }
+      eis_rates: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number | null
+          employer_contribution: number | null
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number | null
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number | null
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number | null
+        }
+        Relationships: []
+      }
       employee_activity_log: {
         Row: {
           action_type: string
@@ -1679,6 +1712,72 @@ export type Database = {
           position?: string | null
           status?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      socso_category_1: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number | null
+          employer_contribution: number | null
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number | null
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number | null
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number | null
+        }
+        Relationships: []
+      }
+      socso_category_2: {
+        Row: {
+          contribution_type: string | null
+          created_at: string | null
+          employee_contribution: number | null
+          employer_contribution: number | null
+          id: number
+          salary_max: number | null
+          salary_min: number
+          total_contribution: number | null
+        }
+        Insert: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min: number
+          total_contribution?: number | null
+        }
+        Update: {
+          contribution_type?: string | null
+          created_at?: string | null
+          employee_contribution?: number | null
+          employer_contribution?: number | null
+          id?: number
+          salary_max?: number | null
+          salary_min?: number
+          total_contribution?: number | null
         }
         Relationships: []
       }

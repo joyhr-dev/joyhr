@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Edit2, Save, X, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { PayrollEntry } from "@/types/payroll";
 import { CalculationExplanationPopover } from "./CalculationExplanationPopover";
 import { PayrollCalculationBreakdown } from "./PayrollCalculationBreakdown";
@@ -22,60 +21,8 @@ export const PayrollPreviewTable = ({
   allowEditing = false,
   employees = []
 }: PayrollPreviewTableProps) => {
-  const [editingEntry, setEditingEntry] = useState<string | null>(null);
-  const [editValues, setEditValues] = useState<Partial<PayrollEntry>>({});
-
   console.log('🔍 PayrollPreviewTable rendered with:', entries.length, 'entries');
-
-  const handleEdit = (entry: PayrollEntry) => {
-    setEditingEntry(entry.employee_id);
-    setEditValues({
-      commission: entry.commission,
-      bonus: entry.bonus,
-      overtime_amount: entry.overtime_amount
-    });
-  };
-
-  const handleSave = () => {
-    if (editingEntry && onEntriesUpdate) {
-      const updatedEntries = entries.map(entry => {
-        if (entry.employee_id === editingEntry) {
-          const commission = editValues.commission || 0;
-          const bonus = editValues.bonus || 0;
-          const overtime_amount = editValues.overtime_amount || 0;
-          
-          // Recalculate gross pay
-          const totalAllowances = Object.values(entry.allowances).reduce((sum, amount) => sum + (amount || 0), 0);
-          const gross_pay = entry.basic_salary + commission + bonus + overtime_amount + totalAllowances;
-          
-          // For now, keep the same net pay calculation (would need to recalculate statutory deductions in real implementation)
-          const totalStatutoryDeductions = Object.values(entry.statutory_deductions).reduce((sum, amount) => sum + (amount || 0), 0);
-          const totalOtherDeductions = Object.values(entry.deductions).reduce((sum, amount) => sum + (amount || 0), 0);
-          const net_pay = gross_pay - totalStatutoryDeductions - totalOtherDeductions;
-          
-          return {
-            ...entry,
-            commission,
-            bonus,
-            overtime_amount,
-            gross_pay,
-            net_pay
-          };
-        }
-        return entry;
-      });
-      
-      onEntriesUpdate(updatedEntries);
-    }
-    
-    setEditingEntry(null);
-    setEditValues({});
-  };
-
-  const handleCancel = () => {
-    setEditingEntry(null);
-    setEditValues({});
-  };
+  console.log('🔒 Editing disabled during preview stage for data integrity');
 
   // Calculate totals
   const totalGrossPay = entries.reduce((sum, entry) => sum + entry.gross_pay, 0);
@@ -106,9 +53,9 @@ export const PayrollPreviewTable = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Payroll Preview & Adjustment</CardTitle>
+        <CardTitle>Payroll Preview & Review</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Review payroll calculations and EPF contribution breakdown below.
+          Review payroll calculations and EPF contribution breakdown below. Values are finalized and cannot be edited at this stage.
         </p>
       </CardHeader>
       <CardContent>
@@ -138,12 +85,11 @@ export const PayrollPreviewTable = ({
                 <TableHead className="text-center">EIS</TableHead>
                 <TableHead className="text-center">MTD</TableHead>
                 <TableHead>Net Pay</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>Details</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {entries.map((entry) => {
-                const isEditing = editingEntry === entry.employee_id;
                 const employeeData = employees.find(emp => emp.id === entry.employee_id);
                 
                 return (
@@ -154,48 +100,15 @@ export const PayrollPreviewTable = ({
                         <div className="text-sm text-gray-500">{entry.department}</div>
                         {entry.useEnhancedEpfForBonus && (
                           <div className="text-xs bg-yellow-100 text-yellow-800 px-1 rounded mt-1">
-                            Enhanced EPF
+                            Enhanced EPF Applied
                           </div>
                         )}
                       </div>
                     </TableCell>
                     <TableCell>RM {entry.basic_salary.toLocaleString()}</TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          value={editValues.commission || 0}
-                          onChange={(e) => setEditValues(prev => ({ ...prev, commission: parseFloat(e.target.value) || 0 }))}
-                          className="w-20"
-                        />
-                      ) : (
-                        `RM ${entry.commission.toLocaleString()}`
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          value={editValues.bonus || 0}
-                          onChange={(e) => setEditValues(prev => ({ ...prev, bonus: parseFloat(e.target.value) || 0 }))}
-                          className="w-20"
-                        />
-                      ) : (
-                        `RM ${entry.bonus.toLocaleString()}`
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <Input
-                          type="number"
-                          value={editValues.overtime_amount || 0}
-                          onChange={(e) => setEditValues(prev => ({ ...prev, overtime_amount: parseFloat(e.target.value) || 0 }))}
-                          className="w-20"
-                        />
-                      ) : (
-                        `RM ${entry.overtime_amount.toLocaleString()}`
-                      )}
-                    </TableCell>
+                    <TableCell>RM {entry.commission.toLocaleString()}</TableCell>
+                    <TableCell>RM {entry.bonus.toLocaleString()}</TableCell>
+                    <TableCell>RM {entry.overtime_amount.toLocaleString()}</TableCell>
                     <TableCell className="font-semibold">RM {entry.gross_pay.toLocaleString()}</TableCell>
                     <TableCell className="text-center">
                       <div className="bg-blue-50 p-2 rounded">
@@ -214,6 +127,9 @@ export const PayrollPreviewTable = ({
                         </div>
                         <div className="text-xs text-green-500">
                           Employer Share
+                          {entry.useEnhancedEpfForBonus && (
+                            <div className="text-xs text-yellow-600">(Enhanced 13%)</div>
+                          )}
                         </div>
                       </div>
                     </TableCell>
@@ -223,24 +139,6 @@ export const PayrollPreviewTable = ({
                     <TableCell className="font-semibold text-green-600">RM {entry.net_pay.toLocaleString()}</TableCell>
                     <TableCell>
                       <div className="flex space-x-1">
-                        {allowEditing && (
-                          <>
-                            {isEditing ? (
-                              <>
-                                <Button size="sm" onClick={handleSave}>
-                                  <Save className="w-4 h-4" />
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={handleCancel}>
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              </>
-                            ) : (
-                              <Button size="sm" variant="outline" onClick={() => handleEdit(entry)}>
-                                <Edit2 className="w-4 h-4" />
-                              </Button>
-                            )}
-                          </>
-                        )}
                         <Dialog>
                           <DialogTrigger asChild>
                             <Button size="sm" variant="outline">
@@ -276,7 +174,7 @@ export const PayrollPreviewTable = ({
           
           {/* EPF Breakdown Highlight */}
           <div className="bg-gradient-to-r from-blue-50 to-green-50 p-4 rounded-lg border">
-            <h3 className="font-semibold text-gray-800 mb-3">EPF Contribution Breakdown</h3>
+            <h3 className="font-semibold text-gray-800 mb-3">EPF Contribution Breakdown (Table-Based Calculations)</h3>
             <div className="grid grid-cols-3 gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-blue-600">RM {totalEPFEmployee.toFixed(2)}</div>
@@ -294,6 +192,9 @@ export const PayrollPreviewTable = ({
                 <div className="text-xs text-gray-500">Combined contribution</div>
               </div>
             </div>
+            <div className="mt-2 text-xs text-gray-600">
+              * Enhanced EPF (13%) applied where eligible (Category A & C only, excludes Malaysian above 60)
+            </div>
           </div>
 
           {/* Other Summary Stats */}
@@ -309,10 +210,12 @@ export const PayrollPreviewTable = ({
             <div className="bg-orange-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total SOCSO</p>
               <p className="text-lg font-semibold">RM {totalSOCSO.toFixed(2)}</p>
+              <p className="text-xs text-gray-500">Table-based</p>
             </div>
             <div className="bg-yellow-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total EIS</p>
               <p className="text-lg font-semibold">RM {totalEIS.toFixed(2)}</p>
+              <p className="text-xs text-gray-500">Table-based</p>
             </div>
             <div className="bg-purple-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total MTD</p>

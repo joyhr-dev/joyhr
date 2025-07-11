@@ -1,5 +1,7 @@
 
 import { EPFCalculationService } from "@/services/epfCalculationService";
+import { SOCSOService } from "@/services/payroll/socso-service";
+import { EISService } from "@/services/payroll/eis-service";
 
 export interface StatutoryDeductions {
   epf: number;
@@ -80,16 +82,9 @@ export const calculateEPFContribution = async (
   }
 };
 
-export const calculateEISContribution = (grossPay: number): number => {
-  // EIS: 0.2% of gross pay, capped at RM4,000
-  const ceiling = 4000;
-  const rate = 0.002; // 0.2%
-  
-  const eisableWage = Math.min(grossPay, ceiling);
-  const contribution = eisableWage * rate;
-  
-  console.log(`EIS Calculation: ${rate * 100}% of RM${eisableWage} = RM${contribution.toFixed(2)}`);
-  return Math.round(contribution * 100) / 100;
+export const calculateEISContribution = async (grossPay: number): Promise<number> => {
+  console.log(`📊 EIS Calculation: Using table-based service for RM${grossPay}`);
+  return await EISService.calculateEISContribution(grossPay);
 };
 
 export const calculateHRDC = (grossPay: number): number => {
@@ -125,20 +120,35 @@ export const calculateStatutoryDeductions = async (
     options?.employeeId
   );
   
-  // Import SOCSO and MTD calculations
-  const { calculateSOCSO } = await import('./socso-calculations');
-  const { calculateMTD } = await import('./mtd-calculations');
+  // Use table-based SOCSO calculation with EPF category context
+  console.log(`📊 SOCSO Calculation: Using table-based service`);
   
-  const socso = calculateSOCSO(grossPay);
-  const eis = calculateEISContribution(grossPay);
+  // Get EPF category for SOCSO calculation context
+  let epfCategory = 'malaysian';
+  let ageGroup = 'below_60';
+  
+  // Extract category info from EPF result if available
+  if (epfResult.breakdown && epfResult.breakdown.category) {
+    const categoryParts = epfResult.breakdown.category.split(' ');
+    if (categoryParts.length >= 2) {
+      epfCategory = categoryParts[0];
+      ageGroup = categoryParts[1];
+    }
+  }
+  
+  const socso = await SOCSOService.calculateSOCSOContribution(grossPay, epfCategory, ageGroup);
+  const eis = await calculateEISContribution(grossPay);
   const hrdc = calculateHRDC(grossPay);
+  
+  // Import MTD calculations
+  const { calculateMTD } = await import('./mtd-calculations');
   const mtd = calculateMTD(grossPay);
 
   const totalStatutory = epfResult.total + socso + eis + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
   console.log(`   EPF Total: RM${epfResult.total} (Employee: RM${epfResult.employee}, Employer: RM${epfResult.employer})`);
-  console.log(`   SOCSO: RM${socso}`);
-  console.log(`   EIS: RM${eis}`);
+  console.log(`   SOCSO: RM${socso} (table-based)`);
+  console.log(`   EIS: RM${eis} (table-based)`);
   console.log(`   HRDC: RM${hrdc}`);
   console.log(`   MTD: RM${mtd}`);
 
