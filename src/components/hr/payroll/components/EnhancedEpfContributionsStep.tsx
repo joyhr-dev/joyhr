@@ -8,12 +8,20 @@ import { Badge } from "@/components/ui/badge";
 import { PayrollEntry } from "@/types/payroll";
 import { ArrowLeft, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { filterEligibleEmployees } from "./EnhancedEpfEligibilityChecker";
+import { checkEnhancedEPFEligibilityWithEmployeeData } from "@/utils/payroll/enhanced-epf-eligibility";
 
 interface EnhancedEpfContributionsStepProps {
   entries: PayrollEntry[];
   onSelectionComplete: (updatedEntries: PayrollEntry[]) => void;
   onBack: () => void;
+}
+
+interface EligibleEmployee {
+  entry: PayrollEntry;
+  reason: string;
+  epfCategory?: string;
+  ageGroup?: string;
+  age?: number;
 }
 
 export const EnhancedEpfContributionsStep = ({
@@ -23,20 +31,46 @@ export const EnhancedEpfContributionsStep = ({
 }: EnhancedEpfContributionsStepProps) => {
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
   const [isProcessing, setIsProcessing] = useState(false);
-  const [eligibleEmployees, setEligibleEmployees] = useState<PayrollEntry[]>([]);
+  const [eligibleEmployees, setEligibleEmployees] = useState<EligibleEmployee[]>([]);
+  const [isCheckingEligibility, setIsCheckingEligibility] = useState(true);
 
   console.log('🎨 EnhancedEpfContributionsStep rendered with', entries.length, 'entries');
 
-  // Auto-select eligible employees for Enhanced EPF (Category A and Category C only)
+  // Check eligibility with proper EPF category verification
   useEffect(() => {
     const checkEligibility = async () => {
-      const eligible = await filterEligibleEmployees(entries);
+      setIsCheckingEligibility(true);
+      const eligible: EligibleEmployee[] = [];
+      
+      console.log(`🔍 Checking Enhanced EPF eligibility for ${entries.length} employees`);
+      console.log(`   Criteria: Basic salary ≤ RM5,000, Total wages > RM5,000, Bonus > RM0`);
+      console.log(`   Category Requirement: Only Category A and Category C (excludes Malaysian above 60)`);
+      
+      for (const entry of entries) {
+        const eligibilityResult = await checkEnhancedEPFEligibilityWithEmployeeData(entry);
+        
+        if (eligibilityResult.isEligible) {
+          eligible.push({
+            entry,
+            reason: eligibilityResult.reason,
+            epfCategory: eligibilityResult.epfCategory,
+            ageGroup: eligibilityResult.ageGroup,
+            age: eligibilityResult.age
+          });
+          console.log(`   ✅ ${entry.employee_name}: ${eligibilityResult.reason}`);
+        } else {
+          console.log(`   ❌ ${entry.employee_name}: ${eligibilityResult.reason}`);
+        }
+      }
+      
       setEligibleEmployees(eligible);
       
-      const eligibleIds = new Set(eligible.map(e => e.employee_id));
+      // Auto-select eligible employees
+      const eligibleIds = new Set(eligible.map(e => e.entry.employee_id));
       setSelectedEmployees(eligibleIds);
       
-      console.log('🎯 Auto-selected', eligibleIds.size, 'eligible employees for Enhanced EPF (Category A & C only)');
+      console.log(`🎯 Found ${eligible.length} eligible employees for Enhanced EPF`);
+      setIsCheckingEligibility(false);
     };
 
     if (entries.length > 0) {
@@ -108,6 +142,29 @@ export const EnhancedEpfContributionsStep = ({
     );
   }
 
+  if (isCheckingEligibility) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onBack}>
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            Enhanced EPF Contributions
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-8">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Checking EPF category eligibility...</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -131,10 +188,11 @@ export const EnhancedEpfContributionsStep = ({
                 <li>Basic salary ≤ RM5,000</li>
                 <li>Total monthly wages {'>'} RM5,000</li>
                 <li>Bonus payment {'>'} RM0</li>
-                <li>Must be Category A or Category C based on updated EPF categorization:</li>
+                <li>Must be Category A or Category C based on EPF categorization:</li>
                 <ul className="list-disc ml-8 mt-1">
                   <li><strong>Category A:</strong> Malaysian OR Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and below 60 years old</li>
                   <li><strong>Category C:</strong> Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and 60+ years old</li>
+                  <li><strong>❌ EXCLUDED:</strong> Malaysian employees above 60 (Category E) are NOT eligible for Enhanced EPF</li>
                 </ul>
               </ul>
             </AlertDescription>
@@ -144,14 +202,14 @@ export const EnhancedEpfContributionsStep = ({
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Enhanced EPF applies 13% employer contribution on total wages instead of the standard rate based on the new EPF categorization:
+                Enhanced EPF applies 13% employer contribution on total wages instead of the standard rate:
                 <br />
                 <strong>Eligible Categories:</strong>
                 <ul className="list-disc ml-6 mt-2">
                   <li><strong>Category A:</strong> Malaysian OR Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and below 60 years old</li>
                   <li><strong>Category C:</strong> Permanent Residents OR Non-Malaysians (EPF registered before 1 Aug 1998) and 60+ years old</li>
+                  <li><strong>❌ Category E (Malaysian above 60) is EXCLUDED from Enhanced EPF</strong></li>
                 </ul>
-                Pre-selected employees meet basic eligibility criteria.
               </AlertDescription>
             </Alert>
 
@@ -164,33 +222,37 @@ export const EnhancedEpfContributionsStep = ({
                     <TableHead className="text-right">Basic Salary</TableHead>
                     <TableHead className="text-right">Bonus</TableHead>
                     <TableHead className="text-right">Total Wages</TableHead>
-                    <TableHead>Category</TableHead>
+                    <TableHead>EPF Category</TableHead>
+                    <TableHead>Age</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {eligibleEmployees.map((entry) => (
-                    <TableRow key={entry.employee_id}>
+                  {eligibleEmployees.map((eligibleEmployee) => (
+                    <TableRow key={eligibleEmployee.entry.employee_id}>
                       <TableCell>
                         <Checkbox
-                          checked={selectedEmployees.has(entry.employee_id)}
-                          onCheckedChange={() => handleSelectionToggle(entry.employee_id)}
+                          checked={selectedEmployees.has(eligibleEmployee.entry.employee_id)}
+                          onCheckedChange={() => handleSelectionToggle(eligibleEmployee.entry.employee_id)}
                         />
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{entry.employee_name}</div>
-                          <div className="text-sm text-muted-foreground">{entry.department}</div>
+                          <div className="font-medium">{eligibleEmployee.entry.employee_name}</div>
+                          <div className="text-sm text-muted-foreground">{eligibleEmployee.entry.department}</div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">RM {entry.basic_salary.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">RM {entry.bonus.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">RM {entry.gross_pay.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">RM {eligibleEmployee.entry.basic_salary.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">RM {eligibleEmployee.entry.bonus.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">RM {eligibleEmployee.entry.gross_pay.toLocaleString()}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">Category A/C Eligible</Badge>
+                        <Badge variant="outline">
+                          {eligibleEmployee.epfCategory} {eligibleEmployee.ageGroup}
+                        </Badge>
                       </TableCell>
+                      <TableCell>{eligibleEmployee.age} years</TableCell>
                       <TableCell>
-                        <Badge variant="secondary">Pre-selected</Badge>
+                        <Badge variant="secondary">Eligible</Badge>
                       </TableCell>
                     </TableRow>
                   ))}

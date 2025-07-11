@@ -6,6 +6,8 @@ export interface EligibilityResult {
   isEligible: boolean;
   reason: string;
   category?: string;
+  actualCategory?: string;
+  actualAgeGroup?: string;
 }
 
 export const checkEnhancedEpfEligibility = async (entry: PayrollEntry): Promise<EligibilityResult> => {
@@ -35,27 +37,38 @@ export const checkEnhancedEpfEligibility = async (entry: PayrollEntry): Promise<
     };
   }
   
-  // CRITICAL: For Enhanced EPF eligibility, we need to check EPF category
-  // Enhanced EPF applies ONLY to Category A and Category C:
-  // Category A: Malaysian OR Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and below 60
-  // Category C: Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and 60+ years
-  // EXCLUDED: Category E (Malaysian above 60) - they are NOT eligible for enhanced EPF
-  
-  // Since we don't have detailed employee data in PayrollEntry, we'll assume eligibility
-  // for now and let the actual EPF calculation service determine the correct category.
-  // However, we can make some basic checks based on available data.
-  
-  console.log(`🔍 Enhanced EPF Eligibility Check for ${entry.employee_name}:`);
-  console.log(`   Basic Salary: RM${entry.basic_salary} (≤ RM5,000: ${basicSalaryLow})`);
-  console.log(`   Total Wages: RM${entry.gross_pay} (> RM5,000: ${totalWagesHigh})`);
-  console.log(`   Bonus: RM${entry.bonus} (> RM0: ${hasBonus})`);
-  console.log(`   Note: Final EPF category eligibility will be verified during calculation`);
-  
-  return {
-    isEligible: true,
-    reason: "Meets basic eligibility criteria - EPF category will be verified during calculation",
-    category: "Category A/C Eligible (pending verification - excludes Malaysian above 60)"
-  };
+  // CRITICAL: Check actual EPF category from employee data
+  // We need to determine the employee's actual EPF category to verify eligibility
+  try {
+    // Try to get EPF category information - this would require employee data
+    // For now, we'll use a simplified approach based on available data
+    
+    // Since we don't have direct access to employee nationality and date of birth in PayrollEntry,
+    // we need to make this determination based on the employee_id
+    // This is a limitation that should be addressed by including more employee data in PayrollEntry
+    
+    console.log(`🔍 Enhanced EPF Eligibility Check for ${entry.employee_name}:`);
+    console.log(`   Basic Salary: RM${entry.basic_salary} (≤ RM5,000: ${basicSalaryLow})`);
+    console.log(`   Total Wages: RM${entry.gross_pay} (> RM5,000: ${totalWagesHigh})`);
+    console.log(`   Bonus: RM${entry.bonus} (> RM0: ${hasBonus})`);
+    console.log(`   ⚠️ Cannot determine actual EPF category without employee details`);
+    console.log(`   ⚠️ Enhanced EPF applies ONLY to Category A and C (NOT Malaysian above 60)`);
+    
+    // Since we can't determine the exact category without employee data,
+    // we'll flag this as potentially eligible but note the limitation
+    return {
+      isEligible: false, // Changed to false by default since we can't verify category
+      reason: "Cannot verify EPF category eligibility - Enhanced EPF requires Category A or C only (excludes Malaysian above 60)",
+      category: "Unknown - requires employee details verification"
+    };
+    
+  } catch (error) {
+    console.error('Error checking EPF category:', error);
+    return {
+      isEligible: false,
+      reason: "Error determining EPF category eligibility"
+    };
+  }
 };
 
 export const filterEligibleEmployees = async (entries: PayrollEntry[]): Promise<PayrollEntry[]> => {
@@ -63,7 +76,7 @@ export const filterEligibleEmployees = async (entries: PayrollEntry[]): Promise<
   
   console.log(`🔍 Filtering ${entries.length} employees for Enhanced EPF eligibility`);
   console.log(`   Criteria: Basic salary ≤ RM5,000, Total wages > RM5,000, Bonus > RM0`);
-  console.log(`   Note: Only Category A and Category C are eligible (excludes Malaysian above 60)`);
+  console.log(`   Category Requirement: Only Category A and Category C (excludes Malaysian above 60)`);
   
   for (const entry of entries) {
     const eligibilityResult = await checkEnhancedEpfEligibility(entry);
@@ -75,7 +88,7 @@ export const filterEligibleEmployees = async (entries: PayrollEntry[]): Promise<
     }
   }
   
-  console.log(`🎯 Found ${eligibleEmployees.length} potentially eligible employees for Enhanced EPF`);
+  console.log(`🎯 Found ${eligibleEmployees.length} eligible employees for Enhanced EPF`);
   
   return eligibleEmployees;
 };

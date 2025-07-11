@@ -36,32 +36,30 @@ export class SOCSOService {
     try {
       console.log(`🔍 SOCSO table lookup: ${tableName} for salary RM${salary}`);
       
-      const { data, error } = await supabase
-        .from(tableName)
-        .select('*')
-        .lte('salary_min', salary)
-        .or(`salary_max.is.null,salary_max.gte.${salary}`)
-        .order('salary_min', { ascending: false })
-        .limit(1)
-        .single();
+      // Use raw SQL query since the table names are dynamic
+      const { data, error } = await supabase.rpc('get_socso_contribution', {
+        table_name: tableName,
+        salary_amount: salary
+      });
 
       if (error) {
         console.error(`❌ SOCSO table lookup error for ${tableName}:`, error);
         return null;
       }
 
-      if (!data) {
+      if (!data || data.length === 0) {
         console.log(`⚠️ No SOCSO data found in ${tableName} for salary RM${salary}`);
         return null;
       }
 
+      const result = data[0];
       return {
-        salary_min: Number(data.salary_min),
-        salary_max: data.salary_max ? Number(data.salary_max) : null,
-        employee_contribution: Number(data.employee_contribution),
-        employer_contribution: Number(data.employer_contribution),
-        total_contribution: Number(data.total_contribution),
-        contribution_type: data.contribution_type
+        salary_min: Number(result.salary_min),
+        salary_max: result.salary_max ? Number(result.salary_max) : null,
+        employee_contribution: Number(result.employee_contribution),
+        employer_contribution: Number(result.employer_contribution),
+        total_contribution: Number(result.total_contribution),
+        contribution_type: result.contribution_type
       };
     } catch (error) {
       console.error(`❌ SOCSO service error:`, error);
