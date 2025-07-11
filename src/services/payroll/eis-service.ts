@@ -25,7 +25,7 @@ export class EISService {
         .or(`salary_max.is.null,salary_max.gte.${salary}`)
         .order('salary_min', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error(`❌ EIS table lookup error:`, error);
