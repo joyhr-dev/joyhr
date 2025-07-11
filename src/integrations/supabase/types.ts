@@ -930,6 +930,7 @@ export type Database = {
           epf_category_override: boolean | null
           epf_number: string | null
           epf_rate: number | null
+          epf_registration_date: string | null
           full_name: string
           gender: string | null
           hrdc_rate: number | null
@@ -980,6 +981,7 @@ export type Database = {
           epf_category_override?: boolean | null
           epf_number?: string | null
           epf_rate?: number | null
+          epf_registration_date?: string | null
           full_name: string
           gender?: string | null
           hrdc_rate?: number | null
@@ -1030,6 +1032,7 @@ export type Database = {
           epf_category_override?: boolean | null
           epf_number?: string | null
           epf_rate?: number | null
+          epf_registration_date?: string | null
           full_name?: string
           gender?: string | null
           hrdc_rate?: number | null

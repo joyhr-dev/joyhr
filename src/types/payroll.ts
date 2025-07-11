@@ -1,4 +1,3 @@
-
 export interface Employee {
   id: string;
   employee_id: string;
@@ -96,5 +95,5 @@ export interface EPFCalculationResult {
   ageGroup: string;
 }
 
-export type EPFCategory = 'malaysian' | 'non_malaysian' | 'non_malaysian_pr' | 'non_malaysian_registered_before_1998' | 'non_malaysian_registered_after_1998';
+export type EPFCategory = 'malaysian' | 'non_malaysian_pr' | 'non_malaysian_registered_before_1998' | 'non_malaysian_registered_after_1998';
 export type AgeGroup = 'below_60' | 'above_60';

@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { EPFContributionData, EPFCalculationResult, EPFCategory, AgeGroup } from "@/types/payroll";
 
@@ -5,7 +6,7 @@ type EPFTableName = 'epf_a' | 'epf_b' | 'epf_c' | 'epf_d' | 'epf_e';
 
 export class EPFCalculationService {
   
-  static determineEmployeeCategory(nationality: string, dateOfBirth: string): { category: EPFCategory; ageGroup: AgeGroup; age: number } {
+  static determineEmployeeCategory(nationality: string, dateOfBirth: string, epfRegistrationDate?: string): { category: EPFCategory; ageGroup: AgeGroup; age: number } {
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
     
@@ -22,14 +23,35 @@ export class EPFCalculationService {
     
     let category: EPFCategory;
     
-    // Determine category based on nationality
+    // Determine category based on nationality and EPF registration date
     const nationalityLower = nationality?.toLowerCase() || '';
+    const cutoffDate = new Date('1998-08-01'); // 1 Aug 1998
+    
     if (nationalityLower.includes('malaysian') || nationalityLower.includes('malaysia')) {
-      category = 'malaysian';
+      // Malaysians
+      if (ageGroup === 'below_60') {
+        category = 'malaysian'; // Maps to Category A
+      } else {
+        category = 'malaysian'; // Maps to Category E (Malaysian above 60)
+      }
     } else if (nationalityLower.includes('permanent resident') || nationalityLower.includes('pr')) {
+      // Permanent Residents - always Category A or C
       category = 'non_malaysian_pr';
     } else {
-      category = 'non_malaysian';
+      // Non-Malaysians - need to check registration date
+      let registrationDate: Date | null = null;
+      
+      if (epfRegistrationDate) {
+        registrationDate = new Date(epfRegistrationDate);
+      }
+      
+      if (registrationDate && registrationDate < cutoffDate) {
+        // Registered before 1 Aug 1998 - Category A or C
+        category = 'non_malaysian_registered_before_1998';
+      } else {
+        // Registered from 1 Aug 1998 onwards - Category B or D
+        category = 'non_malaysian_registered_after_1998';
+      }
     }
     
     console.log(`Employee category determined: ${category}, Age: ${age}, Age Group: ${ageGroup}`);
@@ -92,7 +114,7 @@ export class EPFCalculationService {
       // First check if there's a manual override for this employee
       const { data: employeeData, error } = await supabase
         .from('employees')
-        .select('epf_category, epf_age_group, epf_category_override')
+        .select('epf_category, epf_age_group, epf_category_override, epf_registration_date')
         .eq('id', employeeId)
         .single();
 
@@ -100,8 +122,12 @@ export class EPFCalculationService {
         console.warn('Could not fetch employee EPF override data:', error);
       }
 
-      // Calculate actual age from date of birth
-      const autoCategory = this.determineEmployeeCategory(nationality, dateOfBirth);
+      // Calculate actual age and category from date of birth and registration date
+      const autoCategory = this.determineEmployeeCategory(
+        nationality, 
+        dateOfBirth, 
+        employeeData?.epf_registration_date
+      );
 
       // If manual override is enabled and we have valid override data, use it
       if (employeeData?.epf_category_override && 
@@ -133,16 +159,23 @@ export class EPFCalculationService {
   }
   
   static getTableName(category: EPFCategory, ageGroup: AgeGroup): EPFTableName | null {
-    if (category === 'malaysian' && ageGroup === 'below_60') {
-      return 'epf_a';
-    } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
-      return 'epf_b';
-    } else if (category === 'non_malaysian_pr' && ageGroup === 'above_60') {
-      return 'epf_c';
-    } else if (category === 'non_malaysian' && ageGroup === 'above_60') {
-      return 'epf_d';
+    // New mapping based on updated categorization:
+    // Category A: Malaysian OR Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and below 60
+    // Category B: Non-Malaysians (registered from 1 Aug 1998) and below 60
+    // Category C: Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and 60+ years
+    // Category D: Non-Malaysians (registered from 1 Aug 1998) and 60+ years
+    // Category E: Malaysians only and 60+ years
+    
+    if ((category === 'malaysian' || category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'below_60') {
+      return 'epf_a'; // Category A
+    } else if (category === 'non_malaysian_registered_after_1998' && ageGroup === 'below_60') {
+      return 'epf_b'; // Category B
+    } else if ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60') {
+      return 'epf_c'; // Category C
+    } else if (category === 'non_malaysian_registered_after_1998' && ageGroup === 'above_60') {
+      return 'epf_d'; // Category D
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
-      return 'epf_e';
+      return 'epf_e'; // Category E
     }
     
     console.log(`No table available for ${category} ${ageGroup}, will use dynamic calculation`);
@@ -260,24 +293,25 @@ export class EPFCalculationService {
     
     console.log(`🧮 Fallback Dynamic EPF calculation for: ${category} ${ageGroup}, salary: RM${salary}`);
     
-    if (category === 'malaysian' && ageGroup === 'below_60') {
-      // Section A: Malaysian below 60
+    // Updated logic based on new categorization
+    if ((category === 'malaysian' || category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'below_60') {
+      // Category A: Malaysian OR Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and below 60
       employeeRate = 0.11; // 11%
       employerRate = 0.12; // 12%
-    } else if (category === 'non_malaysian' && ageGroup === 'below_60') {
-      // Section B: Non-Malaysian below 60
+    } else if (category === 'non_malaysian_registered_after_1998' && ageGroup === 'below_60') {
+      // Category B: Non-Malaysians (registered from 1 Aug 1998) and below 60
       employeeRate = 0.11; // 11%
       employerFixed = 5.00; // Fixed RM5.00
-    } else if (category === 'non_malaysian_pr' && ageGroup === 'above_60') {
-      // Section C: Non-Malaysian PR above 60
+    } else if ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60') {
+      // Category C: Permanent Residents OR Non-Malaysians (registered before 1 Aug 1998) and 60+ years
       employeeRate = 0.055; // 5.5%
       employerRate = 0.06; // 6%
-    } else if (category === 'non_malaysian' && ageGroup === 'above_60') {
-      // Section D: Non-Malaysian above 60
+    } else if (category === 'non_malaysian_registered_after_1998' && ageGroup === 'above_60') {
+      // Category D: Non-Malaysians (registered from 1 Aug 1998) and 60+ years
       employeeRate = 0.055; // 5.5%
       employerFixed = 5.00; // Fixed RM5.00
     } else if (category === 'malaysian' && ageGroup === 'above_60') {
-      // Section E: Malaysian above 60
+      // Category E: Malaysians only and 60+ years
       employeeRate = 0; // 0%
       employerRate = 0.04; // 4%
     }
@@ -354,8 +388,8 @@ export class EPFCalculationService {
     if (useEnhancedEpfForBonus && basicSalary && basicSalary <= 5000 && salary > 5000) {
       // Check if employee is eligible for enhanced EPF (Category A or Category C only)
       const isEligibleForEnhancedEpf = 
-        (category === 'malaysian' && ageGroup === 'below_60') || // Category A
-        (category === 'non_malaysian_pr' && ageGroup === 'above_60'); // Category C
+        ((category === 'malaysian' || category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'below_60') || // Category A
+        ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60'); // Category C
       
       if (!isEligibleForEnhancedEpf) {
         console.log(`❌ Employee is ${category} ${ageGroup} - NOT eligible for enhanced EPF (only Category A and C are eligible)`);
@@ -415,7 +449,7 @@ export class EPFCalculationService {
             totalWages: salary,
             employeeCalculation: `Table lookup for RM${salary}`,
             employerCalculation: `13% of RM${salary} = RM${enhancedEmployerContribution.toFixed(2)}`,
-            eligibilityNote: `Enhanced EPF applies to Category A (Malaysian below 60) and Category C (Non-Malaysian PR above 60) only`
+            eligibilityNote: `Enhanced EPF applies to Category A and Category C only`
           }
         };
       }
@@ -480,15 +514,15 @@ export class EPFCalculationService {
         type: 'dynamic_fallback',
         category: `${category} ${ageGroup}`,
         employeeRate: category === 'malaysian' && ageGroup === 'above_60' ? '0%' : 
-                     category === 'non_malaysian' && ageGroup === 'above_60' ? '5.5%' :
-                     category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '5.5%' : '11%',
-        employerRate: category === 'non_malaysian' ? 'Fixed RM5.00' :
-                     category === 'malaysian' && ageGroup === 'above_60' ? '4%' :
-                     category === 'non_malaysian_pr' && ageGroup === 'above_60' ? '6%' : '12%',
+                     (category === 'non_malaysian_registered_after_1998' && ageGroup === 'above_60') ? '5.5%' :
+                     ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60') ? '5.5%' : '11%',
+        employerRate: (category === 'non_malaysian_registered_after_1998') ? 'Fixed RM5.00' :
+                     (category === 'malaysian' && ageGroup === 'above_60') ? '4%' :
+                     ((category === 'non_malaysian_pr' || category === 'non_malaysian_registered_before_1998') && ageGroup === 'above_60') ? '6%' : '12%',
         employeeCalculation: result.employeeContribution > 0 ? 
           `${((result.employeeContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employeeContribution.toFixed(2)}` : 
           'No contribution (Age 60+)',
-        employerCalculation: category === 'non_malaysian' ? 
+        employerCalculation: (category === 'non_malaysian_registered_after_1998') ? 
           'Fixed RM5.00' : 
           `${((result.employerContribution / salary) * 100).toFixed(1)}% of RM${salary} = RM${result.employerContribution.toFixed(2)}`,
         totalCalculation: category === 'malaysian' && ageGroup === 'above_60' ? 
