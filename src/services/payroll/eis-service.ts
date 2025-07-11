@@ -52,9 +52,9 @@ export class EISService {
   }
 
   /**
-   * Calculate EIS contribution using table lookup
+   * Calculate EIS contribution using table lookup (applies to all ages)
    */
-  static async calculateEISContribution(salary: number): Promise<number> {
+  static async calculateEISContribution(salary: number): Promise<{ employee: number; employer: number; total: number }> {
     console.log(`🔥 EIS Calculation Started:`);
     console.log(`   Salary: RM${salary}`);
 
@@ -74,16 +74,24 @@ export class EISService {
       console.log(`   Employer: RM${lookupResult.employer_contribution.toFixed(2)}`);
       console.log(`   Total: RM${lookupResult.total_contribution.toFixed(2)}`);
       
-      // For payroll deduction, we return the employee contribution
-      return lookupResult.employee_contribution;
+      return {
+        employee: lookupResult.employee_contribution,
+        employer: lookupResult.employer_contribution,
+        total: lookupResult.total_contribution
+      };
     }
 
     // Fallback to percentage calculation if table lookup fails
     console.log(`⚠️ EIS table lookup failed, using fallback calculation`);
     const rate = 0.002; // 0.2%
-    const contribution = salary * rate;
+    const employeeContribution = salary * rate;
+    const employerContribution = salary * rate;
     
-    console.log(`🔄 EIS Fallback: 0.2% of RM${salary} = RM${contribution.toFixed(2)}`);
-    return Math.round(contribution * 100) / 100;
+    console.log(`🔄 EIS Fallback: 0.2% each for employee and employer of RM${salary}`);
+    return {
+      employee: Math.round(employeeContribution * 100) / 100,
+      employer: Math.round(employerContribution * 100) / 100,
+      total: Math.round((employeeContribution + employerContribution) * 100) / 100
+    };
   }
 }

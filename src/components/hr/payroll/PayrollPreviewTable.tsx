@@ -30,7 +30,11 @@ export const PayrollPreviewTable = ({
   const totalEPFEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employee || 0), 0);
   const totalEPFEmployer = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employer || 0), 0);
   const totalEPF = entries.reduce((sum, entry) => sum + entry.statutory_deductions.epf, 0);
+  const totalSOCSOEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.socso_employee || 0), 0);
+  const totalSOCSOEmployer = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.socso_employer || 0), 0);
   const totalSOCSO = entries.reduce((sum, entry) => sum + entry.statutory_deductions.socso, 0);
+  const totalEISEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.eis_employee || 0), 0);
+  const totalEISEmployer = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.eis_employer || 0), 0);
   const totalEIS = entries.reduce((sum, entry) => sum + entry.statutory_deductions.eis, 0);
   const totalMTD = entries.reduce((sum, entry) => sum + entry.statutory_deductions.mtd, 0);
 
@@ -55,7 +59,7 @@ export const PayrollPreviewTable = ({
       <CardHeader>
         <CardTitle>Payroll Preview & Review</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Review payroll calculations and EPF contribution breakdown below. Values are finalized and cannot be edited at this stage.
+          Review payroll calculations with detailed statutory contributions breakdown. Values are finalized and cannot be edited at this stage.
         </p>
       </CardHeader>
       <CardContent>
@@ -71,18 +75,22 @@ export const PayrollPreviewTable = ({
                 <TableHead>Gross Pay</TableHead>
                 <TableHead className="text-center">
                   <div className="flex flex-col">
-                    <span className="font-semibold">EPF Employee</span>
-                    <span className="text-xs text-muted-foreground">11%</span>
+                    <span className="font-semibold">EPF</span>
+                    <span className="text-xs text-muted-foreground">Emp | Empr</span>
                   </div>
                 </TableHead>
                 <TableHead className="text-center">
                   <div className="flex flex-col">
-                    <span className="font-semibold">EPF Employer</span>
-                    <span className="text-xs text-muted-foreground">12%/13%</span>
+                    <span className="font-semibold">SOCSO</span>
+                    <span className="text-xs text-muted-foreground">Emp | Empr</span>
                   </div>
                 </TableHead>
-                <TableHead className="text-center">SOCSO</TableHead>
-                <TableHead className="text-center">EIS</TableHead>
+                <TableHead className="text-center">
+                  <div className="flex flex-col">
+                    <span className="font-semibold">EIS</span>
+                    <span className="text-xs text-muted-foreground">Emp | Empr</span>
+                  </div>
+                </TableHead>
                 <TableHead className="text-center">MTD</TableHead>
                 <TableHead>Net Pay</TableHead>
                 <TableHead>Details</TableHead>
@@ -110,31 +118,53 @@ export const PayrollPreviewTable = ({
                     <TableCell>RM {entry.bonus.toLocaleString()}</TableCell>
                     <TableCell>RM {entry.overtime_amount.toLocaleString()}</TableCell>
                     <TableCell className="font-semibold">RM {entry.gross_pay.toLocaleString()}</TableCell>
+                    
+                    {/* EPF Column with Employee/Employer breakdown */}
                     <TableCell className="text-center">
-                      <div className="bg-blue-50 p-2 rounded">
-                        <div className="text-blue-600 font-medium">
-                          RM {(entry.statutory_deductions.epf_employee || 0).toFixed(2)}
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-blue-600">RM {(entry.statutory_deductions.epf_employee || 0).toFixed(2)}</span>
+                          <span className="text-green-600">RM {(entry.statutory_deductions.epf_employer || 0).toFixed(2)}</span>
                         </div>
-                        <div className="text-xs text-blue-500">
-                          Employee Share
+                        <div className="text-xs font-medium border-t pt-1">
+                          Total: RM {entry.statutory_deductions.epf.toFixed(2)}
+                        </div>
+                        {entry.useEnhancedEpfForBonus && (
+                          <div className="text-xs text-yellow-600">(Enhanced 13%)</div>
+                        )}
+                      </div>
+                    </TableCell>
+                    
+                    {/* SOCSO Column with Employee/Employer breakdown */}
+                    <TableCell className="text-center">
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-blue-600">RM {(entry.statutory_deductions.socso_employee || 0).toFixed(2)}</span>
+                          <span className="text-green-600">RM {(entry.statutory_deductions.socso_employer || 0).toFixed(2)}</span>
+                        </div>
+                        <div className="text-xs font-medium border-t pt-1">
+                          Total: RM {entry.statutory_deductions.socso.toFixed(2)}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {employeeData?.date_of_birth && new Date().getFullYear() - new Date(employeeData.date_of_birth).getFullYear() >= 60 ? 'Cat 2' : 'Cat 1'}
                         </div>
                       </div>
                     </TableCell>
+                    
+                    {/* EIS Column with Employee/Employer breakdown */}
                     <TableCell className="text-center">
-                      <div className="bg-green-50 p-2 rounded">
-                        <div className="text-green-600 font-medium">
-                          RM {(entry.statutory_deductions.epf_employer || 0).toFixed(2)}
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-blue-600">RM {(entry.statutory_deductions.eis_employee || 0).toFixed(2)}</span>
+                          <span className="text-green-600">RM {(entry.statutory_deductions.eis_employer || 0).toFixed(2)}</span>
                         </div>
-                        <div className="text-xs text-green-500">
-                          Employer Share
-                          {entry.useEnhancedEpfForBonus && (
-                            <div className="text-xs text-yellow-600">(Enhanced 13%)</div>
-                          )}
+                        <div className="text-xs font-medium border-t pt-1">
+                          Total: RM {entry.statutory_deductions.eis.toFixed(2)}
                         </div>
+                        <div className="text-xs text-gray-500">All Ages</div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-center">RM {entry.statutory_deductions.socso.toFixed(2)}</TableCell>
-                    <TableCell className="text-center">RM {entry.statutory_deductions.eis.toFixed(2)}</TableCell>
+                    
                     <TableCell className="text-center">RM {entry.statutory_deductions.mtd.toFixed(2)}</TableCell>
                     <TableCell className="font-semibold text-green-600">RM {entry.net_pay.toLocaleString()}</TableCell>
                     <TableCell>
@@ -168,37 +198,74 @@ export const PayrollPreviewTable = ({
           </Table>
         </div>
 
-        {/* Enhanced Summary Section with EPF Breakdown */}
+        {/* Enhanced Summary Section with Detailed Statutory Breakdown */}
         <div className="mt-6 space-y-4">
-          <div className="text-lg font-semibold mb-3">Payroll Summary</div>
+          <div className="text-lg font-semibold mb-3">Payroll Summary with Statutory Breakdown</div>
           
-          {/* EPF Breakdown Highlight */}
-          <div className="bg-gradient-to-r from-blue-50 to-green-50 p-4 rounded-lg border">
-            <h3 className="font-semibold text-gray-800 mb-3">EPF Contribution Breakdown (Table-Based Calculations)</h3>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">RM {totalEPFEmployee.toFixed(2)}</div>
-                <div className="text-sm text-blue-500">Employee Contribution</div>
-                <div className="text-xs text-gray-500">Deducted from salary</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">RM {totalEPFEmployer.toFixed(2)}</div>
-                <div className="text-sm text-green-500">Employer Contribution</div>
-                <div className="text-xs text-gray-500">Company expense</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">RM {totalEPF.toFixed(2)}</div>
-                <div className="text-sm text-purple-500">Total EPF</div>
-                <div className="text-xs text-gray-500">Combined contribution</div>
+          {/* Statutory Contributions Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            {/* EPF Breakdown */}
+            <div className="bg-gradient-to-r from-blue-50 to-green-50 p-4 rounded-lg border">
+              <h3 className="font-semibold text-gray-800 mb-3">EPF Contributions</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm text-blue-600">Employee (11%)</span>
+                  <span className="font-medium">RM {totalEPFEmployee.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-green-600">Employer (12%/13%)</span>
+                  <span className="font-medium">RM {totalEPFEmployer.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between border-t pt-2 font-semibold">
+                  <span>Total EPF</span>
+                  <span>RM {totalEPF.toFixed(2)}</span>
+                </div>
               </div>
             </div>
-            <div className="mt-2 text-xs text-gray-600">
-              * Enhanced EPF (13%) applied where eligible (Category A & C only, excludes Malaysian above 60)
+
+            {/* SOCSO Breakdown */}
+            <div className="bg-gradient-to-r from-orange-50 to-red-50 p-4 rounded-lg border">
+              <h3 className="font-semibold text-gray-800 mb-3">SOCSO Contributions</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm text-blue-600">Employee</span>
+                  <span className="font-medium">RM {totalSOCSOEmployee.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-green-600">Employer</span>
+                  <span className="font-medium">RM {totalSOCSOEmployer.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between border-t pt-2 font-semibold">
+                  <span>Total SOCSO</span>
+                  <span>RM {totalSOCSO.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="text-xs text-gray-500 mt-2">Age-based categories</div>
+            </div>
+
+            {/* EIS Breakdown */}
+            <div className="bg-gradient-to-r from-yellow-50 to-amber-50 p-4 rounded-lg border">
+              <h3 className="font-semibold text-gray-800 mb-3">EIS Contributions</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-sm text-blue-600">Employee (0.2%)</span>
+                  <span className="font-medium">RM {totalEISEmployee.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-green-600">Employer (0.2%)</span>
+                  <span className="font-medium">RM {totalEISEmployer.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between border-t pt-2 font-semibold">
+                  <span>Total EIS</span>
+                  <span>RM {totalEIS.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="text-xs text-gray-500 mt-2">Applies to all ages</div>
             </div>
           </div>
 
           {/* Other Summary Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-blue-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total Employees</p>
               <p className="text-lg font-semibold">{entries.length}</p>
@@ -206,16 +273,6 @@ export const PayrollPreviewTable = ({
             <div className="bg-green-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total Gross Pay</p>
               <p className="text-lg font-semibold">RM {totalGrossPay.toLocaleString()}</p>
-            </div>
-            <div className="bg-orange-50 p-3 rounded-lg">
-              <p className="text-sm text-gray-600">Total SOCSO</p>
-              <p className="text-lg font-semibold">RM {totalSOCSO.toFixed(2)}</p>
-              <p className="text-xs text-gray-500">Table-based</p>
-            </div>
-            <div className="bg-yellow-50 p-3 rounded-lg">
-              <p className="text-sm text-gray-600">Total EIS</p>
-              <p className="text-lg font-semibold">RM {totalEIS.toFixed(2)}</p>
-              <p className="text-xs text-gray-500">Table-based</p>
             </div>
             <div className="bg-purple-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total MTD</p>

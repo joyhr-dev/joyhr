@@ -8,7 +8,11 @@ export interface StatutoryDeductions {
   epf_employee?: number;
   epf_employer?: number;
   socso: number;
+  socso_employee?: number;
+  socso_employer?: number;
   eis: number;
+  eis_employee?: number;
+  eis_employer?: number;
   hrdc: number;
   mtd: number;
 }
@@ -82,7 +86,15 @@ export const calculateEPFContribution = async (
   }
 };
 
-export const calculateEISContribution = async (grossPay: number): Promise<number> => {
+export const calculateSOCSOContribution = async (
+  grossPay: number,
+  dateOfBirth: string = ''
+): Promise<{ employee: number; employer: number; total: number }> => {
+  console.log(`📊 SOCSO Calculation: Using age-based table service for RM${grossPay}`);
+  return await SOCSOService.calculateSOCSOContribution(grossPay, dateOfBirth);
+};
+
+export const calculateEISContribution = async (grossPay: number): Promise<{ employee: number; employer: number; total: number }> => {
   console.log(`📊 EIS Calculation: Using table-based service for RM${grossPay}`);
   return await EISService.calculateEISContribution(grossPay);
 };
@@ -108,6 +120,7 @@ export const calculateStatutoryDeductions = async (
   console.log(`   Gross pay: RM${grossPay}`);
   console.log(`   Basic salary: RM${basicSalary}`);
   console.log(`   Bonus: RM${bonus}`);
+  console.log(`   Date of Birth: ${dateOfBirth}`);
   console.log(`   Employee ID: ${options?.employeeId}`);
   
   const epfResult = await calculateEPFContribution(
@@ -120,35 +133,23 @@ export const calculateStatutoryDeductions = async (
     options?.employeeId
   );
   
-  // Use table-based SOCSO calculation with EPF category context
-  console.log(`📊 SOCSO Calculation: Using table-based service`);
+  // Use age-based SOCSO calculation
+  const socsoResult = await calculateSOCSOContribution(grossPay, dateOfBirth);
   
-  // Get EPF category for SOCSO calculation context
-  let epfCategory = 'malaysian';
-  let ageGroup = 'below_60';
+  // Use EIS calculation (applies to all ages)
+  const eisResult = await calculateEISContribution(grossPay);
   
-  // Extract category info from EPF result if available
-  if (epfResult.breakdown && epfResult.breakdown.category) {
-    const categoryParts = epfResult.breakdown.category.split(' ');
-    if (categoryParts.length >= 2) {
-      epfCategory = categoryParts[0];
-      ageGroup = categoryParts[1];
-    }
-  }
-  
-  const socso = await SOCSOService.calculateSOCSOContribution(grossPay, epfCategory, ageGroup);
-  const eis = await calculateEISContribution(grossPay);
   const hrdc = calculateHRDC(grossPay);
   
   // Import MTD calculations
   const { calculateMTD } = await import('./mtd-calculations');
   const mtd = calculateMTD(grossPay);
 
-  const totalStatutory = epfResult.total + socso + eis + hrdc + mtd;
+  const totalStatutory = epfResult.total + socsoResult.total + eisResult.total + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
   console.log(`   EPF Total: RM${epfResult.total} (Employee: RM${epfResult.employee}, Employer: RM${epfResult.employer})`);
-  console.log(`   SOCSO: RM${socso} (table-based)`);
-  console.log(`   EIS: RM${eis} (table-based)`);
+  console.log(`   SOCSO Total: RM${socsoResult.total} (Employee: RM${socsoResult.employee}, Employer: RM${socsoResult.employer})`);
+  console.log(`   EIS Total: RM${eisResult.total} (Employee: RM${eisResult.employee}, Employer: RM${eisResult.employer})`);
   console.log(`   HRDC: RM${hrdc}`);
   console.log(`   MTD: RM${mtd}`);
 
@@ -156,8 +157,12 @@ export const calculateStatutoryDeductions = async (
     epf: epfResult.total,
     epf_employee: epfResult.employee,
     epf_employer: epfResult.employer,
-    socso, 
-    eis, 
+    socso: socsoResult.total,
+    socso_employee: socsoResult.employee,
+    socso_employer: socsoResult.employer,
+    eis: eisResult.total,
+    eis_employee: eisResult.employee,
+    eis_employer: eisResult.employer,
     hrdc, 
     mtd,
     epf_breakdown: epfResult.breakdown

@@ -46,7 +46,11 @@ export interface PayrollEntry {
     epf_employee?: number;
     epf_employer?: number;
     socso: number;
+    socso_employee?: number;
+    socso_employer?: number;
     eis: number;
+    eis_employee?: number;
+    eis_employer?: number;
     hrdc: number;
     mtd: number;
   };
