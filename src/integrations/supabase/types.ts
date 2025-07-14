@@ -944,6 +944,7 @@ export type Database = {
           allowances: number | null
           bank_name: string | null
           basic_salary: number | null
+          children_count: number | null
           city: string | null
           company_id: string | null
           created_at: string
@@ -969,6 +970,7 @@ export type Database = {
           hrdc_rate: number | null
           ic_number: string | null
           id: string
+          is_disabled: boolean | null
           job_title: string
           marital_status: string | null
           months_worked: number | null
@@ -980,17 +982,22 @@ export type Database = {
           race: string | null
           religion: string | null
           reporting_manager: string | null
+          resident_status: string | null
           socso_category: string | null
           socso_number: string | null
+          special_category: string | null
+          spouse_is_disabled: boolean | null
           start_date: string
           state: string | null
           statutory_notes: string | null
+          tax_category: string | null
           tax_exemption_status: string | null
           tax_number: string | null
           updated_at: string
           work_location: string | null
           ytd_mtd: number | null
           ytd_salary: number | null
+          zakat_amount: number | null
         }
         Insert: {
           account_number?: string | null
@@ -998,6 +1005,7 @@ export type Database = {
           allowances?: number | null
           bank_name?: string | null
           basic_salary?: number | null
+          children_count?: number | null
           city?: string | null
           company_id?: string | null
           created_at?: string
@@ -1023,6 +1031,7 @@ export type Database = {
           hrdc_rate?: number | null
           ic_number?: string | null
           id?: string
+          is_disabled?: boolean | null
           job_title: string
           marital_status?: string | null
           months_worked?: number | null
@@ -1034,17 +1043,22 @@ export type Database = {
           race?: string | null
           religion?: string | null
           reporting_manager?: string | null
+          resident_status?: string | null
           socso_category?: string | null
           socso_number?: string | null
+          special_category?: string | null
+          spouse_is_disabled?: boolean | null
           start_date: string
           state?: string | null
           statutory_notes?: string | null
+          tax_category?: string | null
           tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          zakat_amount?: number | null
         }
         Update: {
           account_number?: string | null
@@ -1052,6 +1066,7 @@ export type Database = {
           allowances?: number | null
           bank_name?: string | null
           basic_salary?: number | null
+          children_count?: number | null
           city?: string | null
           company_id?: string | null
           created_at?: string
@@ -1077,6 +1092,7 @@ export type Database = {
           hrdc_rate?: number | null
           ic_number?: string | null
           id?: string
+          is_disabled?: boolean | null
           job_title?: string
           marital_status?: string | null
           months_worked?: number | null
@@ -1088,17 +1104,22 @@ export type Database = {
           race?: string | null
           religion?: string | null
           reporting_manager?: string | null
+          resident_status?: string | null
           socso_category?: string | null
           socso_number?: string | null
+          special_category?: string | null
+          spouse_is_disabled?: boolean | null
           start_date?: string
           state?: string | null
           statutory_notes?: string | null
+          tax_category?: string | null
           tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          zakat_amount?: number | null
         }
         Relationships: [
           {
@@ -1330,6 +1351,71 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mtd_records: {
+        Row: {
+          additional_remuneration: number | null
+          allowable_deductions: number | null
+          created_at: string
+          employee_id: string
+          epf_contribution: number | null
+          gross_salary: number
+          id: string
+          month: number
+          mtd_amount: number | null
+          updated_at: string
+          year: number
+          ytd_epf: number | null
+          ytd_gross: number | null
+          ytd_mtd: number | null
+          ytd_zakat: number | null
+          zakat_amount: number | null
+        }
+        Insert: {
+          additional_remuneration?: number | null
+          allowable_deductions?: number | null
+          created_at?: string
+          employee_id: string
+          epf_contribution?: number | null
+          gross_salary?: number
+          id?: string
+          month: number
+          mtd_amount?: number | null
+          updated_at?: string
+          year: number
+          ytd_epf?: number | null
+          ytd_gross?: number | null
+          ytd_mtd?: number | null
+          ytd_zakat?: number | null
+          zakat_amount?: number | null
+        }
+        Update: {
+          additional_remuneration?: number | null
+          allowable_deductions?: number | null
+          created_at?: string
+          employee_id?: string
+          epf_contribution?: number | null
+          gross_salary?: number
+          id?: string
+          month?: number
+          mtd_amount?: number | null
+          updated_at?: string
+          year?: number
+          ytd_epf?: number | null
+          ytd_gross?: number | null
+          ytd_mtd?: number | null
+          ytd_zakat?: number | null
+          zakat_amount?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mtd_records_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
         ]
@@ -1823,6 +1909,36 @@ export type Database = {
           min_income?: number
           rate?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      tax_reliefs: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          id: number
+          relief_type: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          created_at?: string
+          id?: number
+          relief_type: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          id?: number
+          relief_type?: string
+          updated_at?: string
+          year?: number
         }
         Relationships: []
       }
