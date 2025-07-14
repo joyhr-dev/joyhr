@@ -27,6 +27,7 @@ import {
 import type { Employee } from "@/hooks/useEmployeeData";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
 import { EPFCategoryOverride } from "./EPFCategoryOverride";
+import { EmployeeSalaryTab } from "./EmployeeSalaryTab";
 
 interface EmployeeDetailsModalProps {
   employee: Employee | null;
@@ -170,9 +171,10 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
 
         <div className="space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="personal">Personal</TabsTrigger>
               <TabsTrigger value="employment">Employment</TabsTrigger>
+              <TabsTrigger value="salary">Salary</TabsTrigger>
               <TabsTrigger value="training">Training</TabsTrigger>
               <TabsTrigger value="experience">Experience</TabsTrigger>
               <TabsTrigger value="skills">Skills</TabsTrigger>
@@ -299,6 +301,13 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="salary" className="space-y-4">
+              <EmployeeSalaryTab 
+                employee={employee} 
+                onEmployeeUpdated={onEmployeeUpdated}
+              />
             </TabsContent>
 
             <TabsContent value="training" className="space-y-4">

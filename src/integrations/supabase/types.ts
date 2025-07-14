@@ -971,6 +971,7 @@ export type Database = {
           id: string
           job_title: string
           marital_status: string | null
+          months_worked: number | null
           nationality: string | null
           passport_number: string | null
           phone: string | null
@@ -988,6 +989,8 @@ export type Database = {
           tax_number: string | null
           updated_at: string
           work_location: string | null
+          ytd_mtd: number | null
+          ytd_salary: number | null
         }
         Insert: {
           account_number?: string | null
@@ -1022,6 +1025,7 @@ export type Database = {
           id?: string
           job_title: string
           marital_status?: string | null
+          months_worked?: number | null
           nationality?: string | null
           passport_number?: string | null
           phone?: string | null
@@ -1039,6 +1043,8 @@ export type Database = {
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
+          ytd_mtd?: number | null
+          ytd_salary?: number | null
         }
         Update: {
           account_number?: string | null
@@ -1073,6 +1079,7 @@ export type Database = {
           id?: string
           job_title?: string
           marital_status?: string | null
+          months_worked?: number | null
           nationality?: string | null
           passport_number?: string | null
           phone?: string | null
@@ -1090,6 +1097,8 @@ export type Database = {
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
+          ytd_mtd?: number | null
+          ytd_salary?: number | null
         }
         Relationships: [
           {

@@ -44,6 +44,18 @@ export interface Employee {
   epf_category: string | null;
   epf_age_group: string | null;
   epf_category_override: boolean | null;
+  epf_rate: number | null;
+  eis_rate: number | null;
+  hrdc_rate: number | null;
+  socso_category: string | null;
+  tax_exemption_status: string | null;
+  epf_registration_date: string | null;
+  statutory_notes: string | null;
+  company_id: string | null;
+  // New MTD calculation fields
+  ytd_salary?: number;
+  ytd_mtd?: number;
+  months_worked?: number;
 }
 
 export interface EmployeeStats {
