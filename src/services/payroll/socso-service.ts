@@ -38,7 +38,7 @@ export class SOCSOService {
   }
 
   /**
-   * Lookup SOCSO contribution from database table using raw SQL
+   * Lookup SOCSO contribution from database table
    */
   static async lookupSOCSOContribution(
     tableName: string, 
@@ -47,41 +47,11 @@ export class SOCSOService {
     try {
       console.log(`🔍 SOCSO table lookup: ${tableName} for salary RM${salary}`);
       
-      // Use raw SQL to query dynamic table names
-      const { data, error } = await supabase.rpc('execute_sql', {
-        query: `
-          SELECT * FROM ${tableName}
-          WHERE salary_min <= $1
-          AND (salary_max IS NULL OR salary_max >= $1)
-          ORDER BY salary_min DESC
-          LIMIT 1
-        `,
-        params: [salary]
-      });
-
-      if (error) {
-        console.error(`❌ SOCSO table lookup error for ${tableName}:`, error);
-        // Fallback to direct table query
-        return await this.fallbackSOCSOLookup(tableName, salary);
-      }
-
-      if (!data || data.length === 0) {
-        console.log(`⚠️ No SOCSO data found in ${tableName} for salary RM${salary}`);
-        return null;
-      }
-
-      const result = data[0];
-      return {
-        salary_min: Number(result.salary_min),
-        salary_max: result.salary_max ? Number(result.salary_max) : null,
-        employee_contribution: Number(result.employee_contribution),
-        employer_contribution: Number(result.employer_contribution),
-        total_contribution: Number(result.total_contribution),
-        contribution_type: result.contribution_type
-      };
+      // Use direct table query since execute_sql function doesn't exist
+      return await this.fallbackSOCSOLookup(tableName, salary);
     } catch (error) {
       console.error(`❌ SOCSO service error:`, error);
-      return await this.fallbackSOCSOLookup(tableName, salary);
+      return null;
     }
   }
 
