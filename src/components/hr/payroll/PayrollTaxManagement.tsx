@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaxCalculatorWidget } from "./TaxCalculatorWidget";
+import { PayrollMTDCalculator } from "./PayrollMTDCalculator";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Calculator, 
@@ -26,6 +27,7 @@ interface PayrollTaxManagementProps {
 
 export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
   const [activeTab, setActiveTab] = useState("calculator");
+  const [employees, setEmployees] = useState<any[]>([]); // Mock employee data
   const { toast } = useToast();
 
   // Mock data for demonstration
@@ -214,7 +216,19 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
               <CardDescription>Process MTD/PCB calculations for multiple employees using the same calculation engine</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Integrated MTD Calculator for Bulk Processing */}
+              <PayrollMTDCalculator 
+                employees={employees}
+                onMTDCalculated={(results) => {
+                  console.log('MTD Results:', results);
+                  toast({
+                    title: "Bulk MTD Calculation Complete",
+                    description: `Successfully calculated MTD for ${results.length} employees.`,
+                  });
+                }}
+              />
+              
+              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <h4 className="font-medium">Upload Employee Data</h4>
                   <p className="text-sm text-gray-600">Upload CSV or Excel file with employee salary and relief information</p>

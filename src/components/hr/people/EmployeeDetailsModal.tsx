@@ -28,6 +28,7 @@ import type { Employee } from "@/hooks/useEmployeeData";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
 import { EPFCategoryOverride } from "./EPFCategoryOverride";
 import { EmployeeSalaryTab } from "./EmployeeSalaryTab";
+import { useToast } from "@/hooks/use-toast";
 
 interface EmployeeDetailsModalProps {
   employee: Employee | null;
@@ -60,6 +61,7 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
     fetchEmployeeNotes,
     fetchEmployeeActivityLog,
   } = useEmployeeEnhanced();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (employee) {
@@ -315,7 +317,11 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
                 <h3 className="text-lg font-semibold">Training Records</h3>
                 <Button 
                   onClick={() => {
-                    // Add training form logic here
+                    toast({
+                      title: "Feature Not Implemented",
+                      description: "Training management functionality is coming soon.",
+                      variant: "destructive",
+                    });
                   }} 
                   size="sm"
                 >
@@ -356,7 +362,16 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
             <TabsContent value="experience" className="space-y-4">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold">Work Experience</h3>
-                <Button size="sm">
+                <Button 
+                  size="sm"
+                  onClick={() => {
+                    toast({
+                      title: "Feature Not Implemented",
+                      description: "Work experience management functionality is coming soon.",
+                      variant: "destructive",
+                    });
+                  }}
+                >
                   <Plus className="w-4 h-4 mr-1" />
                   Add Experience
                 </Button>
@@ -393,7 +408,16 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
             <TabsContent value="skills" className="space-y-4">
               <div className="flex justify-between items-center">
                 <h3 className="text-lg font-semibold">Skills & Certifications</h3>
-                <Button size="sm">
+                <Button 
+                  size="sm"
+                  onClick={() => {
+                    toast({
+                      title: "Feature Not Implemented", 
+                      description: "Skills management functionality is coming soon.",
+                      variant: "destructive",
+                    });
+                  }}
+                >
                   <Plus className="w-4 h-4 mr-1" />
                   Add Skill
                 </Button>

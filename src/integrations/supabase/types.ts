@@ -949,6 +949,7 @@ export type Database = {
           company_id: string | null
           created_at: string
           created_by: string | null
+          current_month_mtd: number | null
           date_of_birth: string | null
           department: string
           eis_number: string | null
@@ -995,6 +996,7 @@ export type Database = {
           tax_number: string | null
           updated_at: string
           work_location: string | null
+          year_to_date_mtd: number | null
           ytd_mtd: number | null
           ytd_salary: number | null
           zakat_amount: number | null
@@ -1010,6 +1012,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           created_by?: string | null
+          current_month_mtd?: number | null
           date_of_birth?: string | null
           department: string
           eis_number?: string | null
@@ -1056,6 +1059,7 @@ export type Database = {
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
+          year_to_date_mtd?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
           zakat_amount?: number | null
@@ -1071,6 +1075,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           created_by?: string | null
+          current_month_mtd?: number | null
           date_of_birth?: string | null
           department?: string
           eis_number?: string | null
@@ -1117,6 +1122,7 @@ export type Database = {
           tax_number?: string | null
           updated_at?: string
           work_location?: string | null
+          year_to_date_mtd?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
           zakat_amount?: number | null
@@ -1655,6 +1661,7 @@ export type Database = {
           employee_id: string
           gross_pay: number
           id: string
+          mtd_deduction: number | null
           net_pay: number
           overtime_amount: number | null
           payroll_run_id: string
@@ -1672,6 +1679,7 @@ export type Database = {
           employee_id: string
           gross_pay?: number
           id?: string
+          mtd_deduction?: number | null
           net_pay?: number
           overtime_amount?: number | null
           payroll_run_id: string
@@ -1689,6 +1697,7 @@ export type Database = {
           employee_id?: string
           gross_pay?: number
           id?: string
+          mtd_deduction?: number | null
           net_pay?: number
           overtime_amount?: number | null
           payroll_run_id?: string
