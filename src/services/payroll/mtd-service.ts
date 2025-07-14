@@ -1,5 +1,15 @@
 import { supabase } from '@/integrations/supabase/client';
 
+export interface TaxBracket2025 {
+  id: number;
+  rate_type: string;
+  chargeable_income_min: number;
+  chargeable_income_max: number | null;
+  tax_rate: number;
+  created_at: string;
+}
+
+// Legacy interface for backward compatibility
 export interface TaxBracket {
   id: number;
   category: string;
@@ -24,65 +34,40 @@ export interface MTDCalculationResult {
   remaining_tax: number;
   months_remaining: number;
   monthly_mtd: number;
-  bracket_used: TaxBracket | null;
+  bracket_used: TaxBracket2025 | null;
 }
 
 export class MTDService {
   /**
-   * Calculate MTD based on LHDN tax brackets and employee salary data
+   * Calculate MTD based on LHDN 2025 tax brackets and employee salary data
    */
   static async calculateMTD(input: MTDCalculationInput): Promise<MTDCalculationResult> {
-    console.log(`🔥 MTD Calculation Started:`);
+    console.log(`🔥 MTD Calculation Started (LHDN 2025):`);
     console.log(`   Current Month Salary: RM${input.current_month_salary}`);
     console.log(`   YTD Salary: RM${input.ytd_salary}`);
     console.log(`   YTD MTD: RM${input.ytd_mtd}`);
     console.log(`   Months Worked: ${input.months_worked}`);
 
     const totalMonthsInYear = input.total_months_in_year || 12;
-    const monthsRemaining = totalMonthsInYear - input.months_worked + 1; // +1 includes current month
+    const monthsRemaining = totalMonthsInYear - input.months_worked;
 
     // Step 1: Estimate annual salary
-    const remainingMonths = totalMonthsInYear - input.months_worked;
-    const projectedRemainingMonthsSalary = remainingMonths * input.current_month_salary;
+    const projectedRemainingMonthsSalary = monthsRemaining * input.current_month_salary;
     const estimatedAnnualSalary = input.ytd_salary + projectedRemainingMonthsSalary;
 
     console.log(`📊 Annual Salary Estimation:`);
     console.log(`   YTD Salary: RM${input.ytd_salary}`);
-    console.log(`   Remaining Months: ${remainingMonths}`);
+    console.log(`   Remaining Months: ${monthsRemaining}`);
     console.log(`   Projected Remaining Salary: RM${projectedRemainingMonthsSalary}`);
     console.log(`   Estimated Annual Salary: RM${estimatedAnnualSalary}`);
 
-    // Step 2: Find appropriate tax bracket
-    const bracket = await this.findTaxBracket(estimatedAnnualSalary);
-    
-    if (!bracket) {
-      console.log(`❌ No tax bracket found for annual salary RM${estimatedAnnualSalary}`);
-      return {
-        estimated_annual_salary: estimatedAnnualSalary,
-        annual_tax: 0,
-        remaining_tax: 0,
-        months_remaining: monthsRemaining,
-        monthly_mtd: 0,
-        bracket_used: null
-      };
-    }
-
-    console.log(`📋 Tax Bracket Found:`);
-    console.log(`   Category: ${bracket.category}`);
-    console.log(`   Range: RM${bracket.min_income} - ${bracket.max_income || 'No Limit'}`);
-    console.log(`   Base Tax: RM${bracket.base_tax}`);
-    console.log(`   Rate: ${bracket.rate}%`);
-    console.log(`   Excess Over: RM${bracket.excess_over}`);
-
-    // Step 3: Calculate annual tax using LHDN formula
-    const taxableIncome = Math.max(0, estimatedAnnualSalary - bracket.excess_over);
-    const annualTax = bracket.base_tax + (taxableIncome * (bracket.rate / 100));
+    // Step 2: Calculate annual tax using progressive tax brackets
+    const annualTax = await this.calculateProgressiveTax(estimatedAnnualSalary);
 
     console.log(`💰 Tax Calculation:`);
-    console.log(`   Taxable Income: RM${taxableIncome}`);
     console.log(`   Annual Tax: RM${annualTax}`);
 
-    // Step 4: Calculate remaining tax to be deducted
+    // Step 3: Calculate remaining tax to be deducted
     const remainingTax = Math.max(0, annualTax - input.ytd_mtd);
 
     console.log(`🎯 Remaining Tax:`);
@@ -90,12 +75,15 @@ export class MTDService {
     console.log(`   YTD MTD Deducted: RM${input.ytd_mtd}`);
     console.log(`   Remaining Tax: RM${remainingTax}`);
 
-    // Step 5: Calculate monthly MTD
+    // Step 4: Calculate monthly MTD
     const monthlyMTD = monthsRemaining > 0 ? remainingTax / monthsRemaining : 0;
 
     console.log(`📅 Monthly MTD:`);
     console.log(`   Months Remaining: ${monthsRemaining}`);
     console.log(`   Monthly MTD: RM${monthlyMTD}`);
+
+    // Get the bracket for reference
+    const bracket = await this.findTaxBracket(estimatedAnnualSalary);
 
     return {
       estimated_annual_salary: estimatedAnnualSalary,
@@ -108,15 +96,67 @@ export class MTDService {
   }
 
   /**
+   * Calculate progressive tax using LHDN 2025 annual brackets
+   */
+  private static async calculateProgressiveTax(annualIncome: number): Promise<number> {
+    const { data: brackets, error } = await supabase
+      .from('mtd_tax_brackets_2025')
+      .select('*')
+      .eq('rate_type', 'annual')
+      .order('chargeable_income_min', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching tax brackets:', error);
+      throw error;
+    }
+
+    let totalTax = 0;
+    let remainingIncome = annualIncome;
+
+    for (const bracket of brackets || []) {
+      const minIncome = bracket.chargeable_income_min;
+      const maxIncome = bracket.chargeable_income_max;
+      const rate = bracket.tax_rate / 100;
+
+      if (remainingIncome <= 0) break;
+
+      // Calculate taxable income in this bracket
+      let taxableInThisBracket = 0;
+      
+      if (annualIncome <= minIncome) {
+        // Income doesn't reach this bracket
+        continue;
+      } else if (maxIncome === null) {
+        // Highest bracket (no upper limit)
+        taxableInThisBracket = remainingIncome;
+      } else {
+        // Income is in this bracket range
+        const bracketSize = maxIncome - minIncome + 1;
+        taxableInThisBracket = Math.min(remainingIncome, bracketSize);
+      }
+
+      const taxFromThisBracket = taxableInThisBracket * rate;
+      totalTax += taxFromThisBracket;
+
+      console.log(`   Bracket ${bracket.tax_rate}%: RM${taxableInThisBracket} × ${bracket.tax_rate}% = RM${taxFromThisBracket}`);
+
+      remainingIncome -= taxableInThisBracket;
+    }
+
+    return totalTax;
+  }
+
+  /**
    * Find the appropriate tax bracket for a given annual income
    */
-  private static async findTaxBracket(annualIncome: number): Promise<TaxBracket | null> {
-    const { data, error } = await supabase
-      .from('tax_brackets')
+  private static async findTaxBracket(annualIncome: number): Promise<TaxBracket2025 | null> {
+    const { data: bracket, error } = await supabase
+      .from('mtd_tax_brackets_2025')
       .select('*')
-      .lte('min_income', annualIncome)
-      .or(`max_income.gte.${annualIncome},max_income.is.null`)
-      .order('min_income', { ascending: false })
+      .eq('rate_type', 'annual')
+      .lte('chargeable_income_min', annualIncome)
+      .or(`chargeable_income_max.gte.${annualIncome},chargeable_income_max.is.null`)
+      .order('chargeable_income_min', { ascending: false })
       .limit(1)
       .single();
 
@@ -125,17 +165,18 @@ export class MTDService {
       return null;
     }
 
-    return data;
+    return bracket;
   }
 
   /**
    * Get all tax brackets (for admin management)
    */
-  static async getAllTaxBrackets(): Promise<TaxBracket[]> {
+  static async getAllTaxBrackets(): Promise<TaxBracket2025[]> {
     const { data, error } = await supabase
-      .from('tax_brackets')
+      .from('mtd_tax_brackets_2025')
       .select('*')
-      .order('min_income', { ascending: true });
+      .eq('rate_type', 'annual')
+      .order('chargeable_income_min', { ascending: true });
 
     if (error) {
       console.error('Error fetching tax brackets:', error);
@@ -146,34 +187,38 @@ export class MTDService {
   }
 
   /**
-   * Create or update tax bracket (admin only)
+   * Get monthly tax brackets for current month MTD calculation
    */
-  static async saveTaxBracket(bracket: Omit<TaxBracket, 'id'> & { id?: number }): Promise<boolean> {
-    if (bracket.id) {
-      const { error } = await supabase
-        .from('tax_brackets')
-        .update(bracket)
-        .eq('id', bracket.id);
-      
-      return !error;
-    } else {
-      const { error } = await supabase
-        .from('tax_brackets')
-        .insert(bracket);
-      
-      return !error;
+  static async getMonthlyTaxBrackets(): Promise<TaxBracket2025[]> {
+    const { data, error } = await supabase
+      .from('mtd_tax_brackets_2025')
+      .select('*')
+      .eq('rate_type', 'monthly')
+      .order('chargeable_income_min', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching monthly tax brackets:', error);
+      return [];
     }
+
+    return data || [];
   }
 
   /**
-   * Delete tax bracket (admin only)
+   * Legacy method - Save tax bracket (admin only)
+   */
+  static async saveTaxBracket(bracket: Omit<TaxBracket, 'id'> & { id?: number }): Promise<boolean> {
+    // Note: This method is kept for backward compatibility but doesn't work with the new 2025 table structure
+    console.warn('saveTaxBracket is deprecated. Use the new 2025 tax bracket management.');
+    return false;
+  }
+
+  /**
+   * Legacy method - Delete tax bracket (admin only)
    */
   static async deleteTaxBracket(id: number): Promise<boolean> {
-    const { error } = await supabase
-      .from('tax_brackets')
-      .delete()
-      .eq('id', id);
-    
-    return !error;
+    // Note: This method is kept for backward compatibility but doesn't work with the new 2025 table structure
+    console.warn('deleteTaxBracket is deprecated. Use the new 2025 tax bracket management.');
+    return false;
   }
 }

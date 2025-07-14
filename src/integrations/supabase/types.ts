@@ -1420,6 +1420,33 @@ export type Database = {
           },
         ]
       }
+      mtd_tax_brackets_2025: {
+        Row: {
+          chargeable_income_max: number | null
+          chargeable_income_min: number
+          created_at: string | null
+          id: number
+          rate_type: string
+          tax_rate: number
+        }
+        Insert: {
+          chargeable_income_max?: number | null
+          chargeable_income_min: number
+          created_at?: string | null
+          id?: number
+          rate_type: string
+          tax_rate: number
+        }
+        Update: {
+          chargeable_income_max?: number | null
+          chargeable_income_min?: number
+          created_at?: string | null
+          id?: number
+          rate_type?: string
+          tax_rate?: number
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           company_id: string | null

@@ -249,7 +249,7 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
                   {mtdResult.bracket_used && (
                     <div className="flex justify-between">
                       <span className="text-sm">Tax Bracket:</span>
-                      <span className="font-medium">{mtdResult.bracket_used.category} ({mtdResult.bracket_used.rate}%)</span>
+                      <span className="font-medium">{mtdResult.bracket_used.tax_rate}% (RM{mtdResult.bracket_used.chargeable_income_min}+)</span>
                     </div>
                   )}
                 </div>

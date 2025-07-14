@@ -59,14 +59,29 @@ export const useEmployees = () => {
         throw new Error("User not authenticated");
       }
       
-      // Check user roles
+      // Check user roles and company access
       const { data: userRoles, error: rolesError } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', user.id);
       
+      const { data: userCompanies, error: companiesError } = await supabase
+        .from('company_users')
+        .select('company_id, role')
+        .eq('user_id', user.id)
+        .eq('is_active', true);
+      
       console.log("User roles:", userRoles);
+      console.log("User companies:", userCompanies);
       console.log("Roles error:", rolesError);
+      console.log("Companies error:", companiesError);
+      
+      if (!userCompanies || userCompanies.length === 0) {
+        throw new Error("You are not associated with any company. Please contact your administrator.");
+      }
+      
+      // Use the first company if user has access to multiple
+      const currentCompany = userCompanies[0];
       
       // Validate required fields
       if (!formData.fullName || !formData.jobTitle || !formData.department || !formData.startDate) {
@@ -108,7 +123,8 @@ export const useEmployees = () => {
         account_number: formData.accountNumber || null,
         basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
         allowances: formData.allowances ? parseFloat(formData.allowances) : null,
-        created_by: user.id
+        created_by: user.id,
+        company_id: currentCompany.company_id
       };
       
       console.log("Employee data to insert:", employeeData);
