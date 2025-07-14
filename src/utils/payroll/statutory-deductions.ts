@@ -141,9 +141,10 @@ export const calculateStatutoryDeductions = async (
   
   const hrdc = calculateHRDC(grossPay);
   
-  // Import MTD calculations
-  const { calculateMTD } = await import('./mtd-calculations');
-  const mtd = calculateMTD(grossPay);
+  // Import new MTD service
+  const { MTDService } = await import('@/services/payroll/mtd-service');
+  // For now, use placeholder MTD until employee salary data is available
+  const mtd = 0; // Will be calculated using new MTD service with employee data
 
   const totalStatutory = epfResult.total + socsoResult.total + eisResult.total + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);

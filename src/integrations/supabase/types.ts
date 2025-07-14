@@ -1781,6 +1781,42 @@ export type Database = {
         }
         Relationships: []
       }
+      tax_brackets: {
+        Row: {
+          base_tax: number
+          category: string
+          created_at: string
+          excess_over: number
+          id: number
+          max_income: number | null
+          min_income: number
+          rate: number
+          updated_at: string
+        }
+        Insert: {
+          base_tax?: number
+          category: string
+          created_at?: string
+          excess_over?: number
+          id?: number
+          max_income?: number | null
+          min_income: number
+          rate: number
+          updated_at?: string
+        }
+        Update: {
+          base_tax?: number
+          category?: string
+          created_at?: string
+          excess_over?: number
+          id?: number
+          max_income?: number | null
+          min_income?: number
+          rate?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           assigned_at: string | null
