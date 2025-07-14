@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 
 export interface TaxBracket2025 {
@@ -49,7 +50,7 @@ export class MTDService {
     console.log(`   Months Worked: ${input.months_worked}`);
 
     const totalMonthsInYear = input.total_months_in_year || 12;
-    const monthsRemaining = totalMonthsInYear - input.months_worked;
+    const monthsRemaining = Math.max(0, totalMonthsInYear - input.months_worked);
 
     // Step 1: Estimate annual salary
     const projectedRemainingMonthsSalary = monthsRemaining * input.current_month_salary;
@@ -96,7 +97,7 @@ export class MTDService {
   }
 
   /**
-   * Calculate progressive tax using LHDN 2025 annual brackets
+   * Calculate progressive tax using LHDN 2025 annual brackets with correct logic
    */
   private static async calculateProgressiveTax(annualIncome: number): Promise<number> {
     const { data: brackets, error } = await supabase
@@ -111,38 +112,44 @@ export class MTDService {
     }
 
     let totalTax = 0;
-    let remainingIncome = annualIncome;
+    let previousMaxIncome = 0;
+
+    console.log(`🧮 Progressive Tax Calculation for RM${annualIncome.toLocaleString()}:`);
 
     for (const bracket of brackets || []) {
       const minIncome = bracket.chargeable_income_min;
       const maxIncome = bracket.chargeable_income_max;
       const rate = bracket.tax_rate / 100;
 
-      if (remainingIncome <= 0) break;
-
-      // Calculate taxable income in this bracket
-      let taxableInThisBracket = 0;
-      
+      // Skip brackets where income doesn't reach the minimum
       if (annualIncome <= minIncome) {
-        // Income doesn't reach this bracket
-        continue;
-      } else if (maxIncome === null) {
-        // Highest bracket (no upper limit)
-        taxableInThisBracket = remainingIncome;
-      } else {
-        // Income is in this bracket range
-        const bracketSize = maxIncome - minIncome + 1;
-        taxableInThisBracket = Math.min(remainingIncome, bracketSize);
+        break;
       }
 
-      const taxFromThisBracket = taxableInThisBracket * rate;
-      totalTax += taxFromThisBracket;
+      // Calculate the taxable amount in this bracket
+      let taxableInThisBracket = 0;
+      
+      if (maxIncome === null) {
+        // Highest bracket (no upper limit)
+        taxableInThisBracket = annualIncome - minIncome;
+      } else {
+        // Calculate taxable amount within this bracket range
+        const upperLimit = Math.min(annualIncome, maxIncome);
+        taxableInThisBracket = upperLimit - minIncome;
+      }
 
-      console.log(`   Bracket ${bracket.tax_rate}%: RM${taxableInThisBracket} × ${bracket.tax_rate}% = RM${taxFromThisBracket}`);
+      // Only calculate tax if there's taxable income in this bracket
+      if (taxableInThisBracket > 0) {
+        const taxFromThisBracket = taxableInThisBracket * rate;
+        totalTax += taxFromThisBracket;
 
-      remainingIncome -= taxableInThisBracket;
+        console.log(`   Bracket ${bracket.tax_rate}% (RM${minIncome.toLocaleString()} - ${maxIncome ? `RM${maxIncome.toLocaleString()}` : 'No Limit'}): RM${taxableInThisBracket.toLocaleString()} × ${bracket.tax_rate}% = RM${taxFromThisBracket.toFixed(2)}`);
+      }
+
+      previousMaxIncome = maxIncome || annualIncome;
     }
 
+    console.log(`   Total Progressive Tax: RM${totalTax.toFixed(2)}`);
     return totalTax;
   }
 
