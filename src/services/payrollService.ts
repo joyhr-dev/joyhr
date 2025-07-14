@@ -11,7 +11,39 @@ export class PayrollService {
       .order('full_name');
 
     if (error) throw error;
-    return data || [];
+    
+    // Map the database result to our Employee interface
+    return (data || []).map(emp => ({
+      id: emp.id,
+      employee_id: emp.employee_id || '',
+      full_name: emp.full_name,
+      basic_salary: emp.basic_salary || 0,
+      department: emp.department,
+      job_title: emp.job_title,
+      employment_type: emp.employment_type || '',
+      email: emp.email || '',
+      date_of_birth: emp.date_of_birth,
+      nationality: emp.nationality,
+      epf_rate: emp.epf_rate,
+      socso_category: emp.socso_category,
+      eis_rate: emp.eis_rate,
+      hrdc_rate: emp.hrdc_rate,
+      tax_exemption_status: emp.tax_exemption_status,
+      ic_number: emp.ic_number,
+      tax_number: emp.tax_number,
+      epf_category: emp.epf_category,
+      epf_age_group: emp.epf_age_group,
+      epf_category_override: emp.epf_category_override,
+      tax_category: (emp.tax_category as 'KA1' | 'KA2' | 'KA3') || 'KA1',
+      children_count: emp.children_count,
+      is_disabled: emp.is_disabled,
+      spouse_is_disabled: emp.spouse_is_disabled,
+      resident_status: (emp.resident_status as 'resident' | 'non_resident') || 'resident',
+      special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null,
+      ytd_salary: emp.ytd_salary,
+      ytd_mtd: emp.ytd_mtd,
+      months_worked: emp.months_worked
+    }));
   }
 
   static async getAllowanceTypes(companyId: string): Promise<AllowanceType[]> {

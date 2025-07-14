@@ -42,7 +42,9 @@ export const PeopleManagement = ({
   };
 
   const handleEmployeeAdded = () => {
-    // Refresh the data by incrementing the key
+    // Refresh the employee data
+    refreshEmployees();
+    // Refresh the local data by incrementing the key
     setRefreshKey(prev => prev + 1);
     // Switch back to employee directory to show the new employee
     handleSubTabChange("directory");
@@ -93,6 +95,7 @@ export const PeopleManagement = ({
 
           {activeSubTab === "directory" && (
             <PeopleTable 
+              key={refreshKey}
               employees={employees} 
               onEmployeeUpdated={refreshEmployees}
               onAddEmployee={() => handleSubTabChange("onboarding")}

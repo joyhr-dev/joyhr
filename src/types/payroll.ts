@@ -19,6 +19,15 @@ export interface Employee {
   epf_category?: string;
   epf_age_group?: string;
   epf_category_override?: boolean;
+  tax_category?: 'KA1' | 'KA2' | 'KA3';
+  children_count?: number;
+  is_disabled?: boolean;
+  spouse_is_disabled?: boolean;
+  resident_status?: 'resident' | 'non_resident';
+  special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  ytd_salary?: number;
+  ytd_mtd?: number;
+  months_worked?: number;
 }
 
 export interface AllowanceType {

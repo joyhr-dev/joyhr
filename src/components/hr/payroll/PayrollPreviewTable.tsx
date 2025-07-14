@@ -7,6 +7,7 @@ import { Info } from "lucide-react";
 import { PayrollEntry } from "@/types/payroll";
 import { CalculationExplanationPopover } from "./CalculationExplanationPopover";
 import { PayrollCalculationBreakdown } from "./PayrollCalculationBreakdown";
+import { MTDCalculationExplanation } from "./MTDCalculationExplanation";
 
 interface PayrollPreviewTableProps {
   entries: PayrollEntry[];
@@ -177,9 +178,25 @@ export const PayrollPreviewTable = ({
                           </DialogTrigger>
                           <DialogContent className="max-w-3xl">
                             <DialogHeader>
-                              <DialogTitle>Calculation Breakdown</DialogTitle>
+                              <DialogTitle>EPF Calculation Breakdown</DialogTitle>
                             </DialogHeader>
                             <PayrollCalculationBreakdown 
+                              entry={entry} 
+                              employeeData={employeeData}
+                            />
+                          </DialogContent>
+                        </Dialog>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" variant="secondary">
+                              MTD Details
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+                            <DialogHeader>
+                              <DialogTitle>MTD Calculation Explanation</DialogTitle>
+                            </DialogHeader>
+                            <MTDCalculationExplanation 
                               entry={entry} 
                               employeeData={employeeData}
                             />

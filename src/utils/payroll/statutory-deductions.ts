@@ -141,10 +141,60 @@ export const calculateStatutoryDeductions = async (
   
   const hrdc = calculateHRDC(grossPay);
   
-  // Import new MTD service
-  const { MTDService } = await import('@/services/payroll/mtd-service');
-  // For now, use placeholder MTD until employee salary data is available
-  const mtd = 0; // Will be calculated using new MTD service with employee data
+  // Calculate MTD using enhanced service
+  let mtd = 0;
+  try {
+    if (options?.employeeId) {
+      const { EnhancedMTDService } = await import('@/services/payroll/enhanced-mtd-service');
+      
+      // Create employee object for MTD calculation
+      const currentMonth = new Date().getMonth() + 1;
+      const currentYear = new Date().getFullYear();
+      
+      // For now, use basic employee data structure
+      // In production, this should fetch from database
+      const employeeForMTD = {
+        id: options.employeeId,
+        basic_salary: basicSalary,
+        tax_category: 'KA1' as 'KA1' | 'KA2' | 'KA3',
+        children_count: 0,
+        is_disabled: false,
+        spouse_is_disabled: false,
+        resident_status: 'resident' as 'resident' | 'non_resident',
+        special_category: null,
+        epf_rate: 11,
+        ytd_salary: grossPay * currentMonth, // Estimate based on current month
+        ytd_mtd: 0,
+        months_worked: currentMonth
+      };
+      
+      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD({
+        employee: employeeForMTD,
+        month: currentMonth,
+        year: currentYear
+      });
+      
+      mtd = mtdResult.total_mtd;
+      console.log(`✅ Enhanced MTD calculated: RM${mtd.toFixed(2)}`);
+    } else {
+      // Fallback to simple MTD service
+      const { MTDService } = await import('@/services/payroll/mtd-service');
+      const currentMonth = new Date().getMonth() + 1;
+      
+      const mtdResult = await MTDService.calculateMTD({
+        current_month_salary: grossPay,
+        ytd_salary: grossPay * currentMonth,
+        ytd_mtd: 0,
+        months_worked: currentMonth
+      });
+      
+      mtd = mtdResult.monthly_mtd;
+      console.log(`✅ Standard MTD calculated: RM${mtd.toFixed(2)}`);
+    }
+  } catch (error) {
+    console.error('❌ MTD calculation failed, using placeholder:', error);
+    mtd = 0;
+  }
 
   const totalStatutory = epfResult.total + socsoResult.total + eisResult.total + hrdc + mtd;
   console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);

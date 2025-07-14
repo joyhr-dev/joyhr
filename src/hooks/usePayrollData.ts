@@ -50,6 +50,20 @@ export const usePayrollData = () => {
     ));
   }, []);
 
+  const updateEmployeeProperty = useCallback((employeeId: string, field: string, value: string) => {
+    setEmployeeData(prev => prev.map(data => 
+      data.employee.id === employeeId 
+        ? { 
+            ...data, 
+            employee: { 
+              ...data.employee, 
+              [field]: field === 'children_count' ? parseInt(value) || 0 : value 
+            }
+          }
+        : data
+    ));
+  }, []);
+
   const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
     setIsCalculating(true);
     
@@ -111,6 +125,7 @@ export const usePayrollData = () => {
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
+    updateEmployeeProperty,
     calculateAllPayroll,
     setPayrollEntries
   };

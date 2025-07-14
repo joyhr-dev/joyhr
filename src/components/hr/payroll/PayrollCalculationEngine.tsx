@@ -28,7 +28,8 @@ export const PayrollCalculationEngine = ({
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
-    calculateAllPayroll
+    calculateAllPayroll,
+    updateEmployeeProperty
   } = usePayrollData();
 
   useEffect(() => {
@@ -137,6 +138,7 @@ export const PayrollCalculationEngine = ({
               onFieldChange={(field, value) => updateEmployeeField(data.employee.id, field, value)}
               onAllowanceChange={(type, value) => updateEmployeeAllowance(data.employee.id, type, value)}
               onDeductionChange={(type, value) => updateEmployeeDeduction(data.employee.id, type, value)}
+              onEmployeeFieldChange={(field, value) => updateEmployeeProperty(data.employee.id, field, value)}
             />
           ))}
           
