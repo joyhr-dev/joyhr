@@ -107,7 +107,7 @@ export class SOCSOService {
   }
 
   /**
-   * Calculate SOCSO contribution using table lookup based on age
+   * Calculate SOCSO contribution using table lookup only
    */
   static async calculateSOCSOContribution(
     salary: number,
@@ -117,16 +117,10 @@ export class SOCSOService {
     console.log(`   Salary: RM${salary}`);
     console.log(`   Date of Birth: ${dateOfBirth}`);
 
-    // SOCSO ceiling check - no contribution for wages > RM4,000
-    if (salary > 4000) {
-      console.log(`❌ SOCSO: Salary RM${salary} exceeds ceiling of RM4,000, no contribution`);
-      return { employee: 0, employer: 0, total: 0 };
-    }
-
     // Get appropriate SOCSO table based on age
     const tableName = this.getSOCSOCategoryTable(dateOfBirth);
 
-    // Lookup from table
+    // Lookup from table - no calculation logic, only table data
     const lookupResult = await this.lookupSOCSOContribution(tableName, salary);
     
     if (lookupResult) {
@@ -143,15 +137,12 @@ export class SOCSOService {
       };
     }
 
-    // Fallback to current calculation if table lookup fails
-    console.log(`⚠️ SOCSO table lookup failed, using fallback calculation`);
-    const { calculateSOCSO } = await import('@/utils/payroll/socso-calculations');
-    const employeeContribution = calculateSOCSO(salary);
-    
+    // No fallback calculation - return zero if no table data found
+    console.log(`⚠️ No SOCSO table data found for salary RM${salary} in ${tableName}`);
     return {
-      employee: employeeContribution,
-      employer: employeeContribution, // Assume same for fallback
-      total: employeeContribution * 2
+      employee: 0,
+      employer: 0,
+      total: 0
     };
   }
 }

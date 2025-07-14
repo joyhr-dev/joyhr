@@ -52,20 +52,13 @@ export class EISService {
   }
 
   /**
-   * Calculate EIS contribution using table lookup (applies to all ages)
+   * Calculate EIS contribution using table lookup only
    */
   static async calculateEISContribution(salary: number): Promise<{ employee: number; employer: number; total: number }> {
     console.log(`🔥 EIS Calculation Started:`);
     console.log(`   Salary: RM${salary}`);
 
-    // EIS ceiling check - contribution applies to wages ≤ RM4,000
-    if (salary > 4000) {
-      const ceiledSalary = 4000;
-      console.log(`⚠️ EIS: Salary RM${salary} exceeds ceiling, using RM${ceiledSalary} for calculation`);
-      salary = ceiledSalary;
-    }
-
-    // Lookup from table
+    // Lookup from table - no calculation logic, only table data
     const lookupResult = await this.lookupEISContribution(salary);
     
     if (lookupResult) {
@@ -81,17 +74,12 @@ export class EISService {
       };
     }
 
-    // Fallback to percentage calculation if table lookup fails
-    console.log(`⚠️ EIS table lookup failed, using fallback calculation`);
-    const rate = 0.002; // 0.2%
-    const employeeContribution = salary * rate;
-    const employerContribution = salary * rate;
-    
-    console.log(`🔄 EIS Fallback: 0.2% each for employee and employer of RM${salary}`);
+    // No fallback calculation - return zero if no table data found
+    console.log(`⚠️ No EIS table data found for salary RM${salary}`);
     return {
-      employee: Math.round(employeeContribution * 100) / 100,
-      employer: Math.round(employerContribution * 100) / 100,
-      total: Math.round((employeeContribution + employerContribution) * 100) / 100
+      employee: 0,
+      employer: 0,
+      total: 0
     };
   }
 }
