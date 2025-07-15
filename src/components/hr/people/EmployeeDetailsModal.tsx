@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,7 +25,8 @@ import {
   Save,
   X,
   Heart,
-  Users
+  Users,
+  Building2
 } from "lucide-react";
 import type { Employee } from "@/hooks/useEmployeeData";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
@@ -113,6 +115,40 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
     const result = await addTraining(trainingData);
     if (result.success && employee) {
       loadEmployeeData(employee.id);
+    }
+  };
+
+  const getEmployeeCategoryLabel = (category: string) => {
+    switch (category) {
+      case 'RESIDENT':
+        return 'Resident';
+      case 'NON_RESIDENT':
+        return 'Non-Resident';
+      case 'REP':
+        return 'Resident Expert Program (REP)';
+      case 'KNOWLEDGE_WORKER':
+        return 'Knowledge Worker';
+      case 'C_SUITE':
+        return 'C-Suite Executive';
+      default:
+        return 'Resident';
+    }
+  };
+
+  const getEmployeeCategoryDescription = (category: string) => {
+    switch (category) {
+      case 'RESIDENT':
+        return 'Malaysian citizen or permanent resident - standard tax rates apply';
+      case 'NON_RESIDENT':
+        return 'Non-resident foreigner - higher tax rates (30% multiplier)';
+      case 'REP':
+        return 'Resident Expert Program participant - 15% flat tax rate';
+      case 'KNOWLEDGE_WORKER':
+        return 'Knowledge worker with special tax incentives - 10% flat tax rate';
+      case 'C_SUITE':
+        return 'C-Suite executive - 20% multiplier on tax calculations';
+      default:
+        return 'Standard resident tax treatment';
     }
   };
 
@@ -430,13 +466,78 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
 
                   <Separator />
 
+                  <div className="space-y-4">
+                    <h3 className="font-medium text-lg flex items-center gap-2">
+                      <Building2 className="w-5 h-5" />
+                      Employee Category
+                    </h3>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="employee_category" className="text-sm font-medium">
+                          Tax Category
+                        </Label>
+                        <Select 
+                          value={editedEmployee.employee_category || 'RESIDENT'} 
+                          onValueChange={(value) => 
+                            isEditing && setEditedEmployee({
+                              ...editedEmployee, 
+                              employee_category: value as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE'
+                            })
+                          }
+                          disabled={!isEditing}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="RESIDENT">
+                              <div className="flex flex-col">
+                                <span className="font-medium">Resident</span>
+                                <span className="text-xs text-muted-foreground">Standard tax rates</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="NON_RESIDENT">
+                              <div className="flex flex-col">
+                                <span className="font-medium">Non-Resident</span>
+                                <span className="text-xs text-muted-foreground">Higher tax rates (30% multiplier)</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="REP">
+                              <div className="flex flex-col">
+                                <span className="font-medium">REP</span>
+                                <span className="text-xs text-muted-foreground">Resident Expert Program (15% flat tax)</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="KNOWLEDGE_WORKER">
+                              <div className="flex flex-col">
+                                <span className="font-medium">Knowledge Worker</span>
+                                <span className="text-xs text-muted-foreground">Special incentives (10% flat tax)</span>
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="C_SUITE">
+                              <div className="flex flex-col">
+                                <span className="font-medium">C-Suite</span>
+                                <span className="text-xs text-muted-foreground">Executive level (20% multiplier)</span>
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {getEmployeeCategoryDescription(editedEmployee.employee_category || 'RESIDENT')}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
                   <div className="bg-blue-50 p-4 rounded-lg">
                     <h4 className="font-medium text-blue-900 mb-2">Important Notes</h4>
                     <ul className="text-sm text-blue-800 space-y-1">
                       <li>• These settings are permanent and will persist unless manually changed</li>
                       <li>• Changes affect MTD tax calculations and statutory deductions</li>
                       <li>• Disability status provides additional tax relief benefits</li>
-                      <li>• Spouse working status affects tax category calculations</li>
+                      <li>• Employee category determines tax calculation method and rates</li>
                     </ul>
                   </div>
                 </CardContent>

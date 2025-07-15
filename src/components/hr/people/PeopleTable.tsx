@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eye, Search, Filter, Users, Building, Calendar, UserCheck, AlertCircle, Plus } from "lucide-react";
+import { Eye, Search, Filter, Users, Building, Calendar, UserCheck, AlertCircle, Plus, Building2 } from "lucide-react";
 import type { Employee } from "@/hooks/useEmployeeData";
 import { EmployeeDetailsModal } from "./EmployeeDetailsModal";
 
@@ -63,6 +63,40 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
         return <Calendar className="w-3 h-3" />;
       default:
         return null;
+    }
+  };
+
+  const getEmployeeCategoryColor = (category: string) => {
+    switch (category) {
+      case 'RESIDENT':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'NON_RESIDENT':
+        return 'bg-orange-50 text-orange-700 border-orange-200';
+      case 'REP':
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'KNOWLEDGE_WORKER':
+        return 'bg-green-50 text-green-700 border-green-200';
+      case 'C_SUITE':
+        return 'bg-red-50 text-red-700 border-red-200';
+      default:
+        return 'bg-gray-50 text-gray-700 border-gray-200';
+    }
+  };
+
+  const getEmployeeCategoryLabel = (category: string) => {
+    switch (category) {
+      case 'RESIDENT':
+        return 'Resident';
+      case 'NON_RESIDENT':
+        return 'Non-Resident';
+      case 'REP':
+        return 'REP';
+      case 'KNOWLEDGE_WORKER':
+        return 'Knowledge Worker';
+      case 'C_SUITE':
+        return 'C-Suite';
+      default:
+        return 'Resident';
     }
   };
 
@@ -221,6 +255,7 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                   <TableHead className="font-semibold text-gray-900">ID</TableHead>
                   <TableHead className="font-semibold text-gray-900">Position</TableHead>
                   <TableHead className="font-semibold text-gray-900">Department</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Category</TableHead>
                   <TableHead className="font-semibold text-gray-900">Start Date</TableHead>
                   <TableHead className="font-semibold text-gray-900">Status</TableHead>
                   <TableHead className="font-semibold text-gray-900 text-center">Actions</TableHead>
@@ -263,6 +298,12 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                       <TableCell className="py-4">
                         <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
                           {employee.department}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <Badge className={`${getEmployeeCategoryColor(employee.employee_category || 'RESIDENT')} border flex items-center space-x-1 w-fit`}>
+                          <Building2 className="w-3 h-3" />
+                          <span>{getEmployeeCategoryLabel(employee.employee_category || 'RESIDENT')}</span>
                         </Badge>
                       </TableCell>
                       <TableCell className="py-4">
