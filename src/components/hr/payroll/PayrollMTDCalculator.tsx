@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,7 +26,7 @@ interface Employee {
   remaining_months?: number;
   mtd_accumulated?: number;
   zakat_current_month?: number;
-  zakat_accumulated?: number;
+  zakat_accumulated_ytd?: number;
   epf_accumulated_ytd?: number;
   epf_monthly_contribution?: number;
 }
@@ -82,7 +81,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           remaining_months: employee.remaining_months || Math.max(0, 12 - currentMonth),
           mtd_accumulated: employee.mtd_accumulated || 0,
           zakat_current_month: employee.zakat_current_month || 0,
-          zakat_accumulated: employee.zakat_accumulated || 0,
+          zakat_accumulated_ytd: employee.zakat_accumulated_ytd || 0,
           epf_accumulated_ytd: employee.epf_accumulated_ytd || 0,
           epf_monthly_contribution: employee.epf_monthly_contribution || 0
         };

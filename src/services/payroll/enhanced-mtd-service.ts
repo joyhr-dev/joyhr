@@ -27,45 +27,6 @@ export interface EmployeeForMTD {
   mtd_accumulated_ytd?: number;
 }
 
-export interface MTDCalculationResult {
-  normal_mtd: number;
-  additional_mtd: number;
-  total_mtd: number;
-  estimated_annual_income: number;
-  taxable_income: number;
-  tax_bracket_used: string;
-  epf_calculation: {
-    current_epf: number;
-    ytd_epf: number;
-    remaining_epf_capacity: number;
-    future_epf_estimate: number;
-  };
-  breakdown: {
-    reliefs_applied: Record<string, number>;
-    months_remaining: number;
-    annual_tax: number;
-    remaining_tax: number;
-  };
-  // Enhanced result fields
-  gross_monthly_income: number;
-  chargeable_income: number;
-  annual_tax_liability: number;
-  effective_tax_rate: number;
-  relief_breakdown: {
-    individual_relief: number;
-    spouse_relief: number;
-    child_relief: number;
-    disabled_self_relief: number;
-    disabled_spouse_relief: number;
-    epf_relief: number;
-    life_insurance_relief: number;
-    total_applied: number;
-  };
-  zakat_monthly: number;
-  zakat_ytd: number;
-  calculation_notes: string[];
-}
-
 export interface TaxReliefConfig {
   individual: number;
   spouse: number;
@@ -89,16 +50,6 @@ export interface ProgressiveTaxBracket {
   chargeable_income_max: number | null;
   tax_rate: number;
   created_at: string;
-}
-
-export interface MTDCalculationInput {
-  employee: MTDEmployee;
-  month: number;
-  year: number;
-  current_gross_salary?: number;
-  bonus_this_month?: number;
-  allowances_this_month?: number;
-  other_benefits?: number;
 }
 
 export interface ComprehensiveMTDResult {
