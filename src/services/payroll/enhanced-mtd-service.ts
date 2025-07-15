@@ -25,6 +25,7 @@ export interface EmployeeForMTD {
   zakat_current_month?: number;
   zakat_accumulated_ytd?: number;
   mtd_accumulated_ytd?: number;
+  epf_monthly_contribution?: number;
 }
 
 export interface TaxReliefConfig {
