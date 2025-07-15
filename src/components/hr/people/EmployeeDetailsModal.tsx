@@ -27,7 +27,7 @@ import {
   Heart,
   Users
 } from "lucide-react";
-import type { Employee } from "@/hooks/useEmployeeData";
+import type { Employee } from "@/types/payroll";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
 import { EPFCategoryOverride } from "./EPFCategoryOverride";
 import { EmployeeSalaryTab } from "./EmployeeSalaryTab";
