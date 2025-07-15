@@ -56,6 +56,26 @@ export interface Employee {
   ytd_salary?: number;
   ytd_mtd?: number;
   months_worked?: number;
+  // Enhanced MTD fields - now using database fields directly
+  is_married?: boolean;
+  spouse_is_working?: boolean;
+  number_of_children?: number;
+  remaining_months?: number;
+  mtd_accumulated?: number;
+  epf_current_month?: number;
+  epf_accumulated_ytd?: number;
+  zakat_current_month?: number;
+  zakat_accumulated_ytd?: number;
+  mtd_accumulated_ytd?: number;
+  zakat_amount?: number; // Keep for backward compatibility
+  epf_monthly_contribution?: number; // Keep for backward compatibility
+  zakat_accumulated?: number; // Keep for backward compatibility
+  is_disabled?: boolean;
+  spouse_is_disabled?: boolean;
+  children_count?: number;
+  resident_status?: 'resident' | 'non_resident';
+  special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  tax_category?: 'KA1' | 'KA2' | 'KA3';
 }
 
 export interface EmployeeStats {
