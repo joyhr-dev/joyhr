@@ -960,9 +960,11 @@ export type Database = {
           emergency_contact_relation: string | null
           employee_id: string | null
           employment_type: string | null
+          epf_accumulated_ytd: number | null
           epf_age_group: string | null
           epf_category: string | null
           epf_category_override: boolean | null
+          epf_monthly_contribution: number | null
           epf_number: string | null
           epf_rate: number | null
           epf_registration_date: string | null
@@ -972,9 +974,11 @@ export type Database = {
           ic_number: string | null
           id: string
           is_disabled: boolean | null
+          is_married: boolean | null
           job_title: string
           marital_status: string | null
           months_worked: number | null
+          mtd_accumulated: number | null
           nationality: string | null
           passport_number: string | null
           phone: string | null
@@ -982,12 +986,14 @@ export type Database = {
           probation_period: number | null
           race: string | null
           religion: string | null
+          remaining_months: number | null
           reporting_manager: string | null
           resident_status: string | null
           socso_category: string | null
           socso_number: string | null
           special_category: string | null
           spouse_is_disabled: boolean | null
+          spouse_is_working: boolean | null
           start_date: string
           state: string | null
           statutory_notes: string | null
@@ -999,7 +1005,9 @@ export type Database = {
           year_to_date_mtd: number | null
           ytd_mtd: number | null
           ytd_salary: number | null
+          zakat_accumulated: number | null
           zakat_amount: number | null
+          zakat_current_month: number | null
         }
         Insert: {
           account_number?: string | null
@@ -1023,9 +1031,11 @@ export type Database = {
           emergency_contact_relation?: string | null
           employee_id?: string | null
           employment_type?: string | null
+          epf_accumulated_ytd?: number | null
           epf_age_group?: string | null
           epf_category?: string | null
           epf_category_override?: boolean | null
+          epf_monthly_contribution?: number | null
           epf_number?: string | null
           epf_rate?: number | null
           epf_registration_date?: string | null
@@ -1035,9 +1045,11 @@ export type Database = {
           ic_number?: string | null
           id?: string
           is_disabled?: boolean | null
+          is_married?: boolean | null
           job_title: string
           marital_status?: string | null
           months_worked?: number | null
+          mtd_accumulated?: number | null
           nationality?: string | null
           passport_number?: string | null
           phone?: string | null
@@ -1045,12 +1057,14 @@ export type Database = {
           probation_period?: number | null
           race?: string | null
           religion?: string | null
+          remaining_months?: number | null
           reporting_manager?: string | null
           resident_status?: string | null
           socso_category?: string | null
           socso_number?: string | null
           special_category?: string | null
           spouse_is_disabled?: boolean | null
+          spouse_is_working?: boolean | null
           start_date: string
           state?: string | null
           statutory_notes?: string | null
@@ -1062,7 +1076,9 @@ export type Database = {
           year_to_date_mtd?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          zakat_accumulated?: number | null
           zakat_amount?: number | null
+          zakat_current_month?: number | null
         }
         Update: {
           account_number?: string | null
@@ -1086,9 +1102,11 @@ export type Database = {
           emergency_contact_relation?: string | null
           employee_id?: string | null
           employment_type?: string | null
+          epf_accumulated_ytd?: number | null
           epf_age_group?: string | null
           epf_category?: string | null
           epf_category_override?: boolean | null
+          epf_monthly_contribution?: number | null
           epf_number?: string | null
           epf_rate?: number | null
           epf_registration_date?: string | null
@@ -1098,9 +1116,11 @@ export type Database = {
           ic_number?: string | null
           id?: string
           is_disabled?: boolean | null
+          is_married?: boolean | null
           job_title?: string
           marital_status?: string | null
           months_worked?: number | null
+          mtd_accumulated?: number | null
           nationality?: string | null
           passport_number?: string | null
           phone?: string | null
@@ -1108,12 +1128,14 @@ export type Database = {
           probation_period?: number | null
           race?: string | null
           religion?: string | null
+          remaining_months?: number | null
           reporting_manager?: string | null
           resident_status?: string | null
           socso_category?: string | null
           socso_number?: string | null
           special_category?: string | null
           spouse_is_disabled?: boolean | null
+          spouse_is_working?: boolean | null
           start_date?: string
           state?: string | null
           statutory_notes?: string | null
@@ -1125,7 +1147,9 @@ export type Database = {
           year_to_date_mtd?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          zakat_accumulated?: number | null
           zakat_amount?: number | null
+          zakat_current_month?: number | null
         }
         Relationships: [
           {

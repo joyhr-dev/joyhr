@@ -1,6 +1,6 @@
+
 import { supabase } from '@/integrations/supabase/client';
 
-// Enhanced employee interface for MTD calculations
 export interface EmployeeForMTD {
   id: string;
   basic_salary: number;
@@ -14,513 +14,400 @@ export interface EmployeeForMTD {
   ytd_salary: number;
   ytd_mtd: number;
   months_worked: number;
+  // New enhanced fields
+  is_married?: boolean;
+  spouse_is_working?: boolean;
+  remaining_months?: number;
+  mtd_accumulated?: number;
+  zakat_current_month?: number;
+  zakat_accumulated?: number;
+  epf_accumulated_ytd?: number;
+  epf_monthly_contribution?: number;
 }
 
-// Tax reliefs interface
-export interface TaxReliefs {
+export interface TaxRelief {
   individual: number;
   spouse: number;
   child: number;
   disabled_self: number;
   disabled_spouse: number;
   epf_cap: number;
+  life_insurance: number;
+  education: number;
+  medical: number;
+  parent_care: number;
+  equipment_purchase: number;
+  books_and_journals: number;
+  sports_equipment: number;
 }
 
-// MTD record interface
-export interface MTDRecord {
-  id?: string;
-  employee_id: string;
-  year: number;
-  month: number;
-  gross_salary: number;
-  additional_remuneration: number;
-  epf_contribution: number;
-  mtd_amount: number;
-  zakat_amount: number;
-  allowable_deductions: number;
-  ytd_gross: number;
-  ytd_epf: number;
-  ytd_mtd: number;
-  ytd_zakat: number;
-}
-
-export interface ComprehensiveMTDInput {
+export interface MTDCalculationInput {
   employee: EmployeeForMTD;
   month: number;
   year: number;
-  additional_remuneration?: number;
-  allowable_deductions?: number;
-  zakat_amount?: number;
+  current_gross_salary?: number;
+  bonus_this_month?: number;
+  allowances_this_month?: number;
+  other_benefits?: number;
 }
 
 export interface ComprehensiveMTDResult {
+  // Basic calculation results
+  gross_monthly_income: number;
+  estimated_annual_income: number;
+  
+  // Tax reliefs applied
+  total_reliefs: number;
+  relief_breakdown: {
+    individual_relief: number;
+    spouse_relief: number;
+    child_relief: number;
+    disabled_self_relief: number;
+    disabled_spouse_relief: number;
+    epf_relief: number;
+    life_insurance_relief: number;
+    total_applied: number;
+  };
+  
+  // Chargeable income and tax calculation
+  chargeable_income: number;
+  annual_tax_liability: number;
+  effective_tax_rate: number;
+  
+  // Monthly MTD calculation
+  monthly_mtd_required: number;
+  ytd_mtd_should_be: number;
+  mtd_adjustment: number;
+  
+  // Final MTD amounts
   normal_mtd: number;
   additional_mtd: number;
   total_mtd: number;
-  estimated_annual_income: number;
-  taxable_income: number;
+  
+  // Zakat calculation
+  zakat_monthly: number;
+  zakat_ytd: number;
+  
+  // Additional information
+  months_remaining: number;
   tax_bracket_used: string;
-  epf_calculation: {
-    current_epf: number;
-    ytd_epf: number;
-    remaining_epf_capacity: number;
-    future_epf_estimate: number;
-  };
-  breakdown: {
-    reliefs_applied: Record<string, number>;
-    months_remaining: number;
-    annual_tax: number;
-    remaining_tax: number;
-  };
+  calculation_notes: string[];
 }
 
 export class EnhancedMTDService {
   /**
-   * Calculate comprehensive MTD following LHDN 2025 guidelines
+   * Calculate comprehensive MTD using LHDN 2025 progressive tax structure
    */
-  static async calculateComprehensiveMTD(input: ComprehensiveMTDInput): Promise<ComprehensiveMTDResult> {
-    const { employee, month, year, additional_remuneration = 0, allowable_deductions = 0, zakat_amount = 0 } = input;
-
-    console.log(`🔥 Enhanced MTD Calculation Started for ${employee.id}:`);
-    console.log(`   Month: ${month}/${year}`);
-    console.log(`   Tax Category: ${employee.tax_category}`);
-    console.log(`   Basic Salary: RM${employee.basic_salary}`);
-
-    // Handle non-resident employees (flat 30% rate)
-    if (employee.resident_status === 'non_resident') {
-      return this.calculateNonResidentMTD(employee, additional_remuneration);
-    }
-
-    // Handle special categories
-    if (employee.special_category === 'REP') {
-      return this.calculateREPMTD(employee, month, year);
-    }
-
-    if (employee.special_category === 'KNOWLEDGE_WORKER') {
-      return this.calculateKnowledgeWorkerMTD(employee, month, year);
-    }
-
-    // Step 1: Get tax reliefs for the year
-    const reliefs = await this.getTaxReliefs(year);
+  static async calculateComprehensiveMTD(input: MTDCalculationInput): Promise<ComprehensiveMTDResult> {
+    console.log('🔥 Enhanced MTD Calculation Started (LHDN 2025)');
+    console.log('Employee:', input.employee.id);
+    console.log('Tax Category:', input.employee.tax_category);
+    console.log('Children Count:', input.employee.children_count);
     
-    // Step 2: Calculate remaining months
-    const n = 12 - month;
-    console.log(`📅 Remaining months (n): ${n}`);
-
-    // Step 3: Calculate EPF components
-    const epfCalculation = this.calculateEPFComponents(employee, reliefs.epf_cap, month);
+    const { employee, month, year } = input;
+    const monthsRemaining = Math.max(0, 12 - month);
+    const calculationNotes: string[] = [];
     
-    // Step 4: Calculate P value (annual taxable income)
-    const P = this.calculatePValue(employee, reliefs, epfCalculation, n, allowable_deductions);
+    // Step 1: Calculate current gross monthly income
+    const grossMonthlyIncome = this.calculateGrossMonthlyIncome(input);
+    calculationNotes.push(`Gross monthly income: RM${grossMonthlyIncome.toFixed(2)}`);
     
-    // Step 5: Get tax bracket and calculate MTD
-    const normalMTD = await this.calculateNormalMTD(P, employee.tax_category, n);
+    // Step 2: Estimate annual income
+    const estimatedAnnualIncome = this.estimateAnnualIncome(employee, grossMonthlyIncome, month);
+    calculationNotes.push(`Estimated annual income: RM${estimatedAnnualIncome.toFixed(2)}`);
     
-    // Step 6: Calculate additional remuneration MTD if applicable
-    const additionalMTD = additional_remuneration > 0 
-      ? await this.calculateAdditionalRemunerationMTD(employee, additional_remuneration, reliefs, month, year)
-      : 0;
-
-    // Step 7: Apply rounding rules (nearest RM0.05)
-    const roundedNormalMTD = this.applyRoundingRules(normalMTD);
-    const roundedAdditionalMTD = this.applyRoundingRules(additionalMTD);
-    const totalMTD = roundedNormalMTD + roundedAdditionalMTD;
-
+    // Step 3: Calculate tax reliefs
+    const reliefBreakdown = this.calculateTaxReliefs(employee, estimatedAnnualIncome);
+    const totalReliefs = reliefBreakdown.total_applied;
+    calculationNotes.push(`Total tax reliefs: RM${totalReliefs.toFixed(2)}`);
+    
+    // Step 4: Calculate chargeable income
+    const chargeableIncome = Math.max(0, estimatedAnnualIncome - totalReliefs);
+    calculationNotes.push(`Chargeable income: RM${chargeableIncome.toFixed(2)}`);
+    
+    // Step 5: Calculate annual tax liability using progressive brackets
+    const { annualTax, taxBracketUsed } = await this.calculateProgressiveTax(chargeableIncome, employee.resident_status);
+    const effectiveTaxRate = estimatedAnnualIncome > 0 ? (annualTax / estimatedAnnualIncome) * 100 : 0;
+    calculationNotes.push(`Annual tax liability: RM${annualTax.toFixed(2)} (${effectiveTaxRate.toFixed(2)}%)`);
+    
+    // Step 6: Calculate monthly MTD requirements
+    const monthlyMTDRequired = monthsRemaining > 0 ? annualTax / 12 : 0;
+    const ytdMTDShouldBe = (annualTax / 12) * month;
+    const mtdAdjustment = ytdMTDShouldBe - (employee.ytd_mtd || 0);
+    
+    // Step 7: Calculate final MTD amounts
+    const normalMTD = Math.max(0, monthlyMTDRequired);
+    const additionalMTD = Math.max(0, mtdAdjustment / Math.max(1, monthsRemaining));
+    const totalMTD = normalMTD + additionalMTD;
+    
+    calculationNotes.push(`Monthly MTD required: RM${monthlyMTDRequired.toFixed(2)}`);
+    calculationNotes.push(`Additional MTD adjustment: RM${additionalMTD.toFixed(2)}`);
+    
+    // Step 8: Calculate Zakat (if applicable)
+    const { monthlyZakat, ytdZakat } = this.calculateZakat(employee, grossMonthlyIncome, month);
+    
     return {
-      normal_mtd: roundedNormalMTD,
-      additional_mtd: roundedAdditionalMTD,
+      gross_monthly_income: grossMonthlyIncome,
+      estimated_annual_income: estimatedAnnualIncome,
+      total_reliefs: totalReliefs,
+      relief_breakdown: reliefBreakdown,
+      chargeable_income: chargeableIncome,
+      annual_tax_liability: annualTax,
+      effective_tax_rate: effectiveTaxRate,
+      monthly_mtd_required: monthlyMTDRequired,
+      ytd_mtd_should_be: ytdMTDShouldBe,
+      mtd_adjustment: mtdAdjustment,
+      normal_mtd: normalMTD,
+      additional_mtd: additionalMTD,
       total_mtd: totalMTD,
-      estimated_annual_income: P + this.calculateAppliedReliefs(employee, reliefs),
-      taxable_income: P,
-      tax_bracket_used: await this.getTaxBracketName(P),
-      epf_calculation: epfCalculation,
-      breakdown: {
-        reliefs_applied: this.getReliefsBreakdown(employee, reliefs),
-        months_remaining: n,
-        annual_tax: await this.calculateAnnualTax(P, employee.tax_category),
-        remaining_tax: await this.calculateRemainingTax(P, employee.tax_category, employee.ytd_mtd)
-      }
+      zakat_monthly: monthlyZakat,
+      zakat_ytd: ytdZakat,
+      months_remaining: monthsRemaining,
+      tax_bracket_used: taxBracketUsed,
+      calculation_notes: calculationNotes
     };
   }
-
+  
   /**
-   * Calculate EPF components following LHDN guidelines
+   * Calculate gross monthly income including all components
    */
-  private static calculateEPFComponents(employee: EmployeeForMTD, epfCap: number, currentMonth: number) {
-    const currentEPF = employee.basic_salary * (employee.epf_rate / 100);
-    const remainingEPFCapacity = Math.max(0, epfCap - employee.ytd_salary * (employee.epf_rate / 100));
-    const remainingMonths = 12 - currentMonth;
-    const futureEPFEstimate = remainingMonths > 0 
-      ? Math.min(currentEPF, remainingEPFCapacity / remainingMonths) 
-      : 0;
-
-    return {
-      current_epf: currentEPF,
-      ytd_epf: employee.ytd_salary * (employee.epf_rate / 100),
-      remaining_epf_capacity: remainingEPFCapacity,
-      future_epf_estimate: futureEPFEstimate
-    };
-  }
-
-  /**
-   * Calculate P value (annual taxable income) following LHDN formula
-   */
-  private static calculatePValue(
-    employee: EmployeeForMTD, 
-    reliefs: TaxReliefs, 
-    epfCalc: any, 
-    remainingMonths: number,
-    allowableDeductions: number
-  ): number {
-    // Past component: YTD gross - YTD EPF (capped)
-    const pastComponent = employee.ytd_salary - Math.min(epfCalc.ytd_epf, reliefs.epf_cap);
+  private static calculateGrossMonthlyIncome(input: MTDCalculationInput): number {
+    const { employee } = input;
+    let grossIncome = employee.basic_salary || 0;
     
-    // Current component: Current month salary - current EPF
-    const currentComponent = employee.basic_salary - epfCalc.current_epf;
-    
-    // Future component: (Future salary - future EPF) * remaining months
-    const futureComponent = (employee.basic_salary - epfCalc.future_epf_estimate) * remainingMonths;
-    
-    // Calculate total reliefs
-    const totalReliefs = this.calculateAppliedReliefs(employee, reliefs);
-    
-    // P = Past + Current + Future - Reliefs - Allowable Deductions
-    const P = pastComponent + currentComponent + futureComponent - totalReliefs - allowableDeductions;
-    
-    console.log(`📊 P Value Calculation:`);
-    console.log(`   Past Component: RM${pastComponent}`);
-    console.log(`   Current Component: RM${currentComponent}`);
-    console.log(`   Future Component: RM${futureComponent}`);
-    console.log(`   Total Reliefs: RM${totalReliefs}`);
-    console.log(`   Allowable Deductions: RM${allowableDeductions}`);
-    console.log(`   P Value: RM${P}`);
-
-    return Math.max(0, P);
-  }
-
-  /**
-   * Calculate applied reliefs based on employee category
-   */
-  private static calculateAppliedReliefs(employee: EmployeeForMTD, reliefs: TaxReliefs): number {
-    let totalReliefs = reliefs.individual;
-
-    // Add spouse relief for married categories
-    if (employee.tax_category === 'KA2') {
-      totalReliefs += reliefs.spouse;
+    // Add current month additions if provided
+    if (input.current_gross_salary) {
+      grossIncome = input.current_gross_salary;
     }
-
-    // Add child relief
-    totalReliefs += reliefs.child * employee.children_count;
-
-    // Add disability reliefs
+    
+    if (input.bonus_this_month) {
+      grossIncome += input.bonus_this_month;
+    }
+    
+    if (input.allowances_this_month) {
+      grossIncome += input.allowances_this_month;
+    }
+    
+    if (input.other_benefits) {
+      grossIncome += input.other_benefits;
+    }
+    
+    return grossIncome;
+  }
+  
+  /**
+   * Estimate annual income based on YTD and remaining months
+   */
+  private static estimateAnnualIncome(employee: EmployeeForMTD, grossMonthlyIncome: number, currentMonth: number): number {
+    const ytdSalary = employee.ytd_salary || 0;
+    const monthsRemaining = Math.max(0, 12 - currentMonth);
+    const projectedRemainingIncome = grossMonthlyIncome * monthsRemaining;
+    
+    return ytdSalary + projectedRemainingIncome;
+  }
+  
+  /**
+   * Calculate all applicable tax reliefs based on LHDN 2025 rates
+   */
+  private static calculateTaxReliefs(employee: EmployeeForMTD, estimatedAnnualIncome: number): any {
+    const reliefs: TaxRelief = {
+      individual: 9000,        // Individual relief RM9,000
+      spouse: 4000,           // Spouse relief RM4,000
+      child: 2000,            // Child relief RM2,000 per child
+      disabled_self: 7000,    // Disabled individual relief RM7,000
+      disabled_spouse: 6000,  // Disabled spouse relief RM6,000
+      epf_cap: 7000,          // EPF relief capped at RM7,000
+      life_insurance: 3000,   // Life insurance relief RM3,000
+      education: 7000,        // Education relief RM7,000
+      medical: 8000,          // Medical relief RM8,000
+      parent_care: 9000,      // Parent care relief RM9,000
+      equipment_purchase: 10000, // Equipment purchase relief RM10,000
+      books_and_journals: 1000,  // Books and journals RM1,000
+      sports_equipment: 500      // Sports equipment RM500
+    };
+    
+    let individualRelief = reliefs.individual;
+    let spouseRelief = 0;
+    let childRelief = 0;
+    let disabledSelfRelief = 0;
+    let disabledSpouseRelief = 0;
+    let epfRelief = 0;
+    let lifeInsuranceRelief = 0; // This would need to be calculated based on actual premiums
+    
+    // Individual relief (always applicable)
+    // Additional disabled relief for self
     if (employee.is_disabled) {
-      totalReliefs += reliefs.disabled_self;
+      disabledSelfRelief = reliefs.disabled_self;
     }
-
-    if (employee.spouse_is_disabled) {
-      totalReliefs += reliefs.disabled_spouse;
-    }
-
-    return totalReliefs;
-  }
-
-  /**
-   * Get reliefs breakdown for display
-   */
-  private static getReliefsBreakdown(employee: EmployeeForMTD, reliefs: TaxReliefs): Record<string, number> {
-    const breakdown: Record<string, number> = {
-      individual: reliefs.individual
-    };
-
+    
+    // Spouse relief (KA2 only - married with non-working spouse)
     if (employee.tax_category === 'KA2') {
-      breakdown.spouse = reliefs.spouse;
+      spouseRelief = reliefs.spouse;
+      
+      // Additional disabled spouse relief
+      if (employee.spouse_is_disabled) {
+        disabledSpouseRelief = reliefs.disabled_spouse;
+      }
     }
-
+    
+    // Child relief (all categories if children exist)
     if (employee.children_count > 0) {
-      breakdown.children = reliefs.child * employee.children_count;
+      childRelief = employee.children_count * reliefs.child;
     }
-
-    if (employee.is_disabled) {
-      breakdown.disabled_self = reliefs.disabled_self;
-    }
-
-    if (employee.spouse_is_disabled) {
-      breakdown.disabled_spouse = reliefs.disabled_spouse;
-    }
-
-    return breakdown;
-  }
-
-  /**
-   * Calculate normal MTD using tax brackets
-   */
-  private static async calculateNormalMTD(P: number, taxCategory: string, remainingMonths: number): Promise<number> {
-    if (P <= 0 || remainingMonths <= 0) return 0;
-
-    const { data: brackets } = await supabase
-      .from('tax_brackets')
-      .select('*')
-      .lte('min_income', P)
-      .or(`max_income.gte.${P},max_income.is.null`)
-      .order('min_income', { ascending: false })
-      .limit(1);
-
-    if (!brackets || brackets.length === 0) return 0;
-
-    const bracket = brackets[0];
     
-    // Use appropriate B value based on tax category
-    const BValue = taxCategory === 'KA2' ? (bracket.base_tax * 2) : bracket.base_tax; // Simplified - should use actual B_KA2 values
+    // EPF relief (based on actual EPF contributions, capped at RM7,000)
+    const estimatedAnnualEPF = (estimatedAnnualIncome * (employee.epf_rate / 100));
+    epfRelief = Math.min(estimatedAnnualEPF, reliefs.epf_cap);
     
-    // MTD = ((P - M) * R + B) / (n + 1)
-    const MTD = ((P - bracket.excess_over) * (bracket.rate / 100) + BValue) / (remainingMonths + 1);
+    const totalApplied = individualRelief + spouseRelief + childRelief + 
+                        disabledSelfRelief + disabledSpouseRelief + epfRelief + lifeInsuranceRelief;
     
-    return Math.max(0, MTD);
-  }
-
-  /**
-   * Calculate additional remuneration MTD (Page 12-14)
-   */
-  private static async calculateAdditionalRemunerationMTD(
-    employee: EmployeeForMTD,
-    additionalAmount: number,
-    reliefs: TaxReliefs,
-    month: number,
-    year: number
-  ): Promise<number> {
-    // Implement 5-step process from LHDN Page 12
-    // This is a simplified version - full implementation would follow LHDN's complex additional remuneration calculation
-    const annualizedAdditional = additionalAmount * 12;
-    const additionalTaxableIncome = annualizedAdditional - reliefs.individual * 0.1; // Simplified
-    
-    if (additionalTaxableIncome <= 0) return 0;
-    
-    // Apply same tax bracket logic but for additional income
-    return await this.calculateNormalMTD(additionalTaxableIncome, employee.tax_category, 1) * 0.5; // Simplified
-  }
-
-  /**
-   * Handle non-resident employees (flat 30% rate)
-   */
-  private static async calculateNonResidentMTD(employee: EmployeeForMTD, additionalRemuneration: number): Promise<ComprehensiveMTDResult> {
-    const totalIncome = employee.basic_salary + additionalRemuneration;
-    const mtdAmount = totalIncome * 0.30; // Flat 30% for non-residents
-
     return {
-      normal_mtd: mtdAmount,
-      additional_mtd: 0,
-      total_mtd: mtdAmount,
-      estimated_annual_income: totalIncome * 12,
-      taxable_income: totalIncome * 12,
-      tax_bracket_used: 'Non-Resident (30%)',
-      epf_calculation: {
-        current_epf: 0,
-        ytd_epf: 0,
-        remaining_epf_capacity: 0,
-        future_epf_estimate: 0
-      },
-      breakdown: {
-        reliefs_applied: {},
-        months_remaining: 0,
-        annual_tax: mtdAmount * 12,
-        remaining_tax: mtdAmount * 12
+      individual_relief: individualRelief,
+      spouse_relief: spouseRelief,
+      child_relief: childRelief,
+      disabled_self_relief: disabledSelfRelief,
+      disabled_spouse_relief: disabledSpouseRelief,
+      epf_relief: epfRelief,
+      life_insurance_relief: lifeInsuranceRelief,
+      total_applied: totalApplied
+    };
+  }
+  
+  /**
+   * Calculate progressive tax using LHDN 2025 tax brackets
+   */
+  private static async calculateProgressiveTax(chargeableIncome: number, residentStatus: string): Promise<{ annualTax: number; taxBracketUsed: string }> {
+    console.log('🧮 Progressive Tax Calculation for chargeable income:', chargeableIncome);
+    
+    try {
+      const { data: brackets, error } = await supabase
+        .from('mtd_tax_brackets_2025')
+        .select('*')
+        .eq('rate_type', 'annual')
+        .order('chargeable_income_min', { ascending: true });
+      
+      if (error) {
+        console.error('Error fetching tax brackets:', error);
+        throw error;
       }
-    };
-  }
-
-  /**
-   * Handle REP employees (Page 14-18)
-   */
-  private static async calculateREPMTD(employee: EmployeeForMTD, month: number, year: number): Promise<ComprehensiveMTDResult> {
-    // REP rate is typically 15% with specific rebates
-    const repRate = 0.15;
-    const mtdAmount = employee.basic_salary * repRate;
-
-    return {
-      normal_mtd: mtdAmount,
-      additional_mtd: 0,
-      total_mtd: mtdAmount,
-      estimated_annual_income: employee.basic_salary * 12,
-      taxable_income: employee.basic_salary * 12,
-      tax_bracket_used: 'REP (15%)',
-      epf_calculation: {
-        current_epf: 0,
-        ytd_epf: 0,
-        remaining_epf_capacity: 0,
-        future_epf_estimate: 0
-      },
-      breakdown: {
-        reliefs_applied: {},
-        months_remaining: 12 - month,
-        annual_tax: mtdAmount * 12,
-        remaining_tax: mtdAmount * (12 - month)
+      
+      let totalTax = 0;
+      let applicableBracket = '0%';
+      
+      // Non-residents have different tax structure (flat 30% for most income levels)
+      if (residentStatus === 'non_resident') {
+        totalTax = chargeableIncome * 0.30; // 30% flat rate for non-residents
+        applicableBracket = '30% (Non-Resident)';
+        console.log(`Non-resident tax: ${chargeableIncome} × 30% = RM${totalTax.toFixed(2)}`);
+        return { annualTax: totalTax, taxBracketUsed: applicableBracket };
       }
-    };
-  }
-
-  /**
-   * Handle Knowledge Worker employees
-   */
-  private static async calculateKnowledgeWorkerMTD(employee: EmployeeForMTD, month: number, year: number): Promise<ComprehensiveMTDResult> {
-    // Knowledge workers may have special rates or exemptions
-    // This is a placeholder - actual implementation would depend on specific LHDN guidelines
-    const specialRate = 0.10; // Example 10% rate
-    const mtdAmount = employee.basic_salary * specialRate;
-
-    return {
-      normal_mtd: mtdAmount,
-      additional_mtd: 0,
-      total_mtd: mtdAmount,
-      estimated_annual_income: employee.basic_salary * 12,
-      taxable_income: employee.basic_salary * 12,
-      tax_bracket_used: 'Knowledge Worker (10%)',
-      epf_calculation: {
-        current_epf: 0,
-        ytd_epf: 0,
-        remaining_epf_capacity: 0,
-        future_epf_estimate: 0
-      },
-      breakdown: {
-        reliefs_applied: {},
-        months_remaining: 12 - month,
-        annual_tax: mtdAmount * 12,
-        remaining_tax: mtdAmount * (12 - month)
-      }
-    };
-  }
-
-  /**
-   * Apply LHDN rounding rules (nearest RM0.05)
-   */
-  private static applyRoundingRules(amount: number): number {
-    return Math.round(amount * 20) / 20;
-  }
-
-  /**
-   * Get tax reliefs for a specific year
-   */
-  private static async getTaxReliefs(year: number): Promise<TaxReliefs> {
-    const { data } = await supabase
-      .from('tax_reliefs')
-      .select('*')
-      .eq('year', year);
-
-    const reliefs: TaxReliefs = {
-      individual: 9000,
-      spouse: 4000,
-      child: 2000,
-      disabled_self: 7000,
-      disabled_spouse: 6000,
-      epf_cap: 4000
-    };
-
-    if (data) {
-      data.forEach(relief => {
-        switch (relief.relief_type) {
-          case 'individual':
-            reliefs.individual = relief.amount;
-            break;
-          case 'spouse':
-            reliefs.spouse = relief.amount;
-            break;
-          case 'child':
-            reliefs.child = relief.amount;
-            break;
-          case 'disabled_self':
-            reliefs.disabled_self = relief.amount;
-            break;
-          case 'disabled_spouse':
-            reliefs.disabled_spouse = relief.amount;
-            break;
-          case 'epf_cap':
-            reliefs.epf_cap = relief.amount;
-            break;
+      
+      // Progressive tax calculation for residents
+      for (const bracket of brackets || []) {
+        const minIncome = bracket.chargeable_income_min;
+        const maxIncome = bracket.chargeable_income_max;
+        const rate = bracket.tax_rate / 100;
+        
+        if (chargeableIncome <= minIncome) {
+          break;
         }
-      });
+        
+        let taxableInThisBracket = 0;
+        
+        if (maxIncome === null) {
+          // Highest bracket (no upper limit)
+          taxableInThisBracket = chargeableIncome - minIncome;
+          applicableBracket = `${bracket.tax_rate}% (Highest Bracket)`;
+        } else {
+          // Calculate taxable amount within this bracket range
+          const upperLimit = Math.min(chargeableIncome, maxIncome);
+          taxableInThisBracket = upperLimit - minIncome;
+          applicableBracket = `${bracket.tax_rate}%`;
+        }
+        
+        if (taxableInThisBracket > 0) {
+          const taxFromThisBracket = taxableInThisBracket * rate;
+          totalTax += taxFromThisBracket;
+          
+          console.log(`Bracket ${bracket.tax_rate}% (RM${minIncome.toLocaleString()} - ${maxIncome ? `RM${maxIncome.toLocaleString()}` : 'No Limit'}): RM${taxableInThisBracket.toLocaleString()} × ${bracket.tax_rate}% = RM${taxFromThisBracket.toFixed(2)}`);
+        }
+      }
+      
+      console.log(`Total Progressive Tax: RM${totalTax.toFixed(2)} at ${applicableBracket}`);
+      return { annualTax: totalTax, taxBracketUsed: applicableBracket };
+      
+    } catch (error) {
+      console.error('Error in progressive tax calculation:', error);
+      // Fallback calculation
+      const fallbackRate = chargeableIncome > 100000 ? 0.28 : chargeableIncome > 50000 ? 0.21 : 0.08;
+      const fallbackTax = chargeableIncome * fallbackRate;
+      return { annualTax: fallbackTax, taxBracketUsed: `${fallbackRate * 100}% (Fallback)` };
     }
-
-    return reliefs;
   }
-
+  
   /**
-   * Get tax bracket name for display
+   * Calculate Zakat for Muslim employees
    */
-  private static async getTaxBracketName(taxableIncome: number): Promise<string> {
-    const { data } = await supabase
-      .from('tax_brackets')
-      .select('category, min_income, max_income')
-      .lte('min_income', taxableIncome)
-      .or(`max_income.gte.${taxableIncome},max_income.is.null`)
-      .order('min_income', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (data) {
-      const maxIncome = data.max_income ? `RM${data.max_income.toLocaleString()}` : 'No Limit';
-      return `${data.category} (RM${data.min_income.toLocaleString()} - ${maxIncome})`;
-    }
-
-    return 'No bracket found';
-  }
-
-  /**
-   * Calculate annual tax for a given taxable income
-   */
-  private static async calculateAnnualTax(taxableIncome: number, taxCategory: string): Promise<number> {
-    const { data } = await supabase
-      .from('tax_brackets')
-      .select('*')
-      .lte('min_income', taxableIncome)
-      .or(`max_income.gte.${taxableIncome},max_income.is.null`)
-      .order('min_income', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (!data) return 0;
-
-    const excessIncome = Math.max(0, taxableIncome - data.excess_over);
-    const baseTax = taxCategory === 'KA2' ? (data.base_tax * 2) : data.base_tax; // Simplified
+  private static calculateZakat(employee: EmployeeForMTD, grossMonthlyIncome: number, currentMonth: number): { monthlyZakat: number; ytdZakat: number } {
+    // Zakat calculation (simplified - typically 2.5% of annual income above nisab)
+    // This should be enhanced based on actual Zakat rules
+    const zakatRate = 0.025; // 2.5%
+    const nisabThreshold = 4000; // Monthly nisab threshold (simplified)
     
-    return baseTax + (excessIncome * (data.rate / 100));
-  }
-
-  /**
-   * Calculate remaining tax to be deducted
-   */
-  private static async calculateRemainingTax(taxableIncome: number, taxCategory: string, ytdMTD: number): Promise<number> {
-    const annualTax = await this.calculateAnnualTax(taxableIncome, taxCategory);
-    return Math.max(0, annualTax - ytdMTD);
-  }
-
-  /**
-   * Save MTD record to database
-   */
-  static async saveMTDRecord(record: Omit<MTDRecord, 'id'>): Promise<boolean> {
-    const { error } = await supabase
-      .from('mtd_records')
-      .upsert(record, {
-        onConflict: 'employee_id,year,month'
-      });
-
-    return !error;
-  }
-
-  /**
-   * Get MTD records for an employee
-   */
-  static async getMTDRecords(employeeId: string, year: number): Promise<MTDRecord[]> {
-    const { data, error } = await supabase
-      .from('mtd_records')
-      .select('*')
-      .eq('employee_id', employeeId)
-      .eq('year', year)
-      .order('month', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching MTD records:', error);
-      return [];
+    let monthlyZakat = 0;
+    if (grossMonthlyIncome > nisabThreshold) {
+      monthlyZakat = (grossMonthlyIncome - nisabThreshold) * zakatRate;
     }
-
-    return data || [];
+    
+    const ytdZakat = monthlyZakat * currentMonth + (employee.zakat_accumulated || 0);
+    
+    return { monthlyZakat, ytdZakat };
+  }
+  
+  /**
+   * Get employee tax profile for MTD calculation
+   */
+  static async getEmployeeTaxProfile(employeeId: string): Promise<EmployeeForMTD | null> {
+    const { data, error } = await supabase
+      .from('employees')
+      .select('*')
+      .eq('id', employeeId)
+      .single();
+    
+    if (error) {
+      console.error('Error fetching employee tax profile:', error);
+      return null;
+    }
+    
+    return data as EmployeeForMTD;
+  }
+  
+  /**
+   * Update employee MTD records
+   */
+  static async updateEmployeeMTDRecord(employeeId: string, mtdResult: ComprehensiveMTDResult, month: number, year: number): Promise<boolean> {
+    try {
+      const { error } = await supabase
+        .from('employees')
+        .update({
+          ytd_mtd: mtdResult.ytd_mtd_should_be,
+          zakat_accumulated: mtdResult.zakat_ytd,
+          mtd_accumulated: mtdResult.ytd_mtd_should_be,
+          remaining_months: mtdResult.months_remaining,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', employeeId);
+      
+      if (error) {
+        console.error('Error updating employee MTD record:', error);
+        return false;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Error updating employee MTD record:', error);
+      return false;
+    }
   }
 }

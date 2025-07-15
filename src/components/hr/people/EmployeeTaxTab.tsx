@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,15 @@ interface Employee {
   ytd_mtd: number;
   months_worked: number;
   zakat_amount: number;
+  // Enhanced fields
+  is_married?: boolean;
+  spouse_is_working?: boolean;
+  remaining_months?: number;
+  mtd_accumulated?: number;
+  zakat_current_month?: number;
+  zakat_accumulated?: number;
+  epf_accumulated_ytd?: number;
+  epf_monthly_contribution?: number;
 }
 
 interface EmployeeTaxTabProps {
@@ -60,7 +70,16 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
           resident_status: formData.resident_status,
           special_category: formData.special_category,
           epf_rate: formData.epf_rate,
-          zakat_amount: formData.zakat_amount
+          zakat_amount: formData.zakat_amount,
+          // Enhanced fields
+          is_married: formData.is_married,
+          spouse_is_working: formData.spouse_is_working,
+          remaining_months: formData.remaining_months,
+          mtd_accumulated: formData.mtd_accumulated,
+          zakat_current_month: formData.zakat_current_month,
+          zakat_accumulated: formData.zakat_accumulated,
+          epf_accumulated_ytd: formData.epf_accumulated_ytd,
+          epf_monthly_contribution: formData.epf_monthly_contribution
         })
         .eq('id', employee.id);
 
@@ -101,7 +120,16 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
     epf_rate: formData.epf_rate,
     ytd_salary: formData.ytd_salary,
     ytd_mtd: formData.ytd_mtd,
-    months_worked: formData.months_worked
+    months_worked: formData.months_worked,
+    // Enhanced fields
+    is_married: formData.is_married,
+    spouse_is_working: formData.spouse_is_working,
+    remaining_months: formData.remaining_months,
+    mtd_accumulated: formData.mtd_accumulated,
+    zakat_current_month: formData.zakat_current_month,
+    zakat_accumulated: formData.zakat_accumulated,
+    epf_accumulated_ytd: formData.epf_accumulated_ytd,
+    epf_monthly_contribution: formData.epf_monthly_contribution
   };
 
   return (
@@ -109,7 +137,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
       <Tabs defaultValue="profile" className="space-y-4">
         <TabsList>
           <TabsTrigger value="profile">Tax Profile</TabsTrigger>
-          <TabsTrigger value="calculator">MTD Calculator</TabsTrigger>
+          <TabsTrigger value="calculator">Enhanced MTD Calculator</TabsTrigger>
           <TabsTrigger value="history">Tax History</TabsTrigger>
         </TabsList>
 
@@ -119,7 +147,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <User className="h-5 w-5" />
-                  Tax Profile - {employee.full_name}
+                  Enhanced Tax Profile - {employee.full_name}
                 </CardTitle>
                 <div className="flex gap-2">
                   {isEditing ? (
@@ -140,7 +168,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Basic Salary & Category */}
+              {/* Basic Tax Information */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="basic_salary">Basic Salary (RM)</Label>
@@ -170,9 +198,9 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="KA1">KA1 - Single</SelectItem>
-                        <SelectItem value="KA2">KA2 - Married</SelectItem>
-                        <SelectItem value="KA3">KA3 - Married (Working Spouse)</SelectItem>
+                        <SelectItem value="KA1">KA1 - Single/Widow/Divorcee</SelectItem>
+                        <SelectItem value="KA2">KA2 - Married (spouse not working)</SelectItem>
+                        <SelectItem value="KA3">KA3 - Married (spouse working)</SelectItem>
                       </SelectContent>
                     </Select>
                   ) : (
@@ -202,94 +230,94 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
 
               <Separator />
 
-              {/* Status & Categories */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <h3 className="font-medium">Employment Status</h3>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="resident_status">Residency Status</Label>
-                    {isEditing ? (
-                      <Select 
-                        value={formData.resident_status} 
-                        onValueChange={(value) => setFormData({ ...formData, resident_status: value as 'resident' | 'non_resident' })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="resident">Resident</SelectItem>
-                          <SelectItem value="non_resident">Non-Resident</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <div className="h-10 flex items-center">
-                        <Badge variant={formData.resident_status === 'resident' ? 'default' : 'destructive'}>
-                          {formData.resident_status}
-                        </Badge>
+              {/* Enhanced Marriage and Family Status */}
+              <div className="space-y-4">
+                <h3 className="font-medium">Marriage and Family Status</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="is_married"
+                        checked={formData.is_married}
+                        onCheckedChange={(checked) => isEditing && setFormData({ ...formData, is_married: checked })}
+                        disabled={!isEditing}
+                      />
+                      <Label htmlFor="is_married">Married</Label>
+                    </div>
+
+                    {formData.is_married && (
+                      <div className="flex items-center space-x-2 ml-6">
+                        <Switch
+                          id="spouse_is_working"
+                          checked={formData.spouse_is_working}
+                          onCheckedChange={(checked) => isEditing && setFormData({ ...formData, spouse_is_working: checked })}
+                          disabled={!isEditing}
+                        />
+                        <Label htmlFor="spouse_is_working">Spouse is working</Label>
                       </div>
                     )}
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="special_category">Special Category</Label>
-                    {isEditing ? (
-                      <Select 
-                        value={formData.special_category || ''} 
-                        onValueChange={(value) => setFormData({ 
-                          ...formData, 
-                          special_category: value === '' ? null : value as 'REP' | 'KNOWLEDGE_WORKER' 
-                        })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="None" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="">None</SelectItem>
-                          <SelectItem value="REP">REP (Resident Expert Program)</SelectItem>
-                          <SelectItem value="KNOWLEDGE_WORKER">Knowledge Worker</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <div className="h-10 flex items-center">
-                        {formData.special_category ? (
-                          <Badge variant="outline">{formData.special_category}</Badge>
-                        ) : (
-                          <span className="text-muted-foreground">None</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="is_disabled"
+                        checked={formData.is_disabled}
+                        onCheckedChange={(checked) => isEditing && setFormData({ ...formData, is_disabled: checked })}
+                        disabled={!isEditing}
+                      />
+                      <Label htmlFor="is_disabled">Employee is disabled (Additional RM7,000 relief)</Label>
+                    </div>
 
-                <div className="space-y-4">
-                  <h3 className="font-medium">Personal Information</h3>
-                  
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="is_disabled"
-                      checked={formData.is_disabled}
-                      onCheckedChange={(checked) => isEditing && setFormData({ ...formData, is_disabled: checked })}
-                      disabled={!isEditing}
-                    />
-                    <Label htmlFor="is_disabled">Employee is disabled (Additional RM7,000 relief)</Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="spouse_is_disabled"
-                      checked={formData.spouse_is_disabled}
-                      onCheckedChange={(checked) => isEditing && setFormData({ ...formData, spouse_is_disabled: checked })}
-                      disabled={!isEditing || formData.tax_category === 'KA1'}
-                    />
-                    <Label htmlFor="spouse_is_disabled">Spouse is disabled (Additional RM6,000 relief)</Label>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="spouse_is_disabled"
+                        checked={formData.spouse_is_disabled}
+                        onCheckedChange={(checked) => isEditing && setFormData({ ...formData, spouse_is_disabled: checked })}
+                        disabled={!isEditing || !formData.is_married}
+                      />
+                      <Label htmlFor="spouse_is_disabled">Spouse is disabled (Additional RM6,000 relief)</Label>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <Separator />
 
-              {/* EPF & Other Deductions */}
+              {/* Enhanced Year-to-Date Information */}
+              <div className="space-y-4">
+                <h3 className="font-medium">Year-to-Date Summary</h3>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="space-y-2">
+                    <Label>YTD Salary</Label>
+                    <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                      RM{formData.ytd_salary.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>YTD MTD</Label>
+                    <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                      RM{formData.ytd_mtd.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Months Worked</Label>
+                    <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                      {formData.months_worked}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Remaining Months</Label>
+                    <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                      {formData.remaining_months || 0}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Enhanced EPF and Zakat Information */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="epf_rate">EPF Rate (%)</Label>
@@ -311,6 +339,20 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                 </div>
 
                 <div className="space-y-2">
+                  <Label>EPF YTD Accumulated</Label>
+                  <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                    RM{(formData.epf_accumulated_ytd || 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Monthly EPF Contribution</Label>
+                  <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                    RM{(formData.epf_monthly_contribution || 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="zakat_amount">Monthly Zakat (RM)</Label>
                   {isEditing ? (
                     <Input
@@ -329,29 +371,76 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Current EPF Contribution</Label>
+                  <Label>Zakat YTD Accumulated</Label>
                   <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                    RM{(formData.basic_salary * formData.epf_rate / 100).toFixed(2)}
+                    RM{(formData.zakat_accumulated || 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>MTD Accumulated</Label>
+                  <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
+                    RM{(formData.mtd_accumulated || 0).toFixed(2)}
                   </div>
                 </div>
               </div>
 
-              {/* YTD Summary */}
-              <div className="bg-muted/50 p-4 rounded-lg">
-                <h3 className="font-medium mb-3">Year-to-Date Summary</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                  <div>
-                    <span className="text-muted-foreground">YTD Salary:</span>
-                    <p className="font-medium">RM{formData.ytd_salary.toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">YTD MTD:</span>
-                    <p className="font-medium">RM{formData.ytd_mtd.toFixed(2)}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Months Worked:</span>
-                    <p className="font-medium">{formData.months_worked}</p>
-                  </div>
+              <Separator />
+
+              {/* Residency and Special Categories */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="resident_status">Residency Status</Label>
+                  {isEditing ? (
+                    <Select 
+                      value={formData.resident_status} 
+                      onValueChange={(value) => setFormData({ ...formData, resident_status: value as 'resident' | 'non_resident' })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="resident">Resident</SelectItem>
+                        <SelectItem value="non_resident">Non-Resident</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="h-10 flex items-center">
+                      <Badge variant={formData.resident_status === 'resident' ? 'default' : 'destructive'}>
+                        {formData.resident_status}
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="special_category">Special Category</Label>
+                  {isEditing ? (
+                    <Select 
+                      value={formData.special_category || ''} 
+                      onValueChange={(value) => setFormData({ 
+                        ...formData, 
+                        special_category: value === '' ? null : value as 'REP' | 'KNOWLEDGE_WORKER' 
+                      })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="None" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="REP">REP (Resident Expert Program)</SelectItem>
+                        <SelectItem value="KNOWLEDGE_WORKER">Knowledge Worker</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="h-10 flex items-center">
+                      {formData.special_category ? (
+                        <Badge variant="outline">{formData.special_category}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">None</span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -363,14 +452,14 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calculator className="h-5 w-5" />
-                MTD Calculator
+                Enhanced MTD Calculator (LHDN 2025)
               </CardTitle>
             </CardHeader>
             <CardContent>
               <MTDCalculator 
                 employee={employeeForMTD}
                 onCalculationComplete={(result) => {
-                  console.log('MTD Calculation Result:', result);
+                  console.log('Enhanced MTD Calculation Result:', result);
                 }}
               />
             </CardContent>
@@ -382,14 +471,14 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                Tax Calculation History
+                Enhanced Tax Calculation History
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
                 <TrendingUp className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Tax calculation history will be displayed here.</p>
-                <p className="text-sm">This feature will show monthly MTD calculations and annual summaries.</p>
+                <p>Enhanced tax calculation history will be displayed here.</p>
+                <p className="text-sm">This feature will show monthly MTD calculations with progressive tax breakdown and annual summaries using LHDN 2025 structure.</p>
               </div>
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+
 // MTD calculation types for LHDN 2025 compliance
 
 export interface MTDEmployee {
@@ -13,6 +14,15 @@ export interface MTDEmployee {
   ytd_salary: number;
   ytd_mtd: number;
   months_worked: number;
+  // Enhanced fields for comprehensive calculation
+  is_married?: boolean;
+  spouse_is_working?: boolean;
+  remaining_months?: number;
+  mtd_accumulated?: number;
+  zakat_current_month?: number;
+  zakat_accumulated?: number;
+  epf_accumulated_ytd?: number;
+  epf_monthly_contribution?: number;
 }
 
 export interface MTDCalculationResult {
@@ -34,6 +44,24 @@ export interface MTDCalculationResult {
     annual_tax: number;
     remaining_tax: number;
   };
+  // Enhanced result fields
+  gross_monthly_income: number;
+  chargeable_income: number;
+  annual_tax_liability: number;
+  effective_tax_rate: number;
+  relief_breakdown: {
+    individual_relief: number;
+    spouse_relief: number;
+    child_relief: number;
+    disabled_self_relief: number;
+    disabled_spouse_relief: number;
+    epf_relief: number;
+    life_insurance_relief: number;
+    total_applied: number;
+  };
+  zakat_monthly: number;
+  zakat_ytd: number;
+  calculation_notes: string[];
 }
 
 export interface TaxReliefConfig {
@@ -43,4 +71,30 @@ export interface TaxReliefConfig {
   disabled_self: number;
   disabled_spouse: number;
   epf_cap: number;
+  life_insurance: number;
+  education: number;
+  medical: number;
+  parent_care: number;
+  equipment_purchase: number;
+  books_and_journals: number;
+  sports_equipment: number;
+}
+
+export interface ProgressiveTaxBracket {
+  id: number;
+  rate_type: 'annual' | 'monthly';
+  chargeable_income_min: number;
+  chargeable_income_max: number | null;
+  tax_rate: number;
+  created_at: string;
+}
+
+export interface MTDCalculationInput {
+  employee: MTDEmployee;
+  month: number;
+  year: number;
+  current_gross_salary?: number;
+  bonus_this_month?: number;
+  allowances_this_month?: number;
+  other_benefits?: number;
 }
