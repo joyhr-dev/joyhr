@@ -1,5 +1,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
+import { ConfigurableMTDService } from './configurable-mtd-service';
 
 export interface TaxBracket2025 {
   id: number;
@@ -40,183 +41,107 @@ export interface MTDCalculationResult {
 
 export class MTDService {
   /**
-   * Calculate MTD based on LHDN 2025 tax brackets and employee salary data
+   * Calculate MTD using the new configurable tax brackets system
    */
   static async calculateMTD(input: MTDCalculationInput): Promise<MTDCalculationResult> {
-    console.log(`🔥 MTD Calculation Started (LHDN 2025):`);
-    console.log(`   Current Month Salary: RM${input.current_month_salary}`);
-    console.log(`   YTD Salary: RM${input.ytd_salary}`);
-    console.log(`   YTD MTD: RM${input.ytd_mtd}`);
-    console.log(`   Months Worked: ${input.months_worked}`);
-
-    const totalMonthsInYear = input.total_months_in_year || 12;
-    const monthsRemaining = Math.max(0, totalMonthsInYear - input.months_worked);
-
-    // Step 1: Estimate annual salary
-    const projectedRemainingMonthsSalary = monthsRemaining * input.current_month_salary;
-    const estimatedAnnualSalary = input.ytd_salary + projectedRemainingMonthsSalary;
-
-    console.log(`📊 Annual Salary Estimation:`);
-    console.log(`   YTD Salary: RM${input.ytd_salary}`);
-    console.log(`   Remaining Months: ${monthsRemaining}`);
-    console.log(`   Projected Remaining Salary: RM${projectedRemainingMonthsSalary}`);
-    console.log(`   Estimated Annual Salary: RM${estimatedAnnualSalary}`);
-
-    // Step 2: Calculate annual tax using progressive tax brackets
-    const annualTax = await this.calculateProgressiveTax(estimatedAnnualSalary);
-
-    console.log(`💰 Tax Calculation:`);
-    console.log(`   Annual Tax: RM${annualTax}`);
-
-    // Step 3: Calculate remaining tax to be deducted
-    const remainingTax = Math.max(0, annualTax - input.ytd_mtd);
-
-    console.log(`🎯 Remaining Tax:`);
-    console.log(`   Annual Tax: RM${annualTax}`);
-    console.log(`   YTD MTD Deducted: RM${input.ytd_mtd}`);
-    console.log(`   Remaining Tax: RM${remainingTax}`);
-
-    // Step 4: Calculate monthly MTD
-    const monthlyMTD = monthsRemaining > 0 ? remainingTax / monthsRemaining : 0;
-
-    console.log(`📅 Monthly MTD:`);
-    console.log(`   Months Remaining: ${monthsRemaining}`);
-    console.log(`   Monthly MTD: RM${monthlyMTD}`);
-
-    // Get the bracket for reference
-    const bracket = await this.findTaxBracket(estimatedAnnualSalary);
+    console.log(`🔥 MTD Calculation Started (Using Configurable Tax Brackets):`);
+    
+    // Use the new configurable service
+    const configurableResult = await ConfigurableMTDService.calculateMTD(input);
+    
+    // Convert back to legacy format for backward compatibility
+    const legacyBracket: TaxBracket2025 | null = configurableResult.bracket_used ? {
+      id: configurableResult.bracket_used.id,
+      rate_type: 'annual',
+      chargeable_income_min: configurableResult.bracket_used.min_income,
+      chargeable_income_max: configurableResult.bracket_used.max_income,
+      tax_rate: configurableResult.bracket_used.rate_percent,
+      created_at: configurableResult.bracket_used.created_at
+    } : null;
 
     return {
-      estimated_annual_salary: estimatedAnnualSalary,
-      annual_tax: Math.round(annualTax * 100) / 100,
-      remaining_tax: Math.round(remainingTax * 100) / 100,
-      months_remaining: monthsRemaining,
-      monthly_mtd: Math.round(monthlyMTD * 100) / 100,
-      bracket_used: bracket
+      estimated_annual_salary: configurableResult.estimated_annual_salary,
+      annual_tax: configurableResult.annual_tax,
+      remaining_tax: configurableResult.remaining_tax,
+      months_remaining: configurableResult.months_remaining,
+      monthly_mtd: configurableResult.monthly_mtd,
+      bracket_used: legacyBracket
     };
   }
 
   /**
    * Calculate progressive tax using LHDN 2025 annual brackets with correct logic
+   * @deprecated Use ConfigurableMTDService.calculateProgressiveTaxWithBrackets instead
    */
   private static async calculateProgressiveTax(annualIncome: number): Promise<number> {
-    const { data: brackets, error } = await supabase
-      .from('mtd_tax_brackets_2025')
-      .select('*')
-      .eq('rate_type', 'annual')
-      .order('chargeable_income_min', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching tax brackets:', error);
-      throw error;
-    }
-
-    let totalTax = 0;
-    let previousMaxIncome = 0;
-
-    console.log(`🧮 Progressive Tax Calculation for RM${annualIncome.toLocaleString()}:`);
-
-    for (const bracket of brackets || []) {
-      const minIncome = bracket.chargeable_income_min;
-      const maxIncome = bracket.chargeable_income_max;
-      const rate = bracket.tax_rate / 100;
-
-      // Skip brackets where income doesn't reach the minimum
-      if (annualIncome <= minIncome) {
-        break;
-      }
-
-      // Calculate the taxable amount in this bracket
-      let taxableInThisBracket = 0;
-      
-      if (maxIncome === null) {
-        // Highest bracket (no upper limit)
-        taxableInThisBracket = annualIncome - minIncome;
-      } else {
-        // Calculate taxable amount within this bracket range
-        const upperLimit = Math.min(annualIncome, maxIncome);
-        taxableInThisBracket = upperLimit - minIncome;
-      }
-
-      // Only calculate tax if there's taxable income in this bracket
-      if (taxableInThisBracket > 0) {
-        const taxFromThisBracket = taxableInThisBracket * rate;
-        totalTax += taxFromThisBracket;
-
-        console.log(`   Bracket ${bracket.tax_rate}% (RM${minIncome.toLocaleString()} - ${maxIncome ? `RM${maxIncome.toLocaleString()}` : 'No Limit'}): RM${taxableInThisBracket.toLocaleString()} × ${bracket.tax_rate}% = RM${taxFromThisBracket.toFixed(2)}`);
-      }
-
-      previousMaxIncome = maxIncome || annualIncome;
-    }
-
-    console.log(`   Total Progressive Tax: RM${totalTax.toFixed(2)}`);
-    return totalTax;
+    console.warn('calculateProgressiveTax is deprecated. Use ConfigurableMTDService instead.');
+    
+    const result = await ConfigurableMTDService.calculateMTD({
+      current_month_salary: annualIncome / 12,
+      ytd_salary: annualIncome,
+      ytd_mtd: 0,
+      months_worked: 12
+    });
+    
+    return result.annual_tax;
   }
 
   /**
    * Find the appropriate tax bracket for a given annual income
+   * @deprecated Use ConfigurableMTDService.getAllTaxBrackets instead
    */
   private static async findTaxBracket(annualIncome: number): Promise<TaxBracket2025 | null> {
-    const { data: bracket, error } = await supabase
-      .from('mtd_tax_brackets_2025')
-      .select('*')
-      .eq('rate_type', 'annual')
-      .lte('chargeable_income_min', annualIncome)
-      .or(`chargeable_income_max.gte.${annualIncome},chargeable_income_max.is.null`)
-      .order('chargeable_income_min', { ascending: false })
-      .limit(1)
-      .single();
-
-    if (error) {
-      console.error('Error fetching tax bracket:', error);
-      return null;
+    console.warn('findTaxBracket is deprecated. Use ConfigurableMTDService instead.');
+    
+    const brackets = await ConfigurableMTDService.getAllTaxBrackets();
+    
+    for (const bracket of brackets) {
+      if (annualIncome >= bracket.min_income && 
+          (bracket.max_income === null || annualIncome <= bracket.max_income)) {
+        return {
+          id: bracket.id,
+          rate_type: 'annual',
+          chargeable_income_min: bracket.min_income,
+          chargeable_income_max: bracket.max_income,
+          tax_rate: bracket.rate_percent,
+          created_at: bracket.created_at
+        };
+      }
     }
-
-    return bracket;
+    
+    return null;
   }
 
   /**
    * Get all tax brackets (for admin management)
    */
   static async getAllTaxBrackets(): Promise<TaxBracket2025[]> {
-    const { data, error } = await supabase
-      .from('mtd_tax_brackets_2025')
-      .select('*')
-      .eq('rate_type', 'annual')
-      .order('chargeable_income_min', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching tax brackets:', error);
-      return [];
-    }
-
-    return data || [];
+    const brackets = await ConfigurableMTDService.getAllTaxBrackets();
+    
+    return brackets.map(bracket => ({
+      id: bracket.id,
+      rate_type: 'annual',
+      chargeable_income_min: bracket.min_income,
+      chargeable_income_max: bracket.max_income,
+      tax_rate: bracket.rate_percent,
+      created_at: bracket.created_at
+    }));
   }
 
   /**
    * Get monthly tax brackets for current month MTD calculation
+   * @deprecated Monthly brackets are now calculated dynamically
    */
   static async getMonthlyTaxBrackets(): Promise<TaxBracket2025[]> {
-    const { data, error } = await supabase
-      .from('mtd_tax_brackets_2025')
-      .select('*')
-      .eq('rate_type', 'monthly')
-      .order('chargeable_income_min', { ascending: true });
-
-    if (error) {
-      console.error('Error fetching monthly tax brackets:', error);
-      return [];
-    }
-
-    return data || [];
+    console.warn('getMonthlyTaxBrackets is deprecated. Monthly calculations are now done dynamically.');
+    return this.getAllTaxBrackets();
   }
 
   /**
    * Legacy method - Save tax bracket (admin only)
    */
   static async saveTaxBracket(bracket: Omit<TaxBracket, 'id'> & { id?: number }): Promise<boolean> {
-    // Note: This method is kept for backward compatibility but doesn't work with the new 2025 table structure
-    console.warn('saveTaxBracket is deprecated. Use the new 2025 tax bracket management.');
+    console.warn('saveTaxBracket is deprecated. Use ConfigurableMTDService.updateTaxBracket or addTaxBracket instead.');
     return false;
   }
 
@@ -224,8 +149,7 @@ export class MTDService {
    * Legacy method - Delete tax bracket (admin only)
    */
   static async deleteTaxBracket(id: number): Promise<boolean> {
-    // Note: This method is kept for backward compatibility but doesn't work with the new 2025 table structure
-    console.warn('deleteTaxBracket is deprecated. Use the new 2025 tax bracket management.');
-    return false;
+    console.warn('deleteTaxBracket is deprecated. Use ConfigurableMTDService.deactivateTaxBracket instead.');
+    return ConfigurableMTDService.deactivateTaxBracket(id);
   }
 }

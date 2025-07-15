@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaxCalculatorWidget } from "./TaxCalculatorWidget";
 import { PayrollMTDCalculator } from "./PayrollMTDCalculator";
+import { TaxBracketManagement } from "./TaxBracketManagement";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Calculator, 
@@ -17,7 +18,8 @@ import {
   Settings,
   Edit,
   Download,
-  Upload
+  Upload,
+  Database
 } from "lucide-react";
 import { AppUser } from "@/types/user";
 
@@ -78,7 +80,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold text-gray-900">Malaysian Tax Calculator & Management</h2>
-          <p className="text-gray-600 mt-1">Complete MTD/PCB calculation system with LHDN 2025 compliance and Budget 2025 amendments</p>
+          <p className="text-gray-600 mt-1">Complete MTD/PCB calculation system with configurable LHDN 2025 tax brackets</p>
         </div>
         <div className="flex items-center space-x-3">
           <Badge variant="outline" className="flex items-center space-x-1">
@@ -86,8 +88,8 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
             <span>LHDN 2025 Compliant</span>
           </Badge>
           <Badge variant="secondary" className="flex items-center space-x-1">
-            <TrendingUp className="w-4 h-4" />
-            <span>Budget 2025 Updated</span>
+            <Database className="w-4 h-4" />
+            <span>Configurable Brackets</span>
           </Badge>
           <Button variant="outline" size="sm" onClick={handleEditCalculator}>
             <Edit className="w-4 h-4 mr-2" />
@@ -107,7 +109,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
               <div>
                 <CardTitle className="text-xl text-blue-900">Malaysian MTD/PCB Tax Calculator</CardTitle>
                 <CardDescription className="text-blue-700">
-                  Calculate monthly tax deductions with full LHDN compliance and Budget 2025 relief updates
+                  Calculate monthly tax deductions using configurable LHDN 2025 tax brackets
                 </CardDescription>
               </div>
             </div>
@@ -184,9 +186,10 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
 
       {/* Management Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="calculator">Tax Calculator</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Processing</TabsTrigger>
+          <TabsTrigger value="brackets">Tax Brackets</TabsTrigger>
           <TabsTrigger value="reports">Tax Reports</TabsTrigger>
           <TabsTrigger value="compliance">Compliance</TabsTrigger>
         </TabsList>
@@ -198,7 +201,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <Calculator className="w-5 h-5" />
                 <span>Individual Tax Calculator</span>
               </CardTitle>
-              <CardDescription>Calculate MTD/PCB for individual employees with full LHDN 2025 compliance</CardDescription>
+              <CardDescription>Calculate MTD/PCB for individual employees with configurable LHDN 2025 brackets</CardDescription>
             </CardHeader>
             <CardContent>
               <TaxCalculatorWidget user={user} />
@@ -213,10 +216,9 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <Users className="w-5 h-5" />
                 <span>Bulk Tax Processing</span>
               </CardTitle>
-              <CardDescription>Process MTD/PCB calculations for multiple employees using the same calculation engine</CardDescription>
+              <CardDescription>Process MTD/PCB calculations for multiple employees using configurable tax brackets</CardDescription>
             </CardHeader>
             <CardContent>
-              {/* Integrated MTD Calculator for Bulk Processing */}
               <PayrollMTDCalculator 
                 employees={employees}
                 onMTDCalculated={(results) => {
@@ -250,6 +252,10 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="brackets" className="mt-6">
+          <TaxBracketManagement />
+        </TabsContent>
+
         <TabsContent value="reports" className="mt-6">
           <Card>
             <CardHeader>
@@ -257,7 +263,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <FileText className="w-5 h-5" />
                 <span>Tax Reports</span>
               </CardTitle>
-              <CardDescription>Generate comprehensive tax reports based on calculator results</CardDescription>
+              <CardDescription>Generate comprehensive tax reports based on configurable tax brackets</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -278,9 +284,9 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
-                  <h4 className="font-medium mb-2">Relief Utilization Analysis</h4>
-                  <p className="text-sm text-gray-600 mb-4">Analysis of tax relief claims and optimization opportunities</p>
-                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Relief Utilization Analysis")}>
+                  <h4 className="font-medium mb-2">Tax Bracket Usage Analysis</h4>
+                  <p className="text-sm text-gray-600 mb-4">Analysis of which tax brackets are most commonly used</p>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Tax Bracket Usage Analysis")}>
                     Generate Report
                   </Button>
                 </Card>
@@ -304,7 +310,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                 <AlertTriangle className="w-5 h-5" />
                 <span>LHDN Compliance Dashboard</span>
               </CardTitle>
-              <CardDescription>Monitor compliance status and regulatory requirements for the tax calculator</CardDescription>
+              <CardDescription>Monitor compliance status and manage configurable tax brackets</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
@@ -313,17 +319,17 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Calculator Engine</span>
+                      <span className="font-medium text-green-800">Configurable Tax Engine</span>
                     </div>
-                    <p className="text-sm text-green-700">All calculations compliant with LHDN 2025 computerized method</p>
+                    <p className="text-sm text-green-700">Tax brackets are fully configurable and stored in database</p>
                   </div>
                   
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Budget 2025 Relief Limits</span>
+                      <span className="font-medium text-green-800">LHDN 2025 Brackets</span>
                     </div>
-                    <p className="text-sm text-green-700">All enhanced relief limits properly implemented</p>
+                    <p className="text-sm text-green-700">All current LHDN 2025 tax brackets are properly configured</p>
                   </div>
                   
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
@@ -331,37 +337,37 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                       <CheckCircle className="w-5 h-5 text-green-600" />
                       <span className="font-medium text-green-800">Calculation Accuracy</span>
                     </div>
-                    <p className="text-sm text-green-700">Progressive tax brackets and formulas verified</p>
+                    <p className="text-sm text-green-700">Progressive tax calculations verified against LHDN standards</p>
                   </div>
                 </div>
 
-                {/* Budget 2025 Key Updates */}
+                {/* Configurable System Benefits */}
                 <div>
                   <h4 className="font-medium mb-4 flex items-center">
-                    <TrendingUp className="w-4 h-4 mr-2" />
-                    Budget 2025 Key Updates Implemented
+                    <Database className="w-4 h-4 mr-2" />
+                    Configurable Tax Bracket System Benefits
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-3">
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Education Relief: RM7,000 → RM8,000</p>
-                          <p className="text-xs text-gray-600">Increased limit for education expenses</p>
+                          <p className="font-medium text-sm">Real-time Tax Bracket Updates</p>
+                          <p className="text-xs text-gray-600">Modify tax brackets instantly without code changes</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Medical Relief: Enhanced to RM10,000</p>
-                          <p className="text-xs text-gray-600">Expanded medical expenses coverage</p>
+                          <p className="font-medium text-sm">Historical Tax Bracket Tracking</p>
+                          <p className="text-xs text-gray-600">Maintain history of tax bracket changes for auditing</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Life Insurance: RM6,000 → RM7,000</p>
-                          <p className="text-xs text-gray-600">Increased life insurance relief limit</p>
+                          <p className="font-medium text-sm">Multi-year Tax Support</p>
+                          <p className="text-xs text-gray-600">Easily switch between different tax year configurations</p>
                         </div>
                       </div>
                     </div>
@@ -369,22 +375,22 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">EV Charging Relief: NEW RM2,500</p>
-                          <p className="text-xs text-gray-600">New relief for electric vehicle charging facilities</p>
+                          <p className="font-medium text-sm">Admin-friendly Tax Management</p>
+                          <p className="text-xs text-gray-600">Non-technical users can manage tax brackets through UI</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">SSPN Relief: RM8,000 → RM10,000</p>
-                          <p className="text-xs text-gray-600">Increased education savings relief</p>
+                          <p className="font-medium text-sm">Compliance Automation</p>
+                          <p className="text-xs text-gray-600">Automatic compliance checking and validation</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
                         <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">First Home Loan: RM10,000 → RM12,000</p>
-                          <p className="text-xs text-gray-600">Increased interest relief for first home</p>
+                          <p className="font-medium text-sm">Backup and Recovery</p>
+                          <p className="text-xs text-gray-600">Database-backed tax brackets with full backup support</p>
                         </div>
                       </div>
                     </div>

@@ -1972,6 +1972,45 @@ export type Database = {
         }
         Relationships: []
       }
+      tax_rate_brackets: {
+        Row: {
+          category: string
+          created_at: string
+          fixed_tax_before: number
+          id: number
+          is_active: boolean
+          max_income: number | null
+          min_income: number
+          rate_percent: number
+          tax_on_excess: boolean
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          fixed_tax_before?: number
+          id?: number
+          is_active?: boolean
+          max_income?: number | null
+          min_income: number
+          rate_percent: number
+          tax_on_excess?: boolean
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          fixed_tax_before?: number
+          id?: number
+          is_active?: boolean
+          max_income?: number | null
+          min_income?: number
+          rate_percent?: number
+          tax_on_excess?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tax_reliefs: {
         Row: {
           amount: number
