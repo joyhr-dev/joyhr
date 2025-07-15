@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -121,18 +122,27 @@ export const useEmployeeData = () => {
       }
 
       console.log("Fetched employees:", data);
-      setEmployees(data || []);
+      
+      // Cast the database response to our Employee interface with proper type handling
+      const typedEmployees: Employee[] = (data || []).map(emp => ({
+        ...emp,
+        resident_status: (emp.resident_status as 'resident' | 'non_resident') || 'resident',
+        tax_category: (emp.tax_category as 'KA1' | 'KA2' | 'KA3') || 'KA1',
+        special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null
+      }));
+      
+      setEmployees(typedEmployees);
 
       // Calculate statistics
-      const totalEmployees = data?.length || 0;
-      const activeEmployees = data?.filter(emp => {
+      const totalEmployees = typedEmployees?.length || 0;
+      const activeEmployees = typedEmployees?.filter(emp => {
         // Consider employee active if start_date is in the past and within probation period
         const startDate = new Date(emp.start_date);
         const today = new Date();
         return startDate <= today;
       }).length || 0;
 
-      const onProbation = data?.filter(emp => {
+      const onProbation = typedEmployees?.filter(emp => {
         const startDate = new Date(emp.start_date);
         const today = new Date();
         const probationPeriod = emp.probation_period || 3; // months
@@ -142,7 +152,7 @@ export const useEmployeeData = () => {
       }).length || 0;
 
       // Calculate department statistics
-      const departmentCounts = data?.reduce((acc, emp) => {
+      const departmentCounts = typedEmployees?.reduce((acc, emp) => {
         acc[emp.department] = (acc[emp.department] || 0) + 1;
         return acc;
       }, {} as Record<string, number>) || {};
