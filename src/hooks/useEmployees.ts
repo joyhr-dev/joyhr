@@ -38,6 +38,12 @@ export interface EmployeeFormData {
   accountNumber: string;
   basicSalary: string;
   allowances: string;
+  // Enhanced MTD fields
+  isMarried?: boolean;
+  spouseIsWorking?: boolean;
+  numberOfChildren?: number;
+  isDisabled?: boolean;
+  spouseIsDisabled?: boolean;
 }
 
 export const useEmployees = () => {
@@ -124,7 +130,21 @@ export const useEmployees = () => {
         basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
         allowances: formData.allowances ? parseFloat(formData.allowances) : null,
         created_by: user.id,
-        company_id: currentCompany.company_id
+        company_id: currentCompany.company_id,
+        // Enhanced MTD fields using database column names
+        is_married: formData.isMarried || false,
+        spouse_is_working: formData.spouseIsWorking || false,
+        number_of_children: formData.numberOfChildren || 0,
+        is_disabled: formData.isDisabled || false,
+        spouse_is_disabled: formData.spouseIsDisabled || false,
+        // Initialize YTD fields
+        epf_current_month: 0,
+        epf_accumulated_ytd: 0,
+        zakat_current_month: 0,
+        zakat_accumulated_ytd: 0,
+        mtd_accumulated_ytd: 0,
+        remaining_months: 11,
+        mtd_accumulated: 0
       };
       
       console.log("Employee data to insert:", employeeData);

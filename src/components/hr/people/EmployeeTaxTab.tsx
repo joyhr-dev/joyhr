@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -29,16 +28,20 @@ interface Employee {
   ytd_salary: number;
   ytd_mtd: number;
   months_worked: number;
-  zakat_amount: number;
-  // Enhanced fields
+  // Enhanced fields using database column names
   is_married?: boolean;
   spouse_is_working?: boolean;
+  number_of_children?: number;
   remaining_months?: number;
   mtd_accumulated?: number;
-  zakat_current_month?: number;
-  zakat_accumulated?: number;
+  epf_current_month?: number;
   epf_accumulated_ytd?: number;
-  epf_monthly_contribution?: number;
+  zakat_current_month?: number;
+  zakat_accumulated_ytd?: number;
+  mtd_accumulated_ytd?: number;
+  zakat_amount?: number; // Keep for backward compatibility
+  epf_monthly_contribution?: number; // Keep for backward compatibility
+  zakat_accumulated?: number; // Keep for backward compatibility
 }
 
 interface EmployeeTaxTabProps {
@@ -70,16 +73,20 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
           resident_status: formData.resident_status,
           special_category: formData.special_category,
           epf_rate: formData.epf_rate,
-          zakat_amount: formData.zakat_amount,
-          // Enhanced fields
+          // Enhanced fields - using database column names
           is_married: formData.is_married,
           spouse_is_working: formData.spouse_is_working,
+          number_of_children: formData.number_of_children,
           remaining_months: formData.remaining_months,
           mtd_accumulated: formData.mtd_accumulated,
-          zakat_current_month: formData.zakat_current_month,
-          zakat_accumulated: formData.zakat_accumulated,
+          epf_current_month: formData.epf_current_month,
           epf_accumulated_ytd: formData.epf_accumulated_ytd,
-          epf_monthly_contribution: formData.epf_monthly_contribution
+          zakat_current_month: formData.zakat_current_month,
+          zakat_accumulated_ytd: formData.zakat_accumulated_ytd,
+          mtd_accumulated_ytd: formData.mtd_accumulated_ytd,
+          // Keep backward compatibility fields
+          zakat_amount: formData.zakat_amount || formData.zakat_current_month || 0,
+          epf_monthly_contribution: formData.epf_monthly_contribution || formData.epf_current_month || 0
         })
         .eq('id', employee.id);
 
@@ -121,15 +128,17 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
     ytd_salary: formData.ytd_salary,
     ytd_mtd: formData.ytd_mtd,
     months_worked: formData.months_worked,
-    // Enhanced fields
+    // Enhanced fields using database column names
     is_married: formData.is_married,
     spouse_is_working: formData.spouse_is_working,
+    number_of_children: formData.number_of_children,
     remaining_months: formData.remaining_months,
     mtd_accumulated: formData.mtd_accumulated,
-    zakat_current_month: formData.zakat_current_month,
-    zakat_accumulated: formData.zakat_accumulated,
+    epf_current_month: formData.epf_current_month,
     epf_accumulated_ytd: formData.epf_accumulated_ytd,
-    epf_monthly_contribution: formData.epf_monthly_contribution
+    zakat_current_month: formData.zakat_current_month,
+    zakat_accumulated_ytd: formData.zakat_accumulated_ytd,
+    mtd_accumulated_ytd: formData.mtd_accumulated_ytd
   };
 
   return (
@@ -182,7 +191,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     />
                   ) : (
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      RM{formData.basic_salary.toLocaleString()}
+                      RM{formData.basic_salary?.toLocaleString() || '0'}
                     </div>
                   )}
                 </div>
@@ -222,7 +231,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     />
                   ) : (
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      {formData.children_count}
+                      {formData.children_count || 0}
                     </div>
                   )}
                 </div>
@@ -238,7 +247,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     <div className="flex items-center space-x-2">
                       <Switch
                         id="is_married"
-                        checked={formData.is_married}
+                        checked={formData.is_married || false}
                         onCheckedChange={(checked) => isEditing && setFormData({ ...formData, is_married: checked })}
                         disabled={!isEditing}
                       />
@@ -249,7 +258,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                       <div className="flex items-center space-x-2 ml-6">
                         <Switch
                           id="spouse_is_working"
-                          checked={formData.spouse_is_working}
+                          checked={formData.spouse_is_working || false}
                           onCheckedChange={(checked) => isEditing && setFormData({ ...formData, spouse_is_working: checked })}
                           disabled={!isEditing}
                         />
@@ -262,7 +271,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     <div className="flex items-center space-x-2">
                       <Switch
                         id="is_disabled"
-                        checked={formData.is_disabled}
+                        checked={formData.is_disabled || false}
                         onCheckedChange={(checked) => isEditing && setFormData({ ...formData, is_disabled: checked })}
                         disabled={!isEditing}
                       />
@@ -272,7 +281,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     <div className="flex items-center space-x-2">
                       <Switch
                         id="spouse_is_disabled"
-                        checked={formData.spouse_is_disabled}
+                        checked={formData.spouse_is_disabled || false}
                         onCheckedChange={(checked) => isEditing && setFormData({ ...formData, spouse_is_disabled: checked })}
                         disabled={!isEditing || !formData.is_married}
                       />
@@ -291,19 +300,19 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                   <div className="space-y-2">
                     <Label>YTD Salary</Label>
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      RM{formData.ytd_salary.toLocaleString()}
+                      RM{(formData.ytd_salary || 0).toLocaleString()}
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label>YTD MTD</Label>
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      RM{formData.ytd_mtd.toFixed(2)}
+                      RM{(formData.ytd_mtd || 0).toFixed(2)}
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Months Worked</Label>
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      {formData.months_worked}
+                      {formData.months_worked || 0}
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -325,7 +334,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     <Input
                       id="epf_rate"
                       type="number"
-                      value={formData.epf_rate}
+                      value={formData.epf_rate || 0}
                       onChange={(e) => setFormData({ ...formData, epf_rate: parseFloat(e.target.value) || 0 })}
                       step="0.01"
                       max="11"
@@ -333,7 +342,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                     />
                   ) : (
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      {formData.epf_rate}%
+                      {formData.epf_rate || 0}%
                     </div>
                   )}
                 </div>
@@ -348,24 +357,24 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                 <div className="space-y-2">
                   <Label>Monthly EPF Contribution</Label>
                   <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                    RM{(formData.epf_monthly_contribution || 0).toFixed(2)}
+                    RM{(formData.epf_current_month || 0).toFixed(2)}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="zakat_amount">Monthly Zakat (RM)</Label>
+                  <Label htmlFor="zakat_current_month">Monthly Zakat (RM)</Label>
                   {isEditing ? (
                     <Input
-                      id="zakat_amount"
+                      id="zakat_current_month"
                       type="number"
-                      value={formData.zakat_amount}
-                      onChange={(e) => setFormData({ ...formData, zakat_amount: parseFloat(e.target.value) || 0 })}
+                      value={formData.zakat_current_month || 0}
+                      onChange={(e) => setFormData({ ...formData, zakat_current_month: parseFloat(e.target.value) || 0 })}
                       step="0.01"
                       min="0"
                     />
                   ) : (
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                      RM{formData.zakat_amount.toFixed(2)}
+                      RM{(formData.zakat_current_month || 0).toFixed(2)}
                     </div>
                   )}
                 </div>
@@ -373,14 +382,14 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
                 <div className="space-y-2">
                   <Label>Zakat YTD Accumulated</Label>
                   <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                    RM{(formData.zakat_accumulated || 0).toFixed(2)}
+                    RM{(formData.zakat_accumulated_ytd || 0).toFixed(2)}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>MTD Accumulated</Label>
+                  <Label>MTD YTD Accumulated</Label>
                   <div className="h-10 flex items-center px-3 border rounded-md bg-muted">
-                    RM{(formData.mtd_accumulated || 0).toFixed(2)}
+                    RM{(formData.mtd_accumulated_ytd || 0).toFixed(2)}
                   </div>
                 </div>
               </div>

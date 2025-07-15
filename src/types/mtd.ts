@@ -14,15 +14,17 @@ export interface MTDEmployee {
   ytd_salary: number;
   ytd_mtd: number;
   months_worked: number;
-  // Enhanced fields for comprehensive calculation
+  // Enhanced fields using database column names
   is_married?: boolean;
   spouse_is_working?: boolean;
+  number_of_children?: number;
   remaining_months?: number;
   mtd_accumulated?: number;
-  zakat_current_month?: number;
-  zakat_accumulated?: number;
+  epf_current_month?: number;
   epf_accumulated_ytd?: number;
-  epf_monthly_contribution?: number;
+  zakat_current_month?: number;
+  zakat_accumulated_ytd?: number;
+  mtd_accumulated_ytd?: number;
 }
 
 export interface MTDCalculationResult {

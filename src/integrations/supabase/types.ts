@@ -964,6 +964,7 @@ export type Database = {
           epf_age_group: string | null
           epf_category: string | null
           epf_category_override: boolean | null
+          epf_current_month: number | null
           epf_monthly_contribution: number | null
           epf_number: string | null
           epf_rate: number | null
@@ -979,7 +980,9 @@ export type Database = {
           marital_status: string | null
           months_worked: number | null
           mtd_accumulated: number | null
+          mtd_accumulated_ytd: number | null
           nationality: string | null
+          number_of_children: number | null
           passport_number: string | null
           phone: string | null
           postcode: string | null
@@ -1006,6 +1009,7 @@ export type Database = {
           ytd_mtd: number | null
           ytd_salary: number | null
           zakat_accumulated: number | null
+          zakat_accumulated_ytd: number | null
           zakat_amount: number | null
           zakat_current_month: number | null
         }
@@ -1035,6 +1039,7 @@ export type Database = {
           epf_age_group?: string | null
           epf_category?: string | null
           epf_category_override?: boolean | null
+          epf_current_month?: number | null
           epf_monthly_contribution?: number | null
           epf_number?: string | null
           epf_rate?: number | null
@@ -1050,7 +1055,9 @@ export type Database = {
           marital_status?: string | null
           months_worked?: number | null
           mtd_accumulated?: number | null
+          mtd_accumulated_ytd?: number | null
           nationality?: string | null
+          number_of_children?: number | null
           passport_number?: string | null
           phone?: string | null
           postcode?: string | null
@@ -1077,6 +1084,7 @@ export type Database = {
           ytd_mtd?: number | null
           ytd_salary?: number | null
           zakat_accumulated?: number | null
+          zakat_accumulated_ytd?: number | null
           zakat_amount?: number | null
           zakat_current_month?: number | null
         }
@@ -1106,6 +1114,7 @@ export type Database = {
           epf_age_group?: string | null
           epf_category?: string | null
           epf_category_override?: boolean | null
+          epf_current_month?: number | null
           epf_monthly_contribution?: number | null
           epf_number?: string | null
           epf_rate?: number | null
@@ -1121,7 +1130,9 @@ export type Database = {
           marital_status?: string | null
           months_worked?: number | null
           mtd_accumulated?: number | null
+          mtd_accumulated_ytd?: number | null
           nationality?: string | null
+          number_of_children?: number | null
           passport_number?: string | null
           phone?: string | null
           postcode?: string | null
@@ -1148,6 +1159,7 @@ export type Database = {
           ytd_mtd?: number | null
           ytd_salary?: number | null
           zakat_accumulated?: number | null
+          zakat_accumulated_ytd?: number | null
           zakat_amount?: number | null
           zakat_current_month?: number | null
         }
