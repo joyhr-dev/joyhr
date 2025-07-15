@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { 
   User, 
@@ -22,7 +23,9 @@ import {
   Trash2, 
   Plus,
   Save,
-  X
+  X,
+  Heart,
+  Users
 } from "lucide-react";
 import type { Employee } from "@/hooks/useEmployeeData";
 import { useEmployeeEnhanced, type EmployeeTraining, type EmployeeWorkExperience, type EmployeeSkill, type EmployeeNote, type EmployeeActivityLog } from "@/hooks/useEmployeeEnhanced";
@@ -173,9 +176,10 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
 
         <div className="space-y-6">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-7">
+            <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="personal">Personal</TabsTrigger>
               <TabsTrigger value="employment">Employment</TabsTrigger>
+              <TabsTrigger value="status">Personal Status</TabsTrigger>
               <TabsTrigger value="salary">Salary</TabsTrigger>
               <TabsTrigger value="training">Training</TabsTrigger>
               <TabsTrigger value="experience">Experience</TabsTrigger>
@@ -300,6 +304,141 @@ export const EmployeeDetailsModal = ({ employee, isOpen, onClose, onEmployeeUpda
                         <SelectItem value="Intern">Intern</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="status" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Heart className="w-5 h-5" />
+                    Personal Status & Family Information
+                  </CardTitle>
+                  <CardDescription>
+                    These settings affect MTD tax calculations and statutory deductions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <h3 className="font-medium text-lg">Marital Status</h3>
+                      <div className="space-y-4">
+                        <div className="flex items-center space-x-3">
+                          <Switch
+                            id="is_married"
+                            checked={editedEmployee.is_married || false}
+                            onCheckedChange={(checked) => 
+                              isEditing && setEditedEmployee({...editedEmployee, is_married: checked})
+                            }
+                            disabled={!isEditing}
+                          />
+                          <Label htmlFor="is_married" className="text-sm font-medium">
+                            Married
+                          </Label>
+                        </div>
+                        
+                        {editedEmployee.is_married && (
+                          <div className="ml-6 flex items-center space-x-3">
+                            <Switch
+                              id="spouse_is_working"
+                              checked={editedEmployee.spouse_is_working || false}
+                              onCheckedChange={(checked) => 
+                                isEditing && setEditedEmployee({...editedEmployee, spouse_is_working: checked})
+                              }
+                              disabled={!isEditing}
+                            />
+                            <Label htmlFor="spouse_is_working" className="text-sm font-medium">
+                              Spouse is working
+                            </Label>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      <h3 className="font-medium text-lg">Family Information</h3>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="number_of_children" className="text-sm font-medium">
+                            Number of Children
+                          </Label>
+                          <Input
+                            id="number_of_children"
+                            type="number"
+                            value={editedEmployee.number_of_children || 0}
+                            onChange={(e) => 
+                              isEditing && setEditedEmployee({
+                                ...editedEmployee, 
+                                number_of_children: parseInt(e.target.value) || 0
+                              })
+                            }
+                            disabled={!isEditing}
+                            min="0"
+                            max="20"
+                            className="w-full"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <h3 className="font-medium text-lg">Disability Status</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex items-center space-x-3">
+                        <Switch
+                          id="is_disabled"
+                          checked={editedEmployee.is_disabled || false}
+                          onCheckedChange={(checked) => 
+                            isEditing && setEditedEmployee({...editedEmployee, is_disabled: checked})
+                          }
+                          disabled={!isEditing}
+                        />
+                        <div>
+                          <Label htmlFor="is_disabled" className="text-sm font-medium">
+                            Employee is disabled
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            Additional RM7,000 tax relief
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-3">
+                        <Switch
+                          id="spouse_is_disabled"
+                          checked={editedEmployee.spouse_is_disabled || false}
+                          onCheckedChange={(checked) => 
+                            isEditing && setEditedEmployee({...editedEmployee, spouse_is_disabled: checked})
+                          }
+                          disabled={!isEditing || !editedEmployee.is_married}
+                        />
+                        <div>
+                          <Label htmlFor="spouse_is_disabled" className="text-sm font-medium">
+                            Spouse is disabled
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            Additional RM6,000 tax relief
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="bg-blue-50 p-4 rounded-lg">
+                    <h4 className="font-medium text-blue-900 mb-2">Important Notes</h4>
+                    <ul className="text-sm text-blue-800 space-y-1">
+                      <li>• These settings are permanent and will persist unless manually changed</li>
+                      <li>• Changes affect MTD tax calculations and statutory deductions</li>
+                      <li>• Disability status provides additional tax relief benefits</li>
+                      <li>• Spouse working status affects tax category calculations</li>
+                    </ul>
                   </div>
                 </CardContent>
               </Card>
