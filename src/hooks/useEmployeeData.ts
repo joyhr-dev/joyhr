@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -77,6 +76,7 @@ export interface Employee {
   resident_status?: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
   tax_category?: 'KA1' | 'KA2' | 'KA3';
+  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
 }
 
 export interface EmployeeStats {
@@ -128,7 +128,8 @@ export const useEmployeeData = () => {
         ...emp,
         resident_status: (emp.resident_status as 'resident' | 'non_resident') || 'resident',
         tax_category: (emp.tax_category as 'KA1' | 'KA2' | 'KA3') || 'KA1',
-        special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null
+        special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null,
+        employee_category: (emp.employee_category as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE') || 'RESIDENT'
       }));
       
       setEmployees(typedEmployees);

@@ -958,6 +958,9 @@ export type Database = {
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           emergency_contact_relation: string | null
+          employee_category:
+            | Database["public"]["Enums"]["employee_category"]
+            | null
           employee_id: string | null
           employment_type: string | null
           epf_accumulated_ytd: number | null
@@ -1033,6 +1036,9 @@ export type Database = {
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           emergency_contact_relation?: string | null
+          employee_category?:
+            | Database["public"]["Enums"]["employee_category"]
+            | null
           employee_id?: string | null
           employment_type?: string | null
           epf_accumulated_ytd?: number | null
@@ -1108,6 +1114,9 @@ export type Database = {
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           emergency_contact_relation?: string | null
+          employee_category?:
+            | Database["public"]["Enums"]["employee_category"]
+            | null
           employee_id?: string | null
           employment_type?: string | null
           epf_accumulated_ytd?: number | null
@@ -2108,6 +2117,12 @@ export type Database = {
     }
     Enums: {
       app_role: "employee" | "hr_admin" | "company_admin"
+      employee_category:
+        | "RESIDENT"
+        | "NON_RESIDENT"
+        | "REP"
+        | "KNOWLEDGE_WORKER"
+        | "C_SUITE"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2236,6 +2251,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["employee", "hr_admin", "company_admin"],
+      employee_category: [
+        "RESIDENT",
+        "NON_RESIDENT",
+        "REP",
+        "KNOWLEDGE_WORKER",
+        "C_SUITE",
+      ],
     },
   },
 } as const

@@ -10,6 +10,7 @@ export interface MTDEmployee {
   spouse_is_disabled: boolean;
   resident_status: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   epf_rate: number;
   ytd_salary: number;
   ytd_mtd: number;
@@ -34,6 +35,8 @@ export interface MTDCalculationResult {
   estimated_annual_income: number;
   taxable_income: number;
   tax_bracket_used: string;
+  employee_category_used: string;
+  category_multiplier: number;
   epf_calculation: {
     current_epf: number;
     ytd_epf: number;
@@ -100,3 +103,14 @@ export interface MTDCalculationInput {
   allowances_this_month?: number;
   other_benefits?: number;
 }
+
+// Employee category multipliers for MTD calculation
+export const EMPLOYEE_CATEGORY_MULTIPLIERS = {
+  'RESIDENT': 1.0,
+  'NON_RESIDENT': 1.3,
+  'REP': 0.15,
+  'KNOWLEDGE_WORKER': 0.10,
+  'C_SUITE': 1.2
+} as const;
+
+export type EmployeeCategory = keyof typeof EMPLOYEE_CATEGORY_MULTIPLIERS;

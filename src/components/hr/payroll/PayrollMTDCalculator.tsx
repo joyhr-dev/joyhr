@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ interface Employee {
   spouse_is_disabled?: boolean;
   resident_status?: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   epf_rate?: number;
   // Enhanced fields
   is_married?: boolean;
@@ -71,6 +73,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           spouse_is_disabled: employee.spouse_is_disabled || false,
           resident_status: employee.resident_status || 'resident',
           special_category: employee.special_category || null,
+          employee_category: employee.employee_category || 'RESIDENT',
           epf_rate: employee.epf_rate || 11,
           ytd_salary: employee.ytd_salary || 0,
           ytd_mtd: employee.ytd_mtd || 0,
@@ -98,6 +101,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           employee_id: employee.id,
           employee_name: employee.full_name,
           tax_category: employee.tax_category || 'KA1',
+          employee_category: employee.employee_category || 'RESIDENT',
           ...mtdResult
         });
       }
@@ -107,7 +111,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
       toast({
         title: "Enhanced MTD Calculation Complete",
-        description: `Successfully calculated comprehensive MTD for ${employees.length} employees using LHDN 2025 progressive tax structure.`,
+        description: `Successfully calculated comprehensive MTD for ${employees.length} employees using LHDN 2025 progressive tax structure with employee categories.`,
       });
 
     } catch (error) {
@@ -119,6 +123,17 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       });
     } finally {
       setIsCalculating(false);
+    }
+  };
+
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case 'RESIDENT': return 'bg-blue-100 text-blue-800';
+      case 'NON_RESIDENT': return 'bg-red-100 text-red-800';
+      case 'REP': return 'bg-green-100 text-green-800';
+      case 'KNOWLEDGE_WORKER': return 'bg-purple-100 text-purple-800';
+      case 'C_SUITE': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
     }
   };
 
@@ -142,7 +157,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            Enhanced MTD Calculator - LHDN 2025 Progressive Tax
+            Enhanced MTD Calculator - LHDN 2025 Progressive Tax with Employee Categories
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -178,7 +193,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
           {mtdResults.length > 0 && (
             <div className="border rounded-lg p-4 bg-muted/50">
-              <h4 className="font-medium mb-3">Enhanced MTD Calculation Results</h4>
+              <h4 className="font-medium mb-3">Enhanced MTD Calculation Results with Employee Categories</h4>
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {mtdResults.map((result) => (
                   <div key={result.employee_id} className="flex items-center justify-between p-3 bg-background rounded border">
@@ -186,10 +201,13 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{result.employee_name}</span>
                         <Badge variant="outline" className="text-xs">{result.tax_category}</Badge>
+                        <Badge className={`text-xs ${getCategoryColor(result.employee_category)}`}>
+                          {result.employee_category}
+                        </Badge>
                       </div>
                       <div className="text-xs text-muted-foreground grid grid-cols-2 gap-4 mt-1">
                         <span>Annual Income: RM{result.estimated_annual_income.toLocaleString()}</span>
-                        <span>Chargeable: RM{result.chargeable_income.toLocaleString()}</span>
+                        <span>Category Multiplier: {result.category_multiplier}x</span>
                         <span>Annual Tax: RM{result.annual_tax_liability.toFixed(2)}</span>
                         <span>Rate: {result.effective_tax_rate.toFixed(2)}%</span>
                       </div>

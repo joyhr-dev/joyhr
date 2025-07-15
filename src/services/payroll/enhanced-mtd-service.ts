@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { MTDEmployee, MTDCalculationResult, MTDCalculationInput } from '@/types/mtd';
+import type { MTDEmployee, MTDCalculationResult, MTDCalculationInput, EMPLOYEE_CATEGORY_MULTIPLIERS, EmployeeCategory } from '@/types/mtd';
 
 export interface EmployeeForMTD {
   id: string;
@@ -10,6 +10,7 @@ export interface EmployeeForMTD {
   spouse_is_disabled: boolean;
   resident_status: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   epf_rate: number;
   ytd_salary: number;
   ytd_mtd: number;
@@ -72,6 +73,10 @@ export interface ComprehensiveMTDResult {
   effective_tax_rate: number;
   tax_bracket_used: string;
   
+  // Employee category information
+  employee_category_used: string;
+  category_multiplier: number;
+  
   // Relief breakdown
   total_reliefs: number;
   relief_breakdown: {
@@ -104,6 +109,14 @@ export class EnhancedMTDService {
     life_insurance: 3000
   };
 
+  private static readonly CATEGORY_MULTIPLIERS = {
+    'RESIDENT': 1.0,
+    'NON_RESIDENT': 1.3,
+    'REP': 0.15,
+    'KNOWLEDGE_WORKER': 0.10,
+    'C_SUITE': 1.2
+  } as const;
+
   static async calculateComprehensiveMTD(input: MTDCalculationInput): Promise<ComprehensiveMTDResult> {
     console.log('🔍 Enhanced MTD Service - Starting comprehensive calculation for employee:', input.employee.id);
     
@@ -119,6 +132,10 @@ export class EnhancedMTDService {
         console.error('Error fetching tax brackets:', bracketsError);
         throw new Error('Failed to fetch tax brackets');
       }
+
+      // Determine employee category
+      const employeeCategory = this.determineEmployeeCategory(input.employee);
+      const categoryMultiplier = this.CATEGORY_MULTIPLIERS[employeeCategory];
 
       // Calculate gross monthly income
       const grossMonthlyIncome = this.calculateGrossMonthlyIncome(input);
@@ -136,11 +153,14 @@ export class EnhancedMTDService {
       // Calculate annual tax liability using progressive tax brackets
       const { annualTaxLiability, taxBracketUsed } = this.calculateProgressiveTax(chargeableIncome, taxBrackets);
       
+      // Apply category multiplier to tax liability
+      const adjustedTaxLiability = annualTaxLiability * categoryMultiplier;
+      
       // Calculate effective tax rate
-      const effectiveTaxRate = estimatedAnnualIncome > 0 ? (annualTaxLiability / estimatedAnnualIncome) * 100 : 0;
+      const effectiveTaxRate = estimatedAnnualIncome > 0 ? (adjustedTaxLiability / estimatedAnnualIncome) * 100 : 0;
       
       // Calculate monthly MTD requirement
-      const monthlyMTDRequired = annualTaxLiability / 12;
+      const monthlyMTDRequired = adjustedTaxLiability / 12;
       
       // Calculate YTD MTD should be
       const ytdMTDShouldBe = monthlyMTDRequired * input.month;
@@ -157,7 +177,7 @@ export class EnhancedMTDService {
       const { monthlyZakat, ytdZakat } = this.calculateZakat(input.employee, grossMonthlyIncome);
       
       // Generate calculation notes
-      const calculationNotes = this.generateCalculationNotes(input, reliefBreakdown, taxBracketUsed);
+      const calculationNotes = this.generateCalculationNotes(input, reliefBreakdown, taxBracketUsed, employeeCategory, categoryMultiplier);
 
       const result: ComprehensiveMTDResult = {
         normal_mtd: normalMTD,
@@ -166,12 +186,14 @@ export class EnhancedMTDService {
         gross_monthly_income: grossMonthlyIncome,
         estimated_annual_income: estimatedAnnualIncome,
         chargeable_income: chargeableIncome,
-        annual_tax_liability: annualTaxLiability,
+        annual_tax_liability: adjustedTaxLiability,
         monthly_mtd_required: monthlyMTDRequired,
         ytd_mtd_should_be: ytdMTDShouldBe,
         mtd_adjustment: mtdAdjustment,
         effective_tax_rate: effectiveTaxRate,
         tax_bracket_used: taxBracketUsed,
+        employee_category_used: employeeCategory,
+        category_multiplier: categoryMultiplier,
         total_reliefs: totalReliefs,
         relief_breakdown: reliefBreakdown,
         zakat_monthly: monthlyZakat,
@@ -186,6 +208,26 @@ export class EnhancedMTDService {
       console.error('❌ Enhanced MTD calculation failed:', error);
       throw error;
     }
+  }
+
+  private static determineEmployeeCategory(employee: EmployeeForMTD): EmployeeCategory {
+    // Use the new employee_category field if available, otherwise fall back to logic
+    if (employee.employee_category) {
+      return employee.employee_category;
+    }
+
+    // Legacy fallback logic
+    if (employee.special_category === 'REP') {
+      return 'REP';
+    }
+    if (employee.special_category === 'KNOWLEDGE_WORKER') {
+      return 'KNOWLEDGE_WORKER';
+    }
+    if (employee.resident_status === 'non_resident') {
+      return 'NON_RESIDENT';
+    }
+    
+    return 'RESIDENT';
   }
 
   private static calculateGrossMonthlyIncome(input: MTDCalculationInput): number {
@@ -282,11 +324,18 @@ export class EnhancedMTDService {
     return { monthlyZakat, ytdZakat };
   }
 
-  private static generateCalculationNotes(input: MTDCalculationInput, reliefs: any, bracket: string): string[] {
+  private static generateCalculationNotes(
+    input: MTDCalculationInput, 
+    reliefs: any, 
+    bracket: string,
+    employeeCategory: EmployeeCategory,
+    categoryMultiplier: number
+  ): string[] {
     const notes: string[] = [];
     
     notes.push(`Tax calculation performed using LHDN 2025 progressive tax structure`);
     notes.push(`Applied tax bracket: ${bracket}`);
+    notes.push(`Employee category: ${employeeCategory} (multiplier: ${categoryMultiplier})`);
     notes.push(`Total tax reliefs applied: RM${reliefs.total_applied.toFixed(2)}`);
     
     if (input.employee.is_married) {
@@ -304,6 +353,10 @@ export class EnhancedMTDService {
     
     if (input.employee.spouse_is_disabled) {
       notes.push(`Disabled spouse relief of RM${EnhancedMTDService.RELIEF_AMOUNTS.disabled_spouse} applied`);
+    }
+
+    if (categoryMultiplier !== 1.0) {
+      notes.push(`Category multiplier of ${categoryMultiplier} applied to tax liability`);
     }
 
     return notes;

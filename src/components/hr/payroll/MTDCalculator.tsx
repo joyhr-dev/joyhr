@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,7 +47,7 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
 
       toast({
         title: "MTD Calculation Complete",
-        description: `Enhanced MTD calculation completed using LHDN 2025 progressive tax structure.`,
+        description: `Enhanced MTD calculation completed using LHDN 2025 progressive tax structure for ${result.employee_category_used} category.`,
       });
 
     } catch (error) {
@@ -63,6 +62,17 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
     }
   };
 
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case 'RESIDENT': return 'bg-blue-100 text-blue-800';
+      case 'NON_RESIDENT': return 'bg-red-100 text-red-800';
+      case 'REP': return 'bg-green-100 text-green-800';
+      case 'KNOWLEDGE_WORKER': return 'bg-purple-100 text-purple-800';
+      case 'C_SUITE': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   const formatCurrency = (amount: number) => `RM${amount.toFixed(2)}`;
 
   return (
@@ -72,14 +82,20 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            Enhanced MTD Calculator - LHDN 2025
+            Enhanced MTD Calculator - LHDN 2025 with Employee Categories
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="flex flex-col space-y-1">
               <span className="text-sm text-muted-foreground">Tax Category</span>
               <Badge variant="secondary">{employee.tax_category}</Badge>
+            </div>
+            <div className="flex flex-col space-y-1">
+              <span className="text-sm text-muted-foreground">Employee Category</span>
+              <Badge className={getCategoryColor(employee.employee_category || 'RESIDENT')}>
+                {employee.employee_category || 'RESIDENT'}
+              </Badge>
             </div>
             <div className="flex flex-col space-y-1">
               <span className="text-sm text-muted-foreground">Children Count</span>
@@ -192,7 +208,7 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
       {mtdResult && (
         <div className="space-y-4">
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <Card className="bg-blue-50">
               <CardContent className="p-4">
                 <div className="flex items-center gap-2">
@@ -221,6 +237,14 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
               <CardContent className="p-4">
                 <div className="text-sm text-orange-600">Tax Bracket</div>
                 <p className="text-sm font-bold text-orange-900">{mtdResult.tax_bracket_used}</p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-teal-50">
+              <CardContent className="p-4">
+                <div className="text-sm text-teal-600">Category Multiplier</div>
+                <p className="text-lg font-bold text-teal-900">{mtdResult.category_multiplier}x</p>
+                <p className="text-xs text-teal-700">{mtdResult.employee_category_used}</p>
               </CardContent>
             </Card>
           </div>

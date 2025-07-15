@@ -26,6 +26,7 @@ export interface Employee {
   spouse_is_disabled?: boolean;
   resident_status?: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
+  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   ytd_salary?: number;
   ytd_mtd?: number;
   months_worked?: number;
