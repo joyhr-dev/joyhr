@@ -1,4 +1,3 @@
-
 // MTD calculation types for LHDN 2025 compliance
 
 export interface MTDEmployee {
@@ -104,34 +103,39 @@ export interface MTDCalculationInput {
   other_benefits?: number;
 }
 
-// Updated employee category tax rates - no longer using multipliers
+// Updated employee category tax rates with correct explanations
 export const EMPLOYEE_CATEGORY_TAX_RATES = {
   'RESIDENT': {
-    rate: 'progressive', // Uses mtd_tax_brackets_2025 table
-    description: 'Resident employee taxed according to progressive tax rates from mtd_tax_brackets_2025 table'
+    rate: 'progressive',
+    description: 'Progressive tax rates (0-30%)',
+    explanation: 'Resident employees are taxed according to progressive tax rates from the mtd_tax_brackets_2025 table'
   },
   'NON_RESIDENT': {
-    rate: 'progressive', // Non-residents also use progressive rates
-    description: 'Non-resident employee taxed according to progressive tax rates'
+    rate: 0.30, // 30% flat rate
+    description: '30% flat tax rate',
+    explanation: 'Non-resident employees are taxed at a flat rate of 30% on chargeable income'
   },
   'REP': {
     rate: 0.15, // 15% flat rate
-    description: 'An approved employee under the REP is an expert in a field specified by the Minister and shall be taxed at the rate of 15% on chargeable income for five (5) consecutive years of assessment. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+    description: '15% flat tax rate',
+    explanation: 'Resident Expert Program - An approved employee under the REP is taxed at 15% on chargeable income for five consecutive years. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.'
   },
   'KNOWLEDGE_WORKER': {
     rate: 0.15, // 15% flat rate
-    description: 'A qualified knowledge worker shall be taxed at the rate of 15% on chargeable income from employment with a designated company engaged in qualifying activities as approved by the Minister. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+    description: '15% flat tax rate',
+    explanation: 'Qualified knowledge workers are taxed at 15% on chargeable income from employment with designated companies. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.'
   },
   'C_SUITE': {
     rate: 0.15, // 15% flat rate
-    description: 'A resident employee who is not a citizen and holds C Suite position in the company as approved by the Minister shall be taxed at the rate of 15% on chargeable income.'
+    description: '15% flat tax rate',
+    explanation: 'Non-citizen residents holding C-Suite positions in approved companies are taxed at 15% on chargeable income.'
   }
 } as const;
 
 // Legacy multipliers - kept for backward compatibility but no longer used
 export const EMPLOYEE_CATEGORY_MULTIPLIERS = {
   'RESIDENT': 1.0,
-  'NON_RESIDENT': 1.0, // Changed from 1.3 to 1.0 as they now use progressive rates
+  'NON_RESIDENT': 1.0, // Changed from 1.3 to 1.0 as they now use direct tax rates
   'REP': 1.0, // Changed from 0.15 to 1.0 as we now use direct tax rates
   'KNOWLEDGE_WORKER': 1.0, // Changed from 0.10 to 1.0 as we now use direct tax rates
   'C_SUITE': 1.0 // Changed from 1.2 to 1.0 as we now use direct tax rates
