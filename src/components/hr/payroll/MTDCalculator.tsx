@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Calculator, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { EnhancedMTDService, type EmployeeForMTD, type ComprehensiveMTDResult } from '@/services/payroll/enhanced-mtd-service';
+import { EmployeeCategorySelector } from './EmployeeCategorySelector';
 
 interface MTDCalculatorProps {
   employee: EmployeeForMTD;
@@ -17,6 +19,7 @@ interface MTDCalculatorProps {
 export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalculationComplete }) => {
   const [isCalculating, setIsCalculating] = useState(false);
   const [mtdResult, setMtdResult] = useState<ComprehensiveMTDResult | null>(null);
+  const [currentEmployee, setCurrentEmployee] = useState<EmployeeForMTD>(employee);
   const [calculationInputs, setCalculationInputs] = useState({
     month: new Date().getMonth() + 1,
     year: new Date().getFullYear(),
@@ -30,10 +33,10 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
   const handleCalculateMTD = async () => {
     setIsCalculating(true);
     try {
-      console.log('🚀 Starting Enhanced MTD calculation for employee:', employee.id);
+      console.log('🚀 Starting Enhanced MTD calculation for employee:', currentEmployee.id);
       
       const result = await EnhancedMTDService.calculateComprehensiveMTD({
-        employee,
+        employee: currentEmployee,
         month: calculationInputs.month,
         year: calculationInputs.year,
         current_gross_salary: calculationInputs.currentGrossSalary,
@@ -62,6 +65,13 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
     }
   };
 
+  const handleEmployeeCategoryChange = (category: string) => {
+    setCurrentEmployee(prev => ({
+      ...prev,
+      employee_category: category as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE'
+    }));
+  };
+
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'RESIDENT': return 'bg-blue-100 text-blue-800';
@@ -86,36 +96,38 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="flex flex-col space-y-1">
-              <span className="text-sm text-muted-foreground">Tax Category</span>
-              <Badge variant="secondary">{employee.tax_category}</Badge>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <EmployeeCategorySelector
+                value={currentEmployee.employee_category || 'RESIDENT'}
+                onValueChange={handleEmployeeCategoryChange}
+              />
             </div>
-            <div className="flex flex-col space-y-1">
-              <span className="text-sm text-muted-foreground">Employee Category</span>
-              <Badge className={getCategoryColor(employee.employee_category || 'RESIDENT')}>
-                {employee.employee_category || 'RESIDENT'}
-              </Badge>
-            </div>
-            <div className="flex flex-col space-y-1">
-              <span className="text-sm text-muted-foreground">Children Count</span>
-              <span className="font-medium">{employee.children_count}</span>
-            </div>
-            <div className="flex flex-col space-y-1">
-              <span className="text-sm text-muted-foreground">Resident Status</span>
-              <Badge variant={employee.resident_status === 'resident' ? 'default' : 'destructive'}>
-                {employee.resident_status}
-              </Badge>
+            <div className="space-y-3">
+              <div className="flex flex-col space-y-1">
+                <span className="text-sm text-muted-foreground">Tax Category</span>
+                <Badge variant="secondary">{currentEmployee.tax_category}</Badge>
+              </div>
+              <div className="flex flex-col space-y-1">
+                <span className="text-sm text-muted-foreground">Children Count</span>
+                <span className="font-medium">{currentEmployee.children_count}</span>
+              </div>
+              <div className="flex flex-col space-y-1">
+                <span className="text-sm text-muted-foreground">Resident Status</span>
+                <Badge variant={currentEmployee.resident_status === 'resident' ? 'default' : 'destructive'}>
+                  {currentEmployee.resident_status}
+                </Badge>
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex items-center space-x-2">
-              {employee.is_disabled ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-muted-foreground" />}
+              {currentEmployee.is_disabled ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-muted-foreground" />}
               <span className="text-sm">Disabled Status</span>
             </div>
             <div className="flex items-center space-x-2">
-              {employee.spouse_is_disabled ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-muted-foreground" />}
+              {currentEmployee.spouse_is_disabled ? <CheckCircle className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-muted-foreground" />}
               <span className="text-sm">Spouse Disabled</span>
             </div>
           </div>
@@ -242,9 +254,10 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
 
             <Card className="bg-teal-50">
               <CardContent className="p-4">
-                <div className="text-sm text-teal-600">Category Multiplier</div>
-                <p className="text-lg font-bold text-teal-900">{mtdResult.category_multiplier}x</p>
-                <p className="text-xs text-teal-700">{mtdResult.employee_category_used}</p>
+                <div className="text-sm text-teal-600">Employee Category</div>
+                <Badge className={`text-xs ${getCategoryColor(mtdResult.employee_category_used)}`}>
+                  {mtdResult.employee_category_used}
+                </Badge>
               </CardContent>
             </Card>
           </div>

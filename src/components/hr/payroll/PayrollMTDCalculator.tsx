@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Calculator, TrendingUp, Users, AlertCircle } from 'lucide-react';
 import { EnhancedMTDService, type EmployeeForMTD } from '@/services/payroll/enhanced-mtd-service';
 import { useToast } from '@/hooks/use-toast';
+import { EMPLOYEE_CATEGORY_TAX_RATES } from '@/types/mtd';
 
 interface Employee {
   id: string;
@@ -137,6 +138,11 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
     }
   };
 
+  const getCategoryDescription = (category: string) => {
+    const categoryInfo = EMPLOYEE_CATEGORY_TAX_RATES[category as keyof typeof EMPLOYEE_CATEGORY_TAX_RATES];
+    return categoryInfo ? categoryInfo.description : 'Progressive tax rates (0-30%)';
+  };
+
   const getTotalMTD = () => {
     return mtdResults.reduce((total, result) => total + result.total_mtd, 0);
   };
@@ -207,9 +213,9 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                       </div>
                       <div className="text-xs text-muted-foreground grid grid-cols-2 gap-4 mt-1">
                         <span>Annual Income: RM{result.estimated_annual_income.toLocaleString()}</span>
-                        <span>Category Multiplier: {result.category_multiplier}x</span>
+                        <span>Tax Rate: {getCategoryDescription(result.employee_category)}</span>
                         <span>Annual Tax: RM{result.annual_tax_liability.toFixed(2)}</span>
-                        <span>Rate: {result.effective_tax_rate.toFixed(2)}%</span>
+                        <span>Effective Rate: {result.effective_tax_rate.toFixed(2)}%</span>
                       </div>
                     </div>
                     <div className="text-right">
