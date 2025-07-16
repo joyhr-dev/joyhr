@@ -7,32 +7,7 @@ import { Calculator, TrendingUp, Users, AlertCircle, CheckCircle } from 'lucide-
 import { EnhancedMTDService, type EmployeeForMTD } from '@/services/payroll/enhanced-mtd-service';
 import { useToast } from '@/hooks/use-toast';
 import { EMPLOYEE_CATEGORY_TAX_RATES } from '@/types/mtd';
-
-interface Employee {
-  id: string;
-  full_name: string;
-  basic_salary: number;
-  ytd_salary: number;
-  ytd_mtd: number;
-  months_worked: number;
-  tax_category?: 'KA1' | 'KA2' | 'KA3';
-  children_count?: number;
-  is_disabled?: boolean;
-  spouse_is_disabled?: boolean;
-  resident_status?: 'resident' | 'non_resident';
-  special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
-  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
-  epf_rate?: number;
-  is_married?: boolean;
-  spouse_is_working?: boolean;
-  remaining_months?: number;
-  mtd_accumulated?: number;
-  zakat_current_month?: number;
-  zakat_accumulated_ytd?: number;
-  epf_accumulated_ytd?: number;
-  epf_monthly_contribution?: number;
-  number_of_children?: number;
-}
+import { Employee } from '@/types/payroll';
 
 interface PayrollMTDCalculatorProps {
   employees: Employee[];
