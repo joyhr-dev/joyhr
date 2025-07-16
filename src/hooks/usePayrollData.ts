@@ -50,29 +50,29 @@ export const usePayrollData = () => {
     ));
   }, []);
 
-  const updateEmployeeProperty = useCallback((employeeId: string, field: string, value: string) => {
-    setEmployeeData(prev => prev.map(data => 
-      data.employee.id === employeeId 
-        ? { 
-            ...data, 
-            employee: { 
-              ...data.employee, 
-              [field]: field === 'children_count' ? parseInt(value) || 0 : value 
-            }
-          }
-        : data
-    ));
-  }, []);
-
   const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
     setIsCalculating(true);
     
     try {
+      console.log('🚀 Starting payroll calculation for', employeeData.length, 'employees');
+      console.log('📋 Using enhanced EPF for bonus:', useEnhancedEpfForBonus);
+      
       const entries: PayrollEntry[] = [];
       
       for (const data of employeeData) {
         const { employee, commission, bonus, overtime_amount, allowances, deductions } = data;
         
+        console.log(`💼 Calculating payroll for ${employee.full_name}:`, {
+          basicSalary: employee.basic_salary,
+          commission,
+          bonus,
+          overtimeAmount: overtime_amount,
+          taxCategory: employee.tax_category,
+          employeeCategory: employee.employee_category,
+          residentStatus: employee.resident_status
+        });
+
+        // Use employee's permanent tax settings - no duplicates
         const calculation = await calculatePayroll({
           basicSalary: employee.basic_salary || 0,
           commission,
@@ -87,7 +87,7 @@ export const usePayrollData = () => {
           hrdcRate: employee.hrdc_rate,
           socsoCategory: employee.socso_category,
           useEnhancedEpfForBonus,
-          employeeId: employee.id // Pass employee ID for EPF override support
+          employeeId: employee.id
         });
 
         entries.push({
@@ -103,14 +103,21 @@ export const usePayrollData = () => {
           statutory_deductions: calculation.statutoryDeductions,
           gross_pay: calculation.grossPay,
           net_pay: calculation.netPay,
-          useEnhancedEpfForBonus // Add this field to track EPF calculation method
+          useEnhancedEpfForBonus
+        });
+
+        console.log(`✅ Completed calculation for ${employee.full_name}:`, {
+          grossPay: calculation.grossPay,
+          netPay: calculation.netPay,
+          mtd: calculation.statutoryDeductions.mtd
         });
       }
 
+      console.log('🎯 Payroll calculation completed for all employees');
       setPayrollEntries(entries);
       return entries;
     } catch (error) {
-      console.error('Error calculating payroll:', error);
+      console.error('❌ Error calculating payroll:', error);
       throw error;
     } finally {
       setIsCalculating(false);
@@ -125,7 +132,6 @@ export const usePayrollData = () => {
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
-    updateEmployeeProperty,
     calculateAllPayroll,
     setPayrollEntries
   };
