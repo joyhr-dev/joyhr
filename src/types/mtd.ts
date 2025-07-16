@@ -104,13 +104,37 @@ export interface MTDCalculationInput {
   other_benefits?: number;
 }
 
-// Employee category multipliers for MTD calculation
+// Updated employee category tax rates - no longer using multipliers
+export const EMPLOYEE_CATEGORY_TAX_RATES = {
+  'RESIDENT': {
+    rate: 'progressive', // Uses mtd_tax_brackets_2025 table
+    description: 'Resident employee taxed according to progressive tax rates from mtd_tax_brackets_2025 table'
+  },
+  'NON_RESIDENT': {
+    rate: 'progressive', // Non-residents also use progressive rates
+    description: 'Non-resident employee taxed according to progressive tax rates'
+  },
+  'REP': {
+    rate: 0.15, // 15% flat rate
+    description: 'An approved employee under the REP is an expert in a field specified by the Minister and shall be taxed at the rate of 15% on chargeable income for five (5) consecutive years of assessment. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+  },
+  'KNOWLEDGE_WORKER': {
+    rate: 0.15, // 15% flat rate
+    description: 'A qualified knowledge worker shall be taxed at the rate of 15% on chargeable income from employment with a designated company engaged in qualifying activities as approved by the Minister. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+  },
+  'C_SUITE': {
+    rate: 0.15, // 15% flat rate
+    description: 'A resident employee who is not a citizen and holds C Suite position in the company as approved by the Minister shall be taxed at the rate of 15% on chargeable income.'
+  }
+} as const;
+
+// Legacy multipliers - kept for backward compatibility but no longer used
 export const EMPLOYEE_CATEGORY_MULTIPLIERS = {
   'RESIDENT': 1.0,
-  'NON_RESIDENT': 1.3,
-  'REP': 0.15,
-  'KNOWLEDGE_WORKER': 0.10,
-  'C_SUITE': 1.2
+  'NON_RESIDENT': 1.0, // Changed from 1.3 to 1.0 as they now use progressive rates
+  'REP': 1.0, // Changed from 0.15 to 1.0 as we now use direct tax rates
+  'KNOWLEDGE_WORKER': 1.0, // Changed from 0.10 to 1.0 as we now use direct tax rates
+  'C_SUITE': 1.0 // Changed from 1.2 to 1.0 as we now use direct tax rates
 } as const;
 
 export type EmployeeCategory = keyof typeof EMPLOYEE_CATEGORY_MULTIPLIERS;

@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import type { MTDEmployee, MTDCalculationResult, MTDCalculationInput, EMPLOYEE_CATEGORY_MULTIPLIERS, EmployeeCategory } from '@/types/mtd';
 
@@ -109,24 +110,40 @@ export class EnhancedMTDService {
     life_insurance: 3000
   };
 
-  private static readonly CATEGORY_MULTIPLIERS = {
-    'RESIDENT': 1.0,
-    'NON_RESIDENT': 1.3,
-    'REP': 0.15,
-    'KNOWLEDGE_WORKER': 0.10,
-    'C_SUITE': 1.2
+  // Updated tax rates and explanations for employee categories
+  private static readonly CATEGORY_TAX_RATES = {
+    'RESIDENT': {
+      rate: 'progressive', // Uses mtd_tax_brackets_2025 table
+      explanation: 'Resident employee taxed according to progressive tax rates from mtd_tax_brackets_2025 table'
+    },
+    'NON_RESIDENT': {
+      rate: 'progressive', // Non-residents also use progressive rates now
+      explanation: 'Non-resident employee taxed according to progressive tax rates'
+    },
+    'REP': {
+      rate: 0.15, // 15% flat rate
+      explanation: 'An approved employee under the REP is an expert in a field specified by the Minister and shall be taxed at the rate of 15% on chargeable income for five (5) consecutive years of assessment. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+    },
+    'KNOWLEDGE_WORKER': {
+      rate: 0.15, // 15% flat rate
+      explanation: 'A qualified knowledge worker shall be taxed at the rate of 15% on chargeable income from employment with a designated company engaged in qualifying activities as approved by the Minister. If chargeable income does not exceed RM35,000, the employee is eligible for self and spouse rebate of RM400, respectively.'
+    },
+    'C_SUITE': {
+      rate: 0.15, // 15% flat rate
+      explanation: 'A resident employee who is not a citizen and holds C Suite position in the company as approved by the Minister shall be taxed at the rate of 15% on chargeable income.'
+    }
   } as const;
 
   static async calculateComprehensiveMTD(input: MTDCalculationInput): Promise<ComprehensiveMTDResult> {
     console.log('🔍 Enhanced MTD Service - Starting comprehensive calculation for employee:', input.employee.id);
     
     try {
-      // Fetch tax brackets from database
+      // Fetch tax brackets from database for progressive tax calculation
       const { data: taxBrackets, error: bracketsError } = await supabase
-        .from('tax_rate_brackets')
+        .from('mtd_tax_brackets_2025')
         .select('*')
-        .eq('is_active', true)
-        .order('min_income');
+        .eq('rate_type', 'annual')
+        .order('chargeable_income_min');
 
       if (bracketsError) {
         console.error('Error fetching tax brackets:', bracketsError);
@@ -135,7 +152,7 @@ export class EnhancedMTDService {
 
       // Determine employee category
       const employeeCategory = this.determineEmployeeCategory(input.employee);
-      const categoryMultiplier = this.CATEGORY_MULTIPLIERS[employeeCategory];
+      const categoryConfig = this.CATEGORY_TAX_RATES[employeeCategory];
 
       // Calculate gross monthly income
       const grossMonthlyIncome = this.calculateGrossMonthlyIncome(input);
@@ -143,24 +160,33 @@ export class EnhancedMTDService {
       // Calculate estimated annual income
       const estimatedAnnualIncome = this.calculateEstimatedAnnualIncome(input, grossMonthlyIncome);
       
-      // Calculate tax reliefs
-      const reliefBreakdown = this.calculateTaxReliefs(input.employee);
+      // Calculate tax reliefs (including special rebates for REP and Knowledge Workers)
+      const reliefBreakdown = this.calculateTaxReliefs(input.employee, employeeCategory, estimatedAnnualIncome);
       const totalReliefs = reliefBreakdown.total_applied;
       
       // Calculate chargeable income
       const chargeableIncome = Math.max(0, estimatedAnnualIncome - totalReliefs);
       
-      // Calculate annual tax liability using progressive tax brackets
-      const { annualTaxLiability, taxBracketUsed } = this.calculateProgressiveTax(chargeableIncome, taxBrackets);
+      // Calculate annual tax liability based on employee category
+      let annualTaxLiability: number;
+      let taxBracketUsed: string;
       
-      // Apply category multiplier to tax liability
-      const adjustedTaxLiability = annualTaxLiability * categoryMultiplier;
+      if (categoryConfig.rate === 'progressive') {
+        // Use progressive tax brackets for RESIDENT and NON_RESIDENT
+        const progressiveResult = this.calculateProgressiveTax(chargeableIncome, taxBrackets);
+        annualTaxLiability = progressiveResult.annualTaxLiability;
+        taxBracketUsed = progressiveResult.taxBracketUsed;
+      } else {
+        // Use flat rate for REP, KNOWLEDGE_WORKER, and C_SUITE
+        annualTaxLiability = chargeableIncome * (categoryConfig.rate as number);
+        taxBracketUsed = `${employeeCategory} (${(categoryConfig.rate as number * 100)}% flat rate)`;
+      }
       
       // Calculate effective tax rate
-      const effectiveTaxRate = estimatedAnnualIncome > 0 ? (adjustedTaxLiability / estimatedAnnualIncome) * 100 : 0;
+      const effectiveTaxRate = estimatedAnnualIncome > 0 ? (annualTaxLiability / estimatedAnnualIncome) * 100 : 0;
       
       // Calculate monthly MTD requirement
-      const monthlyMTDRequired = adjustedTaxLiability / 12;
+      const monthlyMTDRequired = annualTaxLiability / 12;
       
       // Calculate YTD MTD should be
       const ytdMTDShouldBe = monthlyMTDRequired * input.month;
@@ -177,7 +203,7 @@ export class EnhancedMTDService {
       const { monthlyZakat, ytdZakat } = this.calculateZakat(input.employee, grossMonthlyIncome);
       
       // Generate calculation notes
-      const calculationNotes = this.generateCalculationNotes(input, reliefBreakdown, taxBracketUsed, employeeCategory, categoryMultiplier);
+      const calculationNotes = this.generateCalculationNotes(input, reliefBreakdown, taxBracketUsed, employeeCategory, categoryConfig);
 
       const result: ComprehensiveMTDResult = {
         normal_mtd: normalMTD,
@@ -186,14 +212,14 @@ export class EnhancedMTDService {
         gross_monthly_income: grossMonthlyIncome,
         estimated_annual_income: estimatedAnnualIncome,
         chargeable_income: chargeableIncome,
-        annual_tax_liability: adjustedTaxLiability,
+        annual_tax_liability: annualTaxLiability,
         monthly_mtd_required: monthlyMTDRequired,
         ytd_mtd_should_be: ytdMTDShouldBe,
         mtd_adjustment: mtdAdjustment,
         effective_tax_rate: effectiveTaxRate,
         tax_bracket_used: taxBracketUsed,
         employee_category_used: employeeCategory,
-        category_multiplier: categoryMultiplier,
+        category_multiplier: 1.0, // No longer using multipliers, using direct tax rates
         total_reliefs: totalReliefs,
         relief_breakdown: reliefBreakdown,
         zakat_monthly: monthlyZakat,
@@ -245,7 +271,7 @@ export class EnhancedMTDService {
     return ytdIncome + (grossMonthly * remainingMonths);
   }
 
-  private static calculateTaxReliefs(employee: EmployeeForMTD): ComprehensiveMTDResult['relief_breakdown'] {
+  private static calculateTaxReliefs(employee: EmployeeForMTD, employeeCategory: EmployeeCategory, annualIncome: number): ComprehensiveMTDResult['relief_breakdown'] {
     let individualRelief = this.RELIEF_AMOUNTS.individual;
     let spouseRelief = 0;
     let childRelief = 0;
@@ -271,6 +297,15 @@ export class EnhancedMTDService {
       disabledSpouseRelief = this.RELIEF_AMOUNTS.disabled_spouse;
     }
 
+    // Special rebates for REP and Knowledge Workers (if chargeable income does not exceed RM35,000)
+    if ((employeeCategory === 'REP' || employeeCategory === 'KNOWLEDGE_WORKER') && annualIncome <= 35000) {
+      // Add rebate of RM400 for self and spouse if married
+      individualRelief += 400;
+      if (employee.is_married) {
+        spouseRelief += 400;
+      }
+    }
+
     const totalApplied = individualRelief + spouseRelief + childRelief + 
                         disabledSelfRelief + disabledSpouseRelief + epfRelief + lifeInsuranceRelief;
 
@@ -294,21 +329,20 @@ export class EnhancedMTDService {
     for (const bracket of taxBrackets) {
       if (remainingIncome <= 0) break;
 
-      const minIncome = bracket.min_income;
-      const maxIncome = bracket.max_income;
-      const rate = bracket.rate_percent / 100;
-      const fixedTax = bracket.fixed_tax_before || 0;
+      const minIncome = bracket.chargeable_income_min;
+      const maxIncome = bracket.chargeable_income_max;
+      const rate = bracket.tax_rate / 100;
 
       if (chargeableIncome > minIncome) {
-        bracketUsed = bracket.category;
+        bracketUsed = `Category ${String.fromCharCode(65 + taxBrackets.indexOf(bracket))}`;
         
         if (maxIncome === null) {
           // Highest bracket
-          taxLiability = fixedTax + (remainingIncome * rate);
+          taxLiability += remainingIncome * rate;
           break;
         } else {
-          const taxableInThisBracket = Math.min(remainingIncome, maxIncome - minIncome + 1);
-          taxLiability = fixedTax + (taxableInThisBracket * rate);
+          const taxableInThisBracket = Math.min(remainingIncome, maxIncome - minIncome);
+          taxLiability += taxableInThisBracket * rate;
           remainingIncome -= taxableInThisBracket;
         }
       }
@@ -329,13 +363,13 @@ export class EnhancedMTDService {
     reliefs: any, 
     bracket: string,
     employeeCategory: EmployeeCategory,
-    categoryMultiplier: number
+    categoryConfig: any
   ): string[] {
     const notes: string[] = [];
     
-    notes.push(`Tax calculation performed using LHDN 2025 progressive tax structure`);
-    notes.push(`Applied tax bracket: ${bracket}`);
-    notes.push(`Employee category: ${employeeCategory} (multiplier: ${categoryMultiplier})`);
+    notes.push(`Employee Category: ${employeeCategory}`);
+    notes.push(categoryConfig.explanation);
+    notes.push(`Tax calculation method: ${bracket}`);
     notes.push(`Total tax reliefs applied: RM${reliefs.total_applied.toFixed(2)}`);
     
     if (input.employee.is_married) {
@@ -355,8 +389,12 @@ export class EnhancedMTDService {
       notes.push(`Disabled spouse relief of RM${EnhancedMTDService.RELIEF_AMOUNTS.disabled_spouse} applied`);
     }
 
-    if (categoryMultiplier !== 1.0) {
-      notes.push(`Category multiplier of ${categoryMultiplier} applied to tax liability`);
+    // Special notes for REP and Knowledge Workers
+    if ((employeeCategory === 'REP' || employeeCategory === 'KNOWLEDGE_WORKER')) {
+      const annualIncome = input.employee.ytd_salary || 0;
+      if (annualIncome <= 35000) {
+        notes.push(`Special rebate of RM400 for self ${input.employee.is_married ? 'and spouse ' : ''}applied (chargeable income ≤ RM35,000)`);
+      }
     }
 
     return notes;
