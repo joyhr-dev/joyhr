@@ -937,6 +937,66 @@ export type Database = {
           },
         ]
       }
+      employee_ytd_tracking: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          employee_id: string
+          id: string
+          last_updated: string | null
+          months_worked: number | null
+          year: number
+          ytd_epf_employee: number | null
+          ytd_epf_employer: number | null
+          ytd_income: number | null
+          ytd_mtd: number | null
+          ytd_zakat: number | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          employee_id: string
+          id?: string
+          last_updated?: string | null
+          months_worked?: number | null
+          year: number
+          ytd_epf_employee?: number | null
+          ytd_epf_employer?: number | null
+          ytd_income?: number | null
+          ytd_mtd?: number | null
+          ytd_zakat?: number | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          employee_id?: string
+          id?: string
+          last_updated?: string | null
+          months_worked?: number | null
+          year?: number
+          ytd_epf_employee?: number | null
+          ytd_epf_employer?: number | null
+          ytd_income?: number | null
+          ytd_mtd?: number | null
+          ytd_zakat?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_employee_ytd_tracking_company_id"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_employee_ytd_tracking_employee_id"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           account_number: string | null
@@ -2098,6 +2158,10 @@ export type Database = {
       cleanup_expired_otp: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      get_or_create_ytd_tracking: {
+        Args: { p_employee_id: string; p_year: number; p_company_id: string }
+        Returns: string
       }
       get_user_companies: {
         Args: { check_user_id: string }

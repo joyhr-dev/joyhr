@@ -1,6 +1,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { Employee, AllowanceType, PayrollRun, PayrollEntry } from "@/types/payroll";
+import { EnhancedMTDService } from "./payroll/enhanced-mtd-service";
 
 export class PayrollService {
   static async getEmployees(companyId: string): Promise<Employee[]> {
@@ -40,10 +41,47 @@ export class PayrollService {
       spouse_is_disabled: emp.spouse_is_disabled,
       resident_status: (emp.resident_status as 'resident' | 'non_resident') || 'resident',
       special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null,
-      ytd_salary: emp.ytd_salary,
-      ytd_mtd: emp.ytd_mtd,
-      months_worked: emp.months_worked
+      
+      // YTD fields - these will be fetched from the new YTD tracking table when needed
+      ytd_salary: emp.ytd_salary || 0,
+      ytd_mtd: emp.ytd_mtd || 0,
+      months_worked: emp.months_worked || 0
     }));
+  }
+
+  /**
+   * Get employee with enhanced YTD tracking data
+   */
+  static async getEmployeeWithYTDTracking(
+    employeeId: string, 
+    year: number = new Date().getFullYear()
+  ) {
+    return await EnhancedMTDService.getEmployeeWithYTDData(employeeId, year);
+  }
+
+  /**
+   * Get employees with YTD tracking data for a company
+   */
+  static async getEmployeesWithYTDTracking(
+    companyId: string, 
+    year: number = new Date().getFullYear()
+  ) {
+    try {
+      const employees = await this.getEmployees(companyId);
+      const enhancedEmployees = [];
+
+      for (const employee of employees) {
+        const enhancedEmployee = await EnhancedMTDService.getEmployeeWithYTDData(employee.id, year);
+        if (enhancedEmployee) {
+          enhancedEmployees.push(enhancedEmployee);
+        }
+      }
+
+      return enhancedEmployees;
+    } catch (error) {
+      console.error('Error fetching employees with YTD tracking:', error);
+      throw error;
+    }
   }
 
   static async getAllowanceTypes(companyId: string): Promise<AllowanceType[]> {
@@ -88,5 +126,35 @@ export class PayrollService {
       .eq('id', runId);
 
     if (error) throw error;
+  }
+
+  /**
+   * Update YTD tracking data after payroll processing
+   */
+  static async updateEmployeeYTDTracking(
+    employeeId: string,
+    year: number,
+    companyId: string,
+    updates: {
+      ytd_income?: number;
+      ytd_epf_employee?: number;
+      ytd_epf_employer?: number;
+      ytd_mtd?: number;
+      ytd_zakat?: number;
+      months_worked?: number;
+    }
+  ): Promise<boolean> {
+    try {
+      const ytdData = await EnhancedMTDService.getOrCreateYTDTracking(employeeId, year, companyId);
+      if (!ytdData) {
+        console.error('Failed to get or create YTD tracking record');
+        return false;
+      }
+
+      return await EnhancedMTDService.updateYTDTracking(ytdData.id, updates);
+    } catch (error) {
+      console.error('Error updating employee YTD tracking:', error);
+      return false;
+    }
   }
 }
