@@ -23,6 +23,7 @@ export interface EmployeeForMTD {
   
   // YTD tracking fields that will be fetched separately
   ytd_income?: number;
+  ytd_salary?: number; // Add this for backward compatibility
   ytd_epf_employee?: number;
   ytd_epf_employer?: number;
   ytd_mtd?: number;
@@ -233,6 +234,7 @@ export class EnhancedMTDService {
         
         // YTD data from tracking table
         ytd_income: ytdData?.ytd_income || 0,
+        ytd_salary: ytdData?.ytd_income || 0, // Map ytd_income to ytd_salary for backward compatibility
         ytd_epf_employee: ytdData?.ytd_epf_employee || 0,
         ytd_epf_employer: ytdData?.ytd_epf_employer || 0,
         ytd_mtd: ytdData?.ytd_mtd || 0,

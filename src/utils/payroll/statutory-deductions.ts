@@ -42,7 +42,8 @@ function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
     special_category: employee.special_category,
     employee_category: employee.employee_category,
     epf_rate: employee.epf_rate || 11.0,
-    ytd_salary: employee.ytd_salary || 0,
+    ytd_income: employee.ytd_salary || 0, // Map ytd_salary to ytd_income
+    ytd_salary: employee.ytd_salary || 0, // Keep ytd_salary for backward compatibility
     ytd_mtd: employee.ytd_mtd || 0,
     months_worked: employee.months_worked || 1,
     is_married: employee.is_married || false,
