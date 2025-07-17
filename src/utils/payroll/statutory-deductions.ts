@@ -194,8 +194,7 @@ export async function calculateStatutoryDeductionsLegacy(
     nationality,
     epf_rate: options.epfRate,
     eis_rate: options.eisRate,
-    hrdc_rate: options.hrdcRate,
-    start_date: new Date().toISOString().split('T')[0]
+    hrdc_rate: options.hrdcRate
   };
 
   const input: StatutoryCalculationInput = {
