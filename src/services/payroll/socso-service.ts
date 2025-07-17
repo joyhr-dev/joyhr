@@ -145,4 +145,23 @@ export class SOCSOService {
       total: 0
     };
   }
+
+  /**
+   * Main SOCSO calculation method - wrapper for calculateSOCSOContribution
+   */
+  static async calculateSOCSO(
+    salary: number,
+    category: string = 'category_1'
+  ): Promise<{ employeeContribution: number; employerContribution: number; totalContribution: number }> {
+    // Map category to date of birth logic
+    const dateOfBirth = category === 'category_2' ? '1960-01-01' : '1990-01-01'; // Approximate mapping
+    
+    const result = await this.calculateSOCSOContribution(salary, dateOfBirth);
+    
+    return {
+      employeeContribution: result.employee,
+      employerContribution: result.employer,
+      totalContribution: result.total
+    };
+  }
 }

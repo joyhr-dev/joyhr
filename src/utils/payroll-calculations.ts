@@ -1,5 +1,5 @@
 
-import { calculateStatutoryDeductions, StatutoryDeductions } from "./payroll/statutory-deductions";
+import { calculateStatutoryDeductions, StatutoryDeductions, StatutoryCalculationInput } from "./payroll/statutory-deductions";
 import { calculateGrossPay } from "./payroll/gross-pay-calculator";
 
 export interface PayrollCalculationInput {
@@ -82,21 +82,35 @@ export const calculatePayroll = async (params: PayrollCalculationParams): Promis
   console.log('   Bonus: RM' + bonus);
   console.log('   Employee ID:', employeeId);
 
-  // Calculate statutory deductions
-  const statutoryDeductions = await calculateStatutoryDeductions(
+  // Create a minimal employee object for statutory deductions calculation
+  const employee = {
+    id: employeeId || 'unknown',
+    employee_id: employeeId || 'unknown',
+    full_name: 'Payroll Employee',
+    basic_salary: basicSalary,
+    department: 'Unknown',
+    job_title: 'Unknown',
+    employment_type: 'Permanent' as const,
+    email: '',
+    date_of_birth: dateOfBirth,
+    nationality,
+    epf_rate: epfRate,
+    eis_rate: eisRate,
+    hrdc_rate: hrdcRate,
+    socso_category: socsoCategory,
+    start_date: new Date().toISOString().split('T')[0]
+  };
+
+  // Calculate statutory deductions using new interface
+  const input: StatutoryCalculationInput = {
     grossPay,
     basicSalary,
-    bonus,
-    nationality,
-    dateOfBirth,
-    {
-      epfRate,
-      eisRate,
-      hrdcRate,
-      useEnhancedEpfForBonus,
-      employeeId
-    }
-  );
+    employee,
+    useEnhancedEpfForBonus,
+    bonusAmount: bonus
+  };
+
+  const statutoryDeductions = await calculateStatutoryDeductions(input);
 
   // Calculate total deductions
   const totalCustomDeductions = Object.values(deductions).reduce((sum, amount) => sum + (Number(amount) || 0), 0);

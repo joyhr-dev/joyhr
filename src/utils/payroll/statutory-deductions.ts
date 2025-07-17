@@ -1,6 +1,6 @@
 
 import { Employee } from '@/types/payroll';
-import { calculateEPFContribution } from '@/services/epfCalculationService';
+import { EPFCalculationService } from '@/services/epfCalculationService';
 import { SOCSOService } from '@/services/payroll/socso-service';
 import { EISService } from '@/services/payroll/eis-service';
 import { EnhancedMTDService, type EmployeeForMTD } from '@/services/payroll/enhanced-mtd-service';
@@ -75,21 +75,21 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
     let epfResult;
     if (useEnhancedEpfForBonus && bonusAmount > 0) {
       console.log('📊 Using enhanced EPF calculation for bonus');
-      epfResult = await calculateEPFContribution(
+      epfResult = await EPFCalculationService.calculateEPFContribution(
         grossPay,
         employee.nationality || 'Malaysian',
         employee.date_of_birth || '',
-        employee.epf_rate,
-        employee.epf_category_override,
-        true // Enhanced calculation
+        true, // useEnhancedEpfForBonus
+        employee.id,
+        basicSalary
       );
     } else {
-      epfResult = await calculateEPFContribution(
+      epfResult = await EPFCalculationService.calculateEPFContribution(
         grossPay,
         employee.nationality || 'Malaysian',
         employee.date_of_birth || '',
-        employee.epf_rate,
-        employee.epf_category_override
+        false, // useEnhancedEpfForBonus
+        employee.id
       );
     }
 
@@ -161,4 +161,50 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
       mtd: 0
     };
   }
+}
+
+/**
+ * Legacy function signature for backward compatibility
+ */
+export async function calculateStatutoryDeductions(
+  grossPay: number,
+  basicSalary: number,
+  bonusAmount: number,
+  nationality: string,
+  dateOfBirth: string,
+  options: {
+    epfRate?: number;
+    eisRate?: number;
+    hrdcRate?: number;
+    useEnhancedEpfForBonus?: boolean;
+    employeeId?: string;
+  } = {}
+): Promise<StatutoryDeductions> {
+  // Create a minimal employee object for the new function signature
+  const employee: Employee = {
+    id: options.employeeId || 'unknown',
+    employee_id: options.employeeId || 'unknown', 
+    full_name: 'Legacy Employee',
+    basic_salary: basicSalary,
+    department: 'Unknown',
+    job_title: 'Unknown', 
+    employment_type: 'Permanent',
+    email: '',
+    date_of_birth: dateOfBirth,
+    nationality,
+    epf_rate: options.epfRate,
+    eis_rate: options.eisRate,
+    hrdc_rate: options.hrdcRate,
+    start_date: new Date().toISOString().split('T')[0]
+  };
+
+  const input: StatutoryCalculationInput = {
+    grossPay,
+    basicSalary,
+    employee,
+    useEnhancedEpfForBonus: options.useEnhancedEpfForBonus,
+    bonusAmount
+  };
+
+  return calculateStatutoryDeductions(input);
 }

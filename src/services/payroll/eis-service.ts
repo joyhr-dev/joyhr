@@ -82,4 +82,17 @@ export class EISService {
       total: 0
     };
   }
+
+  /**
+   * Main EIS calculation method - wrapper for calculateEISContribution
+   */
+  static async calculateEIS(salary: number): Promise<{ employeeContribution: number; employerContribution: number; totalContribution: number }> {
+    const result = await this.calculateEISContribution(salary);
+    
+    return {
+      employeeContribution: result.employee,
+      employerContribution: result.employer,
+      totalContribution: result.total
+    };
+  }
 }

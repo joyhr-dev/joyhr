@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 
 export interface TaxBracket2025 {
@@ -127,7 +126,11 @@ export class MTDService {
         return [];
       }
 
-      return data || [];
+      // Type cast the rate_type to match our interface
+      return (data || []).map(bracket => ({
+        ...bracket,
+        rate_type: (bracket.rate_type as 'annual' | 'monthly') || 'annual'
+      }));
     } catch (error) {
       console.error('Error loading tax brackets:', error);
       return [];
