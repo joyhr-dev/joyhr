@@ -9,6 +9,7 @@ export const usePayrollData = () => {
   const [isCalculating, setIsCalculating] = useState(false);
 
   const initializeEmployeeData = useCallback((employees: Employee[]) => {
+    console.log('🔄 Initializing employee data for', employees.length, 'employees');
     const initialData = employees.map(employee => ({
       employee,
       commission: 0,
@@ -21,6 +22,7 @@ export const usePayrollData = () => {
   }, []);
 
   const updateEmployeeField = useCallback((employeeId: string, field: string, value: number) => {
+    console.log(`📝 Updating ${field} for employee ${employeeId}: ${value}`);
     setEmployeeData(prev => prev.map(data => 
       data.employee.id === employeeId 
         ? { ...data, [field]: value }
@@ -29,6 +31,7 @@ export const usePayrollData = () => {
   }, []);
 
   const updateEmployeeAllowance = useCallback((employeeId: string, allowanceType: string, value: number) => {
+    console.log(`📝 Updating allowance ${allowanceType} for employee ${employeeId}: ${value}`);
     setEmployeeData(prev => prev.map(data => 
       data.employee.id === employeeId 
         ? { 
@@ -40,6 +43,7 @@ export const usePayrollData = () => {
   }, []);
 
   const updateEmployeeDeduction = useCallback((employeeId: string, deductionType: string, value: number) => {
+    console.log(`📝 Updating deduction ${deductionType} for employee ${employeeId}: ${value}`);
     setEmployeeData(prev => prev.map(data => 
       data.employee.id === employeeId 
         ? { 
@@ -51,6 +55,11 @@ export const usePayrollData = () => {
   }, []);
 
   const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
+    if (employeeData.length === 0) {
+      console.warn('⚠️ No employee data available for calculation');
+      return [];
+    }
+
     setIsCalculating(true);
     
     try {
@@ -72,7 +81,6 @@ export const usePayrollData = () => {
           residentStatus: employee.resident_status
         });
 
-        // Use employee's permanent tax settings - no duplicates
         const calculation = await calculatePayroll({
           basicSalary: employee.basic_salary || 0,
           commission,
@@ -90,7 +98,7 @@ export const usePayrollData = () => {
           employeeId: employee.id
         });
 
-        entries.push({
+        const payrollEntry: PayrollEntry = {
           employee_id: employee.id,
           employee_name: employee.full_name,
           department: employee.department,
@@ -104,7 +112,9 @@ export const usePayrollData = () => {
           gross_pay: calculation.grossPay,
           net_pay: calculation.netPay,
           useEnhancedEpfForBonus
-        });
+        };
+
+        entries.push(payrollEntry);
 
         console.log(`✅ Completed calculation for ${employee.full_name}:`, {
           grossPay: calculation.grossPay,
@@ -124,6 +134,13 @@ export const usePayrollData = () => {
     }
   }, [employeeData]);
 
+  const resetPayrollData = useCallback(() => {
+    console.log('🔄 Resetting payroll data');
+    setEmployeeData([]);
+    setPayrollEntries([]);
+    setIsCalculating(false);
+  }, []);
+
   return {
     employeeData,
     payrollEntries,
@@ -133,6 +150,7 @@ export const usePayrollData = () => {
     updateEmployeeAllowance,
     updateEmployeeDeduction,
     calculateAllPayroll,
-    setPayrollEntries
+    setPayrollEntries,
+    resetPayrollData
   };
 };

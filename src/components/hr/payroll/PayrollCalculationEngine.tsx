@@ -1,10 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
+import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePayrollData } from '@/hooks/usePayrollData';
 import { Employee, AllowanceType, PayrollEntry } from '@/types/payroll';
@@ -25,6 +25,8 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   const [currentStep, setCurrentStep] = useState<'data-entry' | 'mtd-calculation' | 'final-calculation'>('data-entry');
   const [useEnhancedEpfForBonus, setUseEnhancedEpfForBonus] = useState(false);
   const [mtdResults, setMtdResults] = useState<any[]>([]);
+  const [isDataEntryComplete, setIsDataEntryComplete] = useState(false);
+  const [isMtdCalculationComplete, setIsMtdCalculationComplete] = useState(false);
   const { toast } = useToast();
 
   const {
@@ -38,71 +40,64 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     calculateAllPayroll
   } = usePayrollData();
 
+  // Initialize employee data only once when employees change
   useEffect(() => {
-    if (employees.length > 0) {
+    if (employees.length > 0 && employeeData.length === 0) {
       console.log('🚀 Initializing payroll data for', employees.length, 'employees');
       initializeEmployeeData(employees);
-      setCurrentStep('data-entry');
     }
-  }, [employees, initializeEmployeeData]);
+  }, [employees, employeeData.length, initializeEmployeeData]);
 
-  const handleDataEntryComplete = () => {
+  const handleDataEntryComplete = useCallback(() => {
     console.log('📋 Data entry completed, moving to MTD calculation');
+    setIsDataEntryComplete(true);
     setCurrentStep('mtd-calculation');
-  };
+  }, []);
 
-  const handleMTDCalculationComplete = (results: any[]) => {
+  const handleMTDCalculationComplete = useCallback((results: any[]) => {
     console.log('💰 MTD calculation completed with', results.length, 'results');
     setMtdResults(results);
-    
-    // Update employee data with MTD results
-    const updatedEmployeeData = employeeData.map(data => {
-      const mtdResult = results.find(r => r.employee_id === data.employee.id);
-      if (mtdResult) {
-        return {
-          ...data,
-          employee: {
-            ...data.employee,
-            ytd_mtd: mtdResult.ytd_mtd_should_be || 0,
-            mtd_accumulated: mtdResult.total_mtd || 0,
-            epf_accumulated_ytd: mtdResult.relief_breakdown?.epf_relief || 0,
-            zakat_current_month: mtdResult.zakat_monthly || 0,
-            zakat_accumulated_ytd: mtdResult.zakat_ytd || 0
-          }
-        };
-      }
-      return data;
-    });
-
+    setIsMtdCalculationComplete(true);
     setCurrentStep('final-calculation');
-  };
+  }, []);
 
   const handleFinalCalculation = async () => {
-    console.log('🔧 Starting final payroll calculation');
+    console.log('🔧 Starting final payroll calculation with MTD integration');
     
     try {
+      // Calculate payroll entries first
       const entries = await calculateAllPayroll(useEnhancedEpfForBonus);
       
-      // Merge MTD results with payroll entries
+      // Integrate MTD results with payroll entries
       const entriesWithMTD = entries.map(entry => {
         const mtdResult = mtdResults.find(r => r.employee_id === entry.employee_id);
         if (mtdResult) {
+          console.log(`🔄 Integrating MTD for ${entry.employee_name}: RM ${mtdResult.total_mtd}`);
           return {
             ...entry,
             statutory_deductions: {
               ...entry.statutory_deductions,
               mtd: mtdResult.total_mtd || 0
-            }
+            },
+            // Recalculate net pay with updated MTD
+            net_pay: entry.gross_pay - (
+              entry.statutory_deductions.epf + 
+              entry.statutory_deductions.socso + 
+              entry.statutory_deductions.eis + 
+              (mtdResult.total_mtd || 0) +
+              Object.values(entry.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0)
+            )
           };
         }
         return entry;
       });
 
+      console.log('✅ Final payroll calculation completed with MTD integration');
       onCalculationComplete(entriesWithMTD);
       
       toast({
         title: "Payroll Calculation Complete",
-        description: `Successfully calculated payroll for ${entriesWithMTD.length} employees with enhanced MTD calculations.`,
+        description: `Successfully calculated payroll for ${entriesWithMTD.length} employees with Python MTD calculations.`,
       });
     } catch (error) {
       console.error('❌ Payroll calculation failed:', error);
@@ -114,13 +109,14 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     }
   };
 
-  const getStepIcon = (step: string, current: string) => {
-    if (step === current) return <AlertCircle className="h-4 w-4 text-blue-600" />;
-    const stepOrder = ['data-entry', 'mtd-calculation', 'final-calculation'];
-    if (stepOrder.indexOf(step) < stepOrder.indexOf(current)) {
-      return <CheckCircle className="h-4 w-4 text-green-600" />;
-    }
-    return <div className="h-4 w-4 rounded-full border-2 border-gray-300" />;
+  const handleBackToDataEntry = () => {
+    setCurrentStep('data-entry');
+    setIsDataEntryComplete(false);
+  };
+
+  const handleBackToMTD = () => {
+    setCurrentStep('mtd-calculation');
+    setIsMtdCalculationComplete(false);
   };
 
   if (currentStep === 'data-entry') {
@@ -150,7 +146,10 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
                   Tax settings from employee records
                 </Badge>
               </div>
-              <Button onClick={handleDataEntryComplete}>
+              <Button 
+                onClick={handleDataEntryComplete}
+                disabled={employeeData.length === 0}
+              >
                 Continue to MTD Calculation
               </Button>
             </div>
@@ -185,14 +184,18 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Enhanced MTD Calculation</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Calculator className="h-5 w-5" />
+              Enhanced MTD Calculation
+            </CardTitle>
             <p className="text-sm text-muted-foreground">
               Calculate comprehensive MTD using employee tax categories and settings from their permanent records.
             </p>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between mb-4">
-              <Button variant="outline" onClick={() => setCurrentStep('data-entry')}>
+              <Button variant="outline" onClick={handleBackToDataEntry}>
+                <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Data Entry
               </Button>
               <div className="text-sm text-muted-foreground">
@@ -215,14 +218,18 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Final Payroll Calculation</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Calculator className="h-5 w-5" />
+              Final Payroll Calculation
+            </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Complete the payroll calculation with MTD results integrated.
+              Complete the payroll calculation with MTD results from Python server integrated.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={() => setCurrentStep('mtd-calculation')}>
+              <Button variant="outline" onClick={handleBackToMTD}>
+                <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to MTD Calculation
               </Button>
               <div className="flex items-center gap-4">
@@ -236,6 +243,23 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
             </div>
 
             <Separator />
+
+            {mtdResults.length > 0 && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center gap-2 text-green-800 mb-2">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="font-medium">MTD Results from Python Server</span>
+                </div>
+                <div className="space-y-2">
+                  {mtdResults.map((result, index) => (
+                    <div key={index} className="flex items-center justify-between text-sm">
+                      <span>{result.employee_name}</span>
+                      <span className="font-medium">RM {(result.total_mtd || 0).toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -261,11 +285,23 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
 
               <Button 
                 onClick={handleFinalCalculation}
-                disabled={isCalculating}
+                disabled={isCalculating || mtdResults.length === 0}
                 className="w-full"
               >
                 {isCalculating ? 'Calculating...' : 'Complete Payroll Calculation'}
               </Button>
+
+              {mtdResults.length === 0 && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                  <div className="flex items-center gap-2 text-yellow-800">
+                    <AlertCircle className="h-4 w-4" />
+                    <span className="font-medium">MTD calculation required</span>
+                  </div>
+                  <p className="text-sm text-yellow-700 mt-1">
+                    Please complete MTD calculation before proceeding to final payroll calculation.
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
