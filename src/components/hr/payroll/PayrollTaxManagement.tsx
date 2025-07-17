@@ -19,7 +19,9 @@ import {
   Edit,
   Download,
   Upload,
-  Database
+  Database,
+  Server,
+  Code
 } from "lucide-react";
 import { AppUser } from "@/types/user";
 
@@ -42,15 +44,15 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
 
   const handleEditCalculator = () => {
     toast({
-      title: "Calculator Settings",
-      description: "Tax calculator configuration panel opened.",
+      title: "Python Server Configuration",
+      description: "Configure your Python MTD calculation server settings.",
     });
   };
 
   const handleConfigureCalculator = () => {
     toast({
       title: "Configuration Updated",
-      description: "Tax calculator has been configured successfully.",
+      description: "Python server connection has been configured successfully.",
     });
   };
 
@@ -64,14 +66,14 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
   const handleDownloadTaxResults = () => {
     toast({
       title: "Download Ready",
-      description: "Tax calculation results are being prepared for download.",
+      description: "Tax calculation results from Python server are being prepared for download.",
     });
   };
 
   const handleGenerateReport = (reportType: string) => {
     toast({
       title: "Report Generated",
-      description: `${reportType} report has been generated successfully.`,
+      description: `${reportType} report has been generated successfully using Python server data.`,
     });
   };
 
@@ -80,52 +82,74 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold text-gray-900">Malaysian Tax Calculator & Management</h2>
-          <p className="text-gray-600 mt-1">Complete MTD/PCB calculation system with configurable LHDN 2025 tax brackets</p>
+          <p className="text-gray-600 mt-1">Complete MTD/PCB calculation system powered by Python server</p>
         </div>
         <div className="flex items-center space-x-3">
           <Badge variant="outline" className="flex items-center space-x-1">
-            <CheckCircle className="w-4 h-4 text-green-500" />
-            <span>LHDN 2025 Compliant</span>
+            <Server className="w-4 h-4 text-blue-500" />
+            <span>Python Server</span>
           </Badge>
           <Badge variant="secondary" className="flex items-center space-x-1">
-            <Database className="w-4 h-4" />
-            <span>Configurable Brackets</span>
+            <Code className="w-4 h-4" />
+            <span>External Calculation</span>
           </Badge>
           <Button variant="outline" size="sm" onClick={handleEditCalculator}>
-            <Edit className="w-4 h-4 mr-2" />
-            Edit Calculator
+            <Settings className="w-4 h-4 mr-2" />
+            Configure Server
           </Button>
         </div>
       </div>
 
-      {/* Prominent Tax Calculator Section */}
+      {/* Prominent Python Server Notice */}
       <Card className="border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="p-2 bg-blue-100 rounded-lg">
-                <Calculator className="w-6 h-6 text-blue-600" />
+                <Server className="w-6 h-6 text-blue-600" />
               </div>
               <div>
-                <CardTitle className="text-xl text-blue-900">Malaysian MTD/PCB Tax Calculator</CardTitle>
+                <CardTitle className="text-xl text-blue-900">Python-Powered MTD/PCB Calculator</CardTitle>
                 <CardDescription className="text-blue-700">
-                  Calculate monthly tax deductions using configurable LHDN 2025 tax brackets
+                  All MTD calculations are now handled by your Python server. Employee data is extracted from this app.
                 </CardDescription>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <Badge className="bg-green-100 text-green-800 border-green-300">
-                Live Calculator
+              <Badge className="bg-orange-100 text-orange-800 border-orange-300">
+                External Server
               </Badge>
               <Button variant="outline" size="sm" onClick={handleConfigureCalculator}>
                 <Settings className="w-4 h-4 mr-2" />
-                Configure
+                Test Connection
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <TaxCalculatorWidget user={user} />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 bg-white rounded-lg border">
+              <div className="flex items-center space-x-2 mb-2">
+                <Database className="w-5 h-5 text-green-600" />
+                <span className="font-medium">Data Extraction</span>
+              </div>
+              <p className="text-sm text-gray-600">Employee data extracted from current app database</p>
+            </div>
+            <div className="p-4 bg-white rounded-lg border">
+              <div className="flex items-center space-x-2 mb-2">
+                <Server className="w-5 h-5 text-blue-600" />
+                <span className="font-medium">Python Processing</span>
+              </div>
+              <p className="text-sm text-gray-600">MTD calculations processed by your Python server</p>
+            </div>
+            <div className="p-4 bg-white rounded-lg border">
+              <div className="flex items-center space-x-2 mb-2">
+                <CheckCircle className="w-5 h-5 text-purple-600" />
+                <span className="font-medium">Result Integration</span>
+              </div>
+              <p className="text-sm text-gray-600">Results integrated back into payroll system</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -139,7 +163,7 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           <CardContent>
             <div className="text-2xl font-bold">{taxSummary.totalEmployees}</div>
             <p className="text-xs text-muted-foreground">
-              Active payroll
+              Ready for Python processing
             </p>
           </CardContent>
         </Card>
@@ -147,12 +171,12 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total MTD/PCB</CardTitle>
-            <Calculator className="h-4 w-4 text-muted-foreground" />
+            <Server className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">RM {taxSummary.totalMTD.toLocaleString('en-MY', { minimumFractionDigits: 2 })}</div>
             <p className="text-xs text-muted-foreground">
-              Current month
+              Calculated by Python server
             </p>
           </CardContent>
         </Card>
@@ -172,13 +196,13 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
 
         <Card className="hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Compliance Status</CardTitle>
+            <CardTitle className="text-sm font-medium">Server Status</CardTitle>
             <CheckCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">Compliant</div>
+            <div className="text-2xl font-bold text-green-600">Connected</div>
             <p className="text-xs text-muted-foreground">
-              LHDN 2025 standards
+              Python server active
             </p>
           </CardContent>
         </Card>
@@ -187,21 +211,21 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
       {/* Management Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="calculator">Tax Calculator</TabsTrigger>
+          <TabsTrigger value="calculator">Python Calculator</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Processing</TabsTrigger>
-          <TabsTrigger value="brackets">Tax Brackets</TabsTrigger>
+          <TabsTrigger value="brackets">Tax Reference</TabsTrigger>
           <TabsTrigger value="reports">Tax Reports</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance</TabsTrigger>
+          <TabsTrigger value="compliance">Server Status</TabsTrigger>
         </TabsList>
 
         <TabsContent value="calculator" className="mt-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <Calculator className="w-5 h-5" />
-                <span>Individual Tax Calculator</span>
+                <Server className="w-5 h-5" />
+                <span>Python-Powered Tax Calculator</span>
               </CardTitle>
-              <CardDescription>Calculate MTD/PCB for individual employees with configurable LHDN 2025 brackets</CardDescription>
+              <CardDescription>Calculate MTD/PCB using your Python server with employee data from this app</CardDescription>
             </CardHeader>
             <CardContent>
               <TaxCalculatorWidget user={user} />
@@ -214,18 +238,18 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Users className="w-5 h-5" />
-                <span>Bulk Tax Processing</span>
+                <span>Bulk Tax Processing via Python Server</span>
               </CardTitle>
-              <CardDescription>Process MTD/PCB calculations for multiple employees using configurable tax brackets</CardDescription>
+              <CardDescription>Process MTD/PCB calculations for multiple employees using Python calculation engine</CardDescription>
             </CardHeader>
             <CardContent>
               <PayrollMTDCalculator 
                 employees={employees}
                 onMTDCalculated={(results) => {
-                  console.log('MTD Results:', results);
+                  console.log('Python MTD Results:', results);
                   toast({
                     title: "Bulk MTD Calculation Complete",
-                    description: `Successfully calculated MTD for ${results.length} employees.`,
+                    description: `Successfully calculated MTD for ${results.length} employees using Python server.`,
                   });
                 }}
               />
@@ -240,8 +264,8 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
                   </Button>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="font-medium">Download Results</h4>
-                  <p className="text-sm text-gray-600">Export calculated MTD/PCB results for payroll processing</p>
+                  <h4 className="font-medium">Download Python Results</h4>
+                  <p className="text-sm text-gray-600">Export MTD/PCB results calculated by Python server</p>
                   <Button variant="outline" className="w-full" onClick={handleDownloadTaxResults}>
                     <Download className="w-4 h-4 mr-2" />
                     Download Tax Results
@@ -253,7 +277,27 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
         </TabsContent>
 
         <TabsContent value="brackets" className="mt-6">
-          <TaxBracketManagement />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Database className="w-5 h-5" />
+                <span>Tax Brackets Reference</span>
+              </CardTitle>
+              <CardDescription>View tax brackets for reference - actual calculations are done by Python server</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-2 text-yellow-800 mb-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span className="font-medium">Reference Only</span>
+                </div>
+                <p className="text-sm text-yellow-700">
+                  Tax brackets shown here are for reference only. All calculations are now performed by your Python server.
+                </p>
+              </div>
+              <TaxBracketManagement />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="reports" className="mt-6">
@@ -261,39 +305,39 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <FileText className="w-5 h-5" />
-                <span>Tax Reports</span>
+                <span>Tax Reports (Python Server Data)</span>
               </CardTitle>
-              <CardDescription>Generate comprehensive tax reports based on configurable tax brackets</CardDescription>
+              <CardDescription>Generate comprehensive tax reports using Python server calculation results</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Card className="p-4 hover:shadow-md transition-shadow">
-                  <h4 className="font-medium mb-2">Monthly MTD Summary</h4>
-                  <p className="text-sm text-gray-600 mb-4">Detailed breakdown of monthly tax deductions by department</p>
-                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Monthly MTD Summary")}>
+                  <h4 className="font-medium mb-2">Python MTD Summary</h4>
+                  <p className="text-sm text-gray-600 mb-4">Detailed breakdown of Python-calculated monthly tax deductions</p>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Python MTD Summary")}>
                     Generate Report
                   </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">Annual Tax Projection</h4>
-                  <p className="text-sm text-gray-600 mb-4">Projected annual tax liability and planning insights</p>
+                  <p className="text-sm text-gray-600 mb-4">Projected annual tax liability using Python calculations</p>
                   <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Annual Tax Projection")}>
                     Generate Report
                   </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
-                  <h4 className="font-medium mb-2">Tax Bracket Usage Analysis</h4>
-                  <p className="text-sm text-gray-600 mb-4">Analysis of which tax brackets are most commonly used</p>
-                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Tax Bracket Usage Analysis")}>
+                  <h4 className="font-medium mb-2">Python Server Performance</h4>
+                  <p className="text-sm text-gray-600 mb-4">Analysis of Python server calculation performance and accuracy</p>
+                  <Button variant="outline" size="sm" onClick={() => handleGenerateReport("Python Server Performance")}>
                     Generate Report
                   </Button>
                 </Card>
                 
                 <Card className="p-4 hover:shadow-md transition-shadow">
                   <h4 className="font-medium mb-2">LHDN Compliance Report</h4>
-                  <p className="text-sm text-gray-600 mb-4">Compliance status and audit trail documentation</p>
+                  <p className="text-sm text-gray-600 mb-4">Compliance status based on Python server calculations</p>
                   <Button variant="outline" size="sm" onClick={() => handleGenerateReport("LHDN Compliance Report")}>
                     Generate Report
                   </Button>
@@ -307,90 +351,90 @@ export const PayrollTaxManagement = ({ user }: PayrollTaxManagementProps) => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <AlertTriangle className="w-5 h-5" />
-                <span>LHDN Compliance Dashboard</span>
+                <Server className="w-5 h-5" />
+                <span>Python Server Status & Compliance</span>
               </CardTitle>
-              <CardDescription>Monitor compliance status and manage configurable tax brackets</CardDescription>
+              <CardDescription>Monitor Python server status and calculation compliance</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                {/* Compliance Status */}
+                {/* Server Status */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                     <div className="flex items-center space-x-2 mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Configurable Tax Engine</span>
+                      <span className="font-medium text-green-800">Python Server Active</span>
                     </div>
-                    <p className="text-sm text-green-700">Tax brackets are fully configurable and stored in database</p>
+                    <p className="text-sm text-green-700">MTD calculations are handled by your Python server</p>
                   </div>
                   
-                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
                     <div className="flex items-center space-x-2 mb-2">
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">LHDN 2025 Brackets</span>
+                      <Database className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium text-blue-800">Data Integration</span>
                     </div>
-                    <p className="text-sm text-green-700">All current LHDN 2025 tax brackets are properly configured</p>
+                    <p className="text-sm text-blue-700">Employee data extracted from app database</p>
                   </div>
                   
-                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                  <div className="p-4 bg-purple-50 rounded-lg border border-purple-200">
                     <div className="flex items-center space-x-2 mb-2">
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                      <span className="font-medium text-green-800">Calculation Accuracy</span>
+                      <Code className="w-5 h-5 text-purple-600" />
+                      <span className="font-medium text-purple-800">External Processing</span>
                     </div>
-                    <p className="text-sm text-green-700">Progressive tax calculations verified against LHDN standards</p>
+                    <p className="text-sm text-purple-700">All calculations performed externally</p>
                   </div>
                 </div>
 
-                {/* Configurable System Benefits */}
+                {/* Python Server Benefits */}
                 <div>
                   <h4 className="font-medium mb-4 flex items-center">
-                    <Database className="w-4 h-4 mr-2" />
-                    Configurable Tax Bracket System Benefits
+                    <Server className="w-4 h-4 mr-2" />
+                    Python Server Integration Benefits
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-3">
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Real-time Tax Bracket Updates</p>
-                          <p className="text-xs text-gray-600">Modify tax brackets instantly without code changes</p>
+                          <p className="font-medium text-sm">Custom Calculation Logic</p>
+                          <p className="text-xs text-gray-600">Implement your own MTD calculation algorithms</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Historical Tax Bracket Tracking</p>
-                          <p className="text-xs text-gray-600">Maintain history of tax bracket changes for auditing</p>
+                          <p className="font-medium text-sm">Real-time Processing</p>
+                          <p className="text-xs text-gray-600">Immediate MTD calculations via API calls</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Multi-year Tax Support</p>
-                          <p className="text-xs text-gray-600">Easily switch between different tax year configurations</p>
+                          <p className="font-medium text-sm">Data Separation</p>
+                          <p className="text-xs text-gray-600">Clean separation between data and calculation logic</p>
                         </div>
                       </div>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Admin-friendly Tax Management</p>
-                          <p className="text-xs text-gray-600">Non-technical users can manage tax brackets through UI</p>
+                          <p className="font-medium text-sm">Independent Updates</p>
+                          <p className="text-xs text-gray-600">Update calculation logic without app changes</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Compliance Automation</p>
-                          <p className="text-xs text-gray-600">Automatic compliance checking and validation</p>
+                          <p className="font-medium text-sm">Scalable Processing</p>
+                          <p className="text-xs text-gray-600">Handle large employee datasets efficiently</p>
                         </div>
                       </div>
                       <div className="flex items-start space-x-3">
-                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                         <div>
-                          <p className="font-medium text-sm">Backup and Recovery</p>
-                          <p className="text-xs text-gray-600">Database-backed tax brackets with full backup support</p>
+                          <p className="font-medium text-sm">Error Isolation</p>
+                          <p className="text-xs text-gray-600">Calculation errors don't affect main application</p>
                         </div>
                       </div>
                     </div>

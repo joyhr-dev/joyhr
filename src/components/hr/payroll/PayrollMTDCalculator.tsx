@@ -1,83 +1,257 @@
-const handleCalculateAllMTD = async () => {
-  if (!employees || employees.length === 0) {
-    toast({
-      title: "No Employees",
-      description: "No employees found to calculate MTD for.",
-      variant: "destructive",
-    });
-    return;
-  }
 
-  setIsCalculating(true);
-  try {
-    console.log('🔥 Starting Python API MTD calculation for', employees.length, 'employees');
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Calculator, Users, AlertCircle, CheckCircle, Server } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Employee } from '@/types/payroll';
 
-    const results = [];
-    const currentMonth = new Date().getMonth() + 1;
+interface PayrollMTDCalculatorProps {
+  employees: Employee[];
+  onMTDCalculated?: (results: any[]) => void;
+}
 
-    for (const employee of employees) {
-      console.log(`💰 Processing MTD for ${employee.full_name}`);
+export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
+  employees,
+  onMTDCalculated
+}) => {
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [mtdResults, setMtdResults] = useState<any[]>([]);
+  const [pythonServerStatus, setPythonServerStatus] = useState<'unknown' | 'connected' | 'disconnected'>('unknown');
+  const { toast } = useToast();
 
-      const requestBody = {
-        basic_salary: employee.basic_salary || 0,
-        ytd_income: employee.ytd_salary || 0,
-        ytd_epf: employee.epf_accumulated_ytd || 0,
-        epf_monthly: employee.epf_monthly_contribution || 0,
-        months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
-        ytd_mtd: employee.ytd_mtd || 0,
-        ytd_zakat: employee.zakat_accumulated_ytd || 0,
-        is_married: employee.is_married || false,
-        spouse_is_working: employee.spouse_is_working || false,
-        children_count: employee.number_of_children || employee.children_count || 0,
-        is_disabled: employee.is_disabled || false,
-        spouse_is_disabled: employee.spouse_is_disabled || false
-      };
-
-      const response = await fetch("http://localhost:8000/calculate-mtd", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody)
+  const checkPythonServer = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/health", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" }
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to calculate MTD for " + employee.full_name);
+      
+      if (response.ok) {
+        setPythonServerStatus('connected');
+        toast({
+          title: "Python Server Connected",
+          description: "Successfully connected to MTD calculation server.",
+        });
+      } else {
+        setPythonServerStatus('disconnected');
       }
-
-      const mtdResult = await response.json();
-
-      results.push({
-        employee_id: employee.id,
-        employee_name: employee.full_name,
-        tax_category: employee.tax_category || 'KA1',
-        employee_category: employee.employee_category || 'RESIDENT',
-        total_mtd: mtdResult.monthly_mtd,
-        normal_mtd: mtdResult.monthly_mtd,
-        additional_mtd: 0,
-        estimated_annual_income: mtdResult.estimated_annual_income,
-        annual_tax_liability: mtdResult.annual_tax_liability,
-        effective_tax_rate: mtdResult.effective_tax_rate,
-        tax_bracket_used: mtdResult.tax_bracket_used
+    } catch (error) {
+      setPythonServerStatus('disconnected');
+      toast({
+        title: "Python Server Disconnected",
+        description: "Cannot connect to Python MTD calculation server at localhost:8000",
+        variant: "destructive",
       });
+    }
+  };
 
-      console.log(`✅ Done: ${employee.full_name} → RM ${mtdResult.monthly_mtd.toFixed(2)}`);
+  const handleCalculateAllMTD = async () => {
+    if (!employees || employees.length === 0) {
+      toast({
+        title: "No Employees",
+        description: "No employees found to calculate MTD for.",
+        variant: "destructive",
+      });
+      return;
     }
 
-    setMtdResults(results);
-    onMTDCalculated?.(results);
+    setIsCalculating(true);
+    try {
+      console.log('🔥 Starting Python API MTD calculation for', employees.length, 'employees');
 
-    toast({
-      title: "MTD Calculation Complete",
-      description: `Calculated MTD for ${employees.length} employees.`,
-    });
+      const results = [];
+      const currentMonth = new Date().getMonth() + 1;
 
-  } catch (error) {
-    console.error('❌ Error calculating MTD:', error);
-    toast({
-      title: "MTD Calculation Error",
-      description: "Failed to calculate MTD. Please check your Python server and employee data.",
-      variant: "destructive",
-    });
-  } finally {
-    setIsCalculating(false);
-  }
+      for (const employee of employees) {
+        console.log(`💰 Processing MTD for ${employee.full_name}`);
+
+        // Prepare data for Python server - extract from current app
+        const requestBody = {
+          basic_salary: employee.basic_salary || 0,
+          ytd_income: employee.ytd_salary || 0,
+          ytd_epf: employee.epf_accumulated_ytd || 0,
+          epf_monthly: employee.epf_monthly_contribution || 0,
+          months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
+          ytd_mtd: employee.ytd_mtd || 0,
+          ytd_zakat: employee.zakat_accumulated_ytd || 0,
+          is_married: employee.is_married || false,
+          spouse_is_working: employee.spouse_is_working || false,
+          children_count: employee.number_of_children || employee.children_count || 0,
+          is_disabled: employee.is_disabled || false,
+          spouse_is_disabled: employee.spouse_is_disabled || false,
+          tax_category: employee.tax_category || 'KA1',
+          employee_category: employee.employee_category || 'RESIDENT',
+          resident_status: employee.resident_status || 'resident'
+        };
+
+        console.log(`📤 Sending data to Python server for ${employee.full_name}:`, requestBody);
+
+        const response = await fetch("http://localhost:8000/calculate-mtd", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody)
+        });
+
+        if (!response.ok) {
+          throw new Error(`Failed to calculate MTD for ${employee.full_name}: ${response.statusText}`);
+        }
+
+        const mtdResult = await response.json();
+        console.log(`📥 Received MTD result from Python server:`, mtdResult);
+
+        results.push({
+          employee_id: employee.id,
+          employee_name: employee.full_name,
+          tax_category: employee.tax_category || 'KA1',
+          employee_category: employee.employee_category || 'RESIDENT',
+          total_mtd: mtdResult.monthly_mtd || 0,
+          normal_mtd: mtdResult.monthly_mtd || 0,
+          additional_mtd: 0,
+          estimated_annual_income: mtdResult.estimated_annual_income || 0,
+          annual_tax_liability: mtdResult.annual_tax_liability || 0,
+          effective_tax_rate: mtdResult.effective_tax_rate || 0,
+          tax_bracket_used: mtdResult.tax_bracket_used || 'Unknown',
+          python_response: mtdResult // Store full Python response
+        });
+
+        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.monthly_mtd || 0).toFixed(2)}`);
+      }
+
+      setMtdResults(results);
+      onMTDCalculated?.(results);
+
+      toast({
+        title: "MTD Calculation Complete",
+        description: `Calculated MTD for ${employees.length} employees using Python server.`,
+      });
+
+    } catch (error) {
+      console.error('❌ Error calculating MTD with Python server:', error);
+      toast({
+        title: "MTD Calculation Error",
+        description: "Failed to calculate MTD. Please check your Python server connection and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCalculating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Server className="h-5 w-5" />
+            Python MTD Calculator Connection
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Connect to Python server for MTD calculations. All employee data will be extracted from the current app.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-4">
+              <Badge 
+                variant={pythonServerStatus === 'connected' ? 'default' : 'destructive'}
+                className="flex items-center gap-1"
+              >
+                {pythonServerStatus === 'connected' ? (
+                  <CheckCircle className="h-3 w-3" />
+                ) : (
+                  <AlertCircle className="h-3 w-3" />
+                )}
+                Python Server: {pythonServerStatus === 'connected' ? 'Connected' : 'Disconnected'}
+              </Badge>
+              <span className="text-sm text-muted-foreground">
+                localhost:8000
+              </span>
+            </div>
+            <Button variant="outline" onClick={checkPythonServer}>
+              Test Connection
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calculator className="h-5 w-5" />
+            MTD Calculation via Python Server
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Calculate MTD for all employees using your Python calculation engine.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  {employees.length} employees ready
+                </span>
+              </div>
+            </div>
+            <Button 
+              onClick={handleCalculateAllMTD}
+              disabled={isCalculating || pythonServerStatus !== 'connected'}
+              className="flex items-center gap-2"
+            >
+              {isCalculating ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Calculating...
+                </>
+              ) : (
+                <>
+                  <Calculator className="h-4 w-4" />
+                  Calculate All MTD
+                </>
+              )}
+            </Button>
+          </div>
+
+          {pythonServerStatus === 'disconnected' && (
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-destructive mb-2">
+                <AlertCircle className="h-4 w-4" />
+                <span className="font-medium">Python Server Required</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Please ensure your Python MTD calculation server is running on localhost:8000 before proceeding.
+              </p>
+            </div>
+          )}
+
+          {mtdResults.length > 0 && (
+            <div className="mt-6">
+              <h4 className="font-medium mb-4">MTD Calculation Results</h4>
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {mtdResults.map((result, index) => (
+                  <div key={index} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                    <div>
+                      <p className="font-medium">{result.employee_name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {result.employee_category} | {result.tax_category}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-medium">RM {result.total_mtd.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {result.effective_tax_rate.toFixed(2)}% rate
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 };
