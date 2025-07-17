@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -117,6 +118,7 @@ export const EmployeeTaxTab: React.FC<EmployeeTaxTabProps> = ({ employee, onUpda
 
   const employeeForMTD: EmployeeForMTD = {
     id: formData.id,
+    full_name: formData.full_name, // Add missing full_name property
     basic_salary: formData.basic_salary,
     tax_category: formData.tax_category,
     children_count: formData.children_count,
