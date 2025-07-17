@@ -1,4 +1,3 @@
-
 export interface Employee {
   id: string;
   employee_id: string;
@@ -10,6 +9,7 @@ export interface Employee {
   email: string;
   date_of_birth?: string;
   nationality?: string;
+  company_id?: string;
   epf_rate?: number;
   socso_category?: string;
   eis_rate?: number;

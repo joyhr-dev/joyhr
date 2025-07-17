@@ -19,6 +19,7 @@ export interface EmployeeForMTD {
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
   employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   company_id?: string;
+  epf_rate?: number;
   
   // YTD tracking fields that will be fetched separately
   ytd_income?: number;
@@ -62,7 +63,6 @@ export interface ComprehensiveMTDResult {
     epf_relief: number;
     disabled_self_relief: number;
     disabled_spouse_relief: number;
-    disabled_spouse_relief: number;
   };
   total_reliefs: number;
   
@@ -89,6 +89,7 @@ export interface ComprehensiveMTDResult {
 }
 
 export class EnhancedMTDService {
+  
   /**
    * Get or create YTD tracking record for an employee
    */
@@ -228,6 +229,7 @@ export class EnhancedMTDService {
         resident_status: employeeData.resident_status as 'resident' | 'non_resident',
         employee_category: employeeData.employee_category as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE',
         company_id: employeeData.company_id,
+        epf_rate: employeeData.epf_rate,
         
         // YTD data from tracking table
         ytd_income: ytdData?.ytd_income || 0,
@@ -246,6 +248,7 @@ export class EnhancedMTDService {
     }
   }
 
+  
   /**
    * Prepare data for Python MTD calculation service
    */
@@ -320,6 +323,7 @@ export class EnhancedMTDService {
     return calculationData;
   }
 
+  
   /**
    * Call Python MTD calculation service
    */
