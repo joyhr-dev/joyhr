@@ -1,6 +1,15 @@
 
 import { supabase } from '@/integrations/supabase/client';
 
+export interface TaxBracket2025 {
+  id: number;
+  rate_type: 'annual' | 'monthly';
+  chargeable_income_min: number;
+  chargeable_income_max: number | null;
+  tax_rate: number;
+  created_at: string;
+}
+
 export interface MTDCalculationInput {
   current_month_salary: number;
   ytd_salary: number;
@@ -103,18 +112,40 @@ export class MTDService {
   }
 
   /**
+   * Get all tax brackets from database (for reference only)
+   * Actual tax calculations are now handled by Python server
+   */
+  static async getAllTaxBrackets(): Promise<TaxBracket2025[]> {
+    try {
+      const { data, error } = await supabase
+        .from('mtd_tax_brackets_2025')
+        .select('*')
+        .order('chargeable_income_min', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching tax brackets:', error);
+        return [];
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error('Error loading tax brackets:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get monthly tax brackets (same as annual for display purposes)
+   */
+  static async getMonthlyTaxBrackets(): Promise<TaxBracket2025[]> {
+    return this.getAllTaxBrackets();
+  }
+
+  /**
    * @deprecated All MTD calculations are now handled by Python server
    */
   static async calculateMTD(input: MTDCalculationInput): Promise<MTDCalculationResult> {
     console.warn('⚠️ Internal MTD calculation is deprecated. Use Python server instead.');
     throw new Error('Internal MTD calculation has been removed. Please use Python server.');
-  }
-
-  /**
-   * @deprecated Tax brackets are now managed by Python server
-   */
-  static async getAllTaxBrackets(): Promise<any[]> {
-    console.warn('⚠️ Internal tax brackets are deprecated. Tax brackets are now managed by Python server.');
-    return [];
   }
 }

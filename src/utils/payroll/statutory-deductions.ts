@@ -1,7 +1,9 @@
 
-import { EPFCalculationService } from "@/services/epfCalculationService";
-import { SOCSOService } from "@/services/payroll/socso-service";
-import { EISService } from "@/services/payroll/eis-service";
+import { Employee } from '@/types/payroll';
+import { calculateEPFContribution } from '@/services/epfCalculationService';
+import { SOCSOService } from '@/services/payroll/socso-service';
+import { EISService } from '@/services/payroll/eis-service';
+import { EnhancedMTDService, type EmployeeForMTD } from '@/services/payroll/enhanced-mtd-service';
 
 export interface StatutoryDeductions {
   epf: number;
@@ -17,205 +19,146 @@ export interface StatutoryDeductions {
   mtd: number;
 }
 
-export interface StatutoryCalculationOptions {
-  epfRate?: number;
-  eisRate?: number;
-  hrdcRate?: number;
+export interface StatutoryCalculationInput {
+  grossPay: number;
+  basicSalary: number;
+  employee: Employee;
   useEnhancedEpfForBonus?: boolean;
-  employeeId?: string;
+  bonusAmount?: number;
 }
 
-export const calculateEPFContribution = async (
-  grossPay: number,
-  basicSalary: number,
-  bonus: number,
-  nationality: string = 'Malaysian',
-  dateOfBirth: string = '',
-  useEnhancedEpfForBonus: boolean = false,
-  employeeId?: string
-): Promise<{ total: number; employee: number; employer: number; breakdown?: any }> => {
-  console.log(`🔥 EPF Calculation Debug - calculateEPFContribution called:`);
-  console.log(`   Gross Pay: RM${grossPay}`);
-  console.log(`   Basic Salary: RM${basicSalary}`);
-  console.log(`   Bonus: RM${bonus}`);
-  console.log(`   Nationality: ${nationality}`);
-  console.log(`   Date of Birth: ${dateOfBirth}`);
-  console.log(`   Enhanced EPF: ${useEnhancedEpfForBonus}`);
-  console.log(`   Employee ID: ${employeeId}`);
-  
-  try {
-    const result = await EPFCalculationService.calculateEPFContribution(
-      grossPay,
-      nationality,
-      dateOfBirth,
-      useEnhancedEpfForBonus,
-      employeeId,
-      basicSalary
-    );
-    
-    console.log(`🎯 EPF Service Result:`);
-    console.log(`   Employee Contribution: RM${result.employeeContribution.toFixed(2)}`);
-    console.log(`   Employer Contribution: RM${result.employerContribution.toFixed(2)}`);
-    console.log(`   Total Contribution: RM${result.totalContribution.toFixed(2)}`);
-    console.log(`   Category: ${result.category} ${result.ageGroup}`);
-    
-    return {
-      total: result.totalContribution,
-      employee: result.employeeContribution,
-      employer: result.employerContribution,
-      breakdown: result.breakdown
-    };
-  } catch (error) {
-    console.error('❌ Error in EPF calculation, falling back to standard calculation:', error);
-    
-    // Fallback to standard EPF calculation
-    const standardCeiling = 5000;
-    const standardRate = 0.11; // 11%
-    const epfableWage = Math.min(grossPay, standardCeiling);
-    const employeeContribution = epfableWage * standardRate;
-    const employerContribution = epfableWage * 0.12; // 12%
-    const totalContribution = employeeContribution + employerContribution;
-    
-    console.log(`🔄 Fallback EPF Calculation: Employee ${standardRate * 100}%, Employer 12% of RM${epfableWage}`);
-    
-    return {
-      total: Math.round(totalContribution * 100) / 100,
-      employee: Math.round(employeeContribution * 100) / 100,
-      employer: Math.round(employerContribution * 100) / 100
-    };
-  }
-};
-
-export const calculateSOCSOContribution = async (
-  grossPay: number,
-  dateOfBirth: string = ''
-): Promise<{ employee: number; employer: number; total: number }> => {
-  console.log(`📊 SOCSO Calculation: Using age-based table service for RM${grossPay}`);
-  return await SOCSOService.calculateSOCSOContribution(grossPay, dateOfBirth);
-};
-
-export const calculateEISContribution = async (grossPay: number): Promise<{ employee: number; employer: number; total: number }> => {
-  console.log(`📊 EIS Calculation: Using table-based service for RM${grossPay}`);
-  return await EISService.calculateEISContribution(grossPay);
-};
-
-export const calculateHRDC = (grossPay: number): number => {
-  // HRDC: 1% of gross pay (employer contribution)
-  const rate = 0.01;
-  const contribution = grossPay * rate;
-  
-  console.log(`HRDC Calculation: ${rate * 100}% of RM${grossPay} = RM${contribution.toFixed(2)}`);
-  return Math.round(contribution * 100) / 100;
-};
-
-export const calculateStatutoryDeductions = async (
-  grossPay: number, 
-  basicSalary: number,
-  bonus: number,
-  nationality: string = 'Malaysian',
-  dateOfBirth: string = '',
-  options?: StatutoryCalculationOptions
-): Promise<StatutoryDeductions & { epf_breakdown?: any }> => {
-  console.log(`📊 Calculating statutory deductions:`);
-  console.log(`   Gross pay: RM${grossPay}`);
-  console.log(`   Basic salary: RM${basicSalary}`);
-  console.log(`   Bonus: RM${bonus}`);
-  console.log(`   Date of Birth: ${dateOfBirth}`);
-  console.log(`   Employee ID: ${options?.employeeId}`);
-  
-  const epfResult = await calculateEPFContribution(
-    grossPay, 
-    basicSalary, 
-    bonus, 
-    nationality, 
-    dateOfBirth, 
-    options?.useEnhancedEpfForBonus,
-    options?.employeeId
-  );
-  
-  // Use age-based SOCSO calculation
-  const socsoResult = await calculateSOCSOContribution(grossPay, dateOfBirth);
-  
-  // Use EIS calculation (applies to all ages)
-  const eisResult = await calculateEISContribution(grossPay);
-  
-  const hrdc = calculateHRDC(grossPay);
-  
-  // Calculate MTD using enhanced service
-  let mtd = 0;
-  try {
-    if (options?.employeeId) {
-      const { EnhancedMTDService } = await import('@/services/payroll/enhanced-mtd-service');
-      
-      // Create employee object for MTD calculation
-      const currentMonth = new Date().getMonth() + 1;
-      const currentYear = new Date().getFullYear();
-      
-      // For now, use basic employee data structure
-      // In production, this should fetch from database
-      const employeeForMTD = {
-        id: options.employeeId,
-        basic_salary: basicSalary,
-        tax_category: 'KA1' as 'KA1' | 'KA2' | 'KA3',
-        children_count: 0,
-        is_disabled: false,
-        spouse_is_disabled: false,
-        resident_status: 'resident' as 'resident' | 'non_resident',
-        special_category: null,
-        epf_rate: 11,
-        ytd_salary: grossPay * currentMonth, // Estimate based on current month
-        ytd_mtd: 0,
-        months_worked: currentMonth
-      };
-      
-      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD({
-        employee: employeeForMTD,
-        month: currentMonth,
-        year: currentYear
-      });
-      
-      mtd = mtdResult.total_mtd;
-      console.log(`✅ Enhanced MTD calculated: RM${mtd.toFixed(2)}`);
-    } else {
-      // Fallback to simple MTD service
-      const { MTDService } = await import('@/services/payroll/mtd-service');
-      const currentMonth = new Date().getMonth() + 1;
-      
-      const mtdResult = await MTDService.calculateMTD({
-        current_month_salary: grossPay,
-        ytd_salary: grossPay * currentMonth,
-        ytd_mtd: 0,
-        months_worked: currentMonth
-      });
-      
-      mtd = mtdResult.monthly_mtd;
-      console.log(`✅ Standard MTD calculated: RM${mtd.toFixed(2)}`);
-    }
-  } catch (error) {
-    console.error('❌ MTD calculation failed, using placeholder:', error);
-    mtd = 0;
-  }
-
-  const totalStatutory = epfResult.total + socsoResult.total + eisResult.total + hrdc + mtd;
-  console.log(`💰 Total Statutory Deductions: RM${totalStatutory.toFixed(2)}`);
-  console.log(`   EPF Total: RM${epfResult.total} (Employee: RM${epfResult.employee}, Employer: RM${epfResult.employer})`);
-  console.log(`   SOCSO Total: RM${socsoResult.total} (Employee: RM${socsoResult.employee}, Employer: RM${socsoResult.employer})`);
-  console.log(`   EIS Total: RM${eisResult.total} (Employee: RM${eisResult.employee}, Employer: RM${eisResult.employer})`);
-  console.log(`   HRDC: RM${hrdc}`);
-  console.log(`   MTD: RM${mtd}`);
-
-  return { 
-    epf: epfResult.total,
-    epf_employee: epfResult.employee,
-    epf_employer: epfResult.employer,
-    socso: socsoResult.total,
-    socso_employee: socsoResult.employee,
-    socso_employer: socsoResult.employer,
-    eis: eisResult.total,
-    eis_employee: eisResult.employee,
-    eis_employer: eisResult.employer,
-    hrdc, 
-    mtd,
-    epf_breakdown: epfResult.breakdown
+/**
+ * Convert Employee to EmployeeForMTD format
+ */
+function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
+  return {
+    id: employee.id,
+    basic_salary: employee.basic_salary || 0,
+    tax_category: employee.tax_category || 'KA1',
+    children_count: employee.children_count || employee.number_of_children || 0,
+    is_disabled: employee.is_disabled || false,
+    spouse_is_disabled: employee.spouse_is_disabled || false,
+    resident_status: employee.resident_status || 'resident',
+    special_category: employee.special_category,
+    employee_category: employee.employee_category,
+    epf_rate: employee.epf_rate || 11.0,
+    ytd_salary: employee.ytd_salary || 0,
+    ytd_mtd: employee.ytd_mtd || 0,
+    months_worked: employee.months_worked || 1,
+    is_married: employee.is_married || false,
+    spouse_is_working: employee.spouse_is_working || false,
+    number_of_children: employee.number_of_children || employee.children_count || 0,
+    remaining_months: employee.remaining_months || 11,
+    mtd_accumulated: employee.mtd_accumulated || 0,
+    epf_current_month: employee.epf_current_month || 0,
+    epf_accumulated_ytd: employee.epf_accumulated_ytd || 0,
+    zakat_current_month: employee.zakat_current_month || 0,
+    zakat_accumulated_ytd: employee.zakat_accumulated_ytd || 0,
+    mtd_accumulated_ytd: employee.mtd_accumulated_ytd || 0,
+    epf_monthly_contribution: employee.epf_monthly_contribution || 0
   };
-};
+}
+
+export async function calculateStatutoryDeductions(input: StatutoryCalculationInput): Promise<StatutoryDeductions> {
+  const { grossPay, basicSalary, employee, useEnhancedEpfForBonus = false, bonusAmount = 0 } = input;
+  
+  console.log('🔍 Calculating statutory deductions for:', {
+    employeeId: employee.id,
+    grossPay,
+    basicSalary,
+    bonusAmount,
+    useEnhancedEpfForBonus
+  });
+
+  try {
+    // Calculate EPF
+    let epfResult;
+    if (useEnhancedEpfForBonus && bonusAmount > 0) {
+      console.log('📊 Using enhanced EPF calculation for bonus');
+      epfResult = await calculateEPFContribution(
+        grossPay,
+        employee.nationality || 'Malaysian',
+        employee.date_of_birth || '',
+        employee.epf_rate,
+        employee.epf_category_override,
+        true // Enhanced calculation
+      );
+    } else {
+      epfResult = await calculateEPFContribution(
+        grossPay,
+        employee.nationality || 'Malaysian',
+        employee.date_of_birth || '',
+        employee.epf_rate,
+        employee.epf_category_override
+      );
+    }
+
+    // Calculate SOCSO
+    const socsoResult = await SOCSOService.calculateSOCSO(grossPay, employee.socso_category || 'category_1');
+
+    // Calculate EIS
+    const eisResult = await EISService.calculateEIS(grossPay);
+
+    // Calculate HRDC (simple percentage)
+    const hrdcRate = employee.hrdc_rate || 1.0;
+    const hrdc = (grossPay * hrdcRate) / 100;
+
+    // Calculate MTD using Python server
+    let mtd = 0;
+    try {
+      console.log('🔥 Calculating MTD via Python server for employee:', employee.id);
+      
+      // Convert Employee to EmployeeForMTD
+      const employeeForMTD = convertToEmployeeForMTD(employee);
+      
+      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD(employeeForMTD);
+      mtd = mtdResult.total_mtd;
+      
+      console.log('✅ MTD calculated successfully via Python server:', mtd);
+    } catch (error) {
+      console.error('❌ MTD calculation via Python server failed:', error);
+      console.log('⚠️ Using fallback MTD calculation (0.00)');
+      mtd = 0;
+    }
+
+    const deductions: StatutoryDeductions = {
+      epf: epfResult.totalContribution,
+      epf_employee: epfResult.employeeContribution,
+      epf_employer: epfResult.employerContribution,
+      socso: socsoResult.totalContribution,
+      socso_employee: socsoResult.employeeContribution,
+      socso_employer: socsoResult.employerContribution,
+      eis: eisResult.totalContribution,
+      eis_employee: eisResult.employeeContribution,
+      eis_employer: eisResult.employerContribution,
+      hrdc,
+      mtd
+    };
+
+    console.log('✅ Statutory deductions calculated:', deductions);
+    return deductions;
+
+  } catch (error) {
+    console.error('❌ Error calculating statutory deductions:', error);
+    
+    // Return basic fallback calculations
+    const fallbackEpf = (grossPay * 0.11);
+    const fallbackSocso = Math.min(grossPay * 0.005, 24.50);
+    const fallbackEis = Math.min(grossPay * 0.002, 7.70);
+    const fallbackHrdc = (grossPay * 0.01);
+    
+    return {
+      epf: fallbackEpf,
+      epf_employee: fallbackEpf * 0.6364, // 7/11
+      epf_employer: fallbackEpf * 0.3636, // 4/11
+      socso: fallbackSocso,
+      socso_employee: fallbackSocso * 0.4,
+      socso_employer: fallbackSocso * 0.6,
+      eis: fallbackEis,
+      eis_employee: fallbackEis * 0.5,
+      eis_employer: fallbackEis * 0.5,
+      hrdc: fallbackHrdc,
+      mtd: 0
+    };
+  }
+}

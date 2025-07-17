@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,15 +34,10 @@ export const MTDCalculator: React.FC<MTDCalculatorProps> = ({ employee, onCalcul
     try {
       console.log('🚀 Starting Enhanced MTD calculation for employee:', currentEmployee.id);
       
-      const result = await EnhancedMTDService.calculateComprehensiveMTD({
-        employee: currentEmployee,
-        month: calculationInputs.month,
-        year: calculationInputs.year,
-        current_gross_salary: calculationInputs.currentGrossSalary,
-        bonus_this_month: calculationInputs.bonusThisMonth,
-        allowances_this_month: calculationInputs.allowancesThisMonth,
-        other_benefits: calculationInputs.otherBenefits
-      });
+      const result = await EnhancedMTDService.calculateComprehensiveMTD(
+        currentEmployee,
+        calculationInputs.month
+      );
 
       setMtdResult(result);
       onCalculationComplete?.(result);
