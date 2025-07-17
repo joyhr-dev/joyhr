@@ -55,7 +55,16 @@ function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
     zakat_current_month: employee.zakat_current_month || 0,
     zakat_accumulated_ytd: employee.zakat_accumulated_ytd || 0,
     mtd_accumulated_ytd: employee.mtd_accumulated_ytd || 0,
-    epf_monthly_contribution: employee.epf_monthly_contribution || 0
+    epf_monthly_contribution: employee.epf_monthly_contribution || 0,
+    full_name: employee.full_name,
+    employee_id: employee.employee_id,
+    department: employee.department,
+    job_title: employee.job_title,
+    employment_type: employee.employment_type,
+    email: employee.email,
+    date_of_birth: employee.date_of_birth,
+    nationality: employee.nationality,
+    company_id: employee.company_id
   };
 }
 
@@ -111,7 +120,15 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
       // Convert Employee to EmployeeForMTD
       const employeeForMTD = convertToEmployeeForMTD(employee);
       
-      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD(employeeForMTD);
+      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD(
+        employeeForMTD,
+        new Date().getMonth() + 1,
+        {
+          bonusThisMonth: bonusAmount,
+          allowancesThisMonth: 0,
+          otherBenefits: 0
+        }
+      );
       mtd = mtdResult.total_mtd;
       
       console.log('✅ MTD calculated successfully via Python server:', mtd);

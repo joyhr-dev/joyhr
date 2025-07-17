@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export interface EmployeeForMTD {
@@ -17,6 +16,7 @@ export interface EmployeeForMTD {
   is_disabled?: boolean;
   spouse_is_disabled?: boolean;
   resident_status?: 'resident' | 'non_resident';
+  special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
   employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
   company_id?: string;
   
@@ -61,6 +61,7 @@ export interface ComprehensiveMTDResult {
     child_relief: number;
     epf_relief: number;
     disabled_self_relief: number;
+    disabled_spouse_relief: number;
     disabled_spouse_relief: number;
   };
   total_reliefs: number;
@@ -250,7 +251,7 @@ export class EnhancedMTDService {
    */
   static preparePythonCalculationData(
     employee: EmployeeForMTD,
-    currentMonth: number,
+    currentMonth: number = new Date().getMonth() + 1,
     additionalIncome: {
       bonusThisMonth?: number;
       allowancesThisMonth?: number;
@@ -289,13 +290,13 @@ export class EnhancedMTDService {
       ytd_income: employee.ytd_income || 0,
       
       // 11. Year-to-Date EPF Employee Contribution (from previous database - YTD tracking)
-      ytd_epf_employee: employee.ytd_epf_employee || 0,
+      ytd_epf: employee.ytd_epf_employee || 0,
       
       // 12. Year-to-Date MTD (from previous database - YTD tracking)
       ytd_mtd: employee.ytd_mtd || 0,
       
       // 13. Months Worked This Year (from previous database - YTD tracking)
-      months_worked: employee.months_worked || 0,
+      months_remaining: 12 - (employee.months_worked || 0),
       
       // Additional data for current month calculation
       current_month: currentMonth,
@@ -303,6 +304,16 @@ export class EnhancedMTDService {
       bonus_this_month: additionalIncome.bonusThisMonth || 0,
       allowances_this_month: additionalIncome.allowancesThisMonth || 0,
       other_benefits: additionalIncome.otherBenefits || 0,
+      
+      // EPF monthly contribution
+      epf_monthly: 0,
+      
+      // Marriage status
+      is_married: false,
+      spouse_is_working: false,
+      
+      // Zakat YTD
+      ytd_zakat: employee.ytd_zakat || 0,
     };
 
     console.log('📊 Prepared calculation data for Python service:', calculationData);
@@ -325,11 +336,13 @@ export class EnhancedMTDService {
       });
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Python service error response:', errorText);
         throw new Error(`Python service error: ${response.status} ${response.statusText}`);
       }
 
       const result = await response.json();
-      console.log('✅ Python MTD calculation completed');
+      console.log('✅ Python MTD calculation completed:', result);
       return result;
     } catch (error) {
       console.error('❌ Error calling Python MTD service:', error);
@@ -342,7 +355,7 @@ export class EnhancedMTDService {
    */
   static async calculateComprehensiveMTD(
     employee: EmployeeForMTD,
-    month: number,
+    month: number = new Date().getMonth() + 1,
     additionalIncome: {
       bonusThisMonth?: number;
       allowancesThisMonth?: number;
@@ -393,25 +406,25 @@ export class EnhancedMTDService {
         employee_name: enhancedEmployee.full_name,
         employee_category_used: enhancedEmployee.employee_category || 'RESIDENT',
         
-        gross_monthly_income: pythonResult.gross_monthly_income || 0,
+        gross_monthly_income: pythonResult.estimated_annual_income / 12 || 0,
         estimated_annual_income: pythonResult.estimated_annual_income || 0,
         
         relief_breakdown: {
           individual_relief: pythonResult.relief_breakdown?.individual_relief || 0,
           spouse_relief: pythonResult.relief_breakdown?.spouse_relief || 0,
           child_relief: pythonResult.relief_breakdown?.child_relief || 0,
-          epf_relief: pythonResult.relief_breakdown?.epf_relief || 0,
+          epf_relief: pythonResult.epf_used || 0,
           disabled_self_relief: pythonResult.relief_breakdown?.disabled_self_relief || 0,
           disabled_spouse_relief: pythonResult.relief_breakdown?.disabled_spouse_relief || 0,
         },
-        total_reliefs: pythonResult.total_reliefs || 0,
+        total_reliefs: pythonResult.relief_total || 0,
         
         chargeable_income: pythonResult.chargeable_income || 0,
         annual_tax_liability: pythonResult.annual_tax_liability || 0,
         effective_tax_rate: pythonResult.effective_tax_rate || 0,
         tax_bracket_used: pythonResult.tax_bracket_used || 'N/A',
         
-        monthly_mtd_required: pythonResult.monthly_mtd_required || 0,
+        monthly_mtd_required: pythonResult.normal_mtd || 0,
         ytd_mtd_should_be: pythonResult.ytd_mtd_should_be || 0,
         mtd_adjustment: pythonResult.mtd_adjustment || 0,
         normal_mtd: pythonResult.normal_mtd || 0,
@@ -421,10 +434,10 @@ export class EnhancedMTDService {
         zakat_monthly: pythonResult.zakat_monthly || 0,
         zakat_ytd: pythonResult.zakat_ytd || 0,
         
-        calculation_notes: pythonResult.calculation_notes || [],
+        calculation_notes: pythonResult.calculation_notes || [`Used ${pythonResult.employee_category_used} tax calculation`, `Applied ${pythonResult.tax_bracket_used} tax structure`],
       };
       
-      console.log('✅ Comprehensive MTD calculation completed');
+      console.log('✅ Comprehensive MTD calculation completed:', result);
       return result;
       
     } catch (error) {
