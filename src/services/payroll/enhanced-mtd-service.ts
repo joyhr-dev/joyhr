@@ -29,6 +29,21 @@ export interface EmployeeForMTD {
   ytd_mtd?: number;
   ytd_zakat?: number;
   months_worked?: number;
+  
+  // Enhanced MTD fields - add all the missing ones
+  is_married?: boolean;
+  spouse_is_working?: boolean;
+  number_of_children?: number;
+  remaining_months?: number;
+  mtd_accumulated?: number;
+  epf_current_month?: number;
+  epf_accumulated_ytd?: number;
+  zakat_current_month?: number;
+  zakat_accumulated_ytd?: number;
+  mtd_accumulated_ytd?: number;
+  zakat_amount?: number; // Keep for backward compatibility
+  epf_monthly_contribution?: number; // Keep for backward compatibility
+  zakat_accumulated?: number; // Keep for backward compatibility
 }
 
 export interface YTDTrackingData {
@@ -240,6 +255,21 @@ export class EnhancedMTDService {
         ytd_mtd: ytdData?.ytd_mtd || 0,
         ytd_zakat: ytdData?.ytd_zakat || 0,
         months_worked: ytdData?.months_worked || 0,
+        
+        // Enhanced MTD fields - map from employee data
+        is_married: employeeData.is_married,
+        spouse_is_working: employeeData.spouse_is_working,
+        number_of_children: employeeData.number_of_children,
+        remaining_months: employeeData.remaining_months,
+        mtd_accumulated: employeeData.mtd_accumulated,
+        epf_current_month: employeeData.epf_current_month,
+        epf_accumulated_ytd: employeeData.epf_accumulated_ytd,
+        zakat_current_month: employeeData.zakat_current_month,
+        zakat_accumulated_ytd: employeeData.zakat_accumulated_ytd,
+        mtd_accumulated_ytd: employeeData.mtd_accumulated_ytd,
+        zakat_amount: employeeData.zakat_amount,
+        epf_monthly_contribution: employeeData.epf_monthly_contribution,
+        zakat_accumulated: employeeData.zakat_accumulated,
       };
 
       console.log('✅ Successfully fetched enhanced employee data');
@@ -314,8 +344,8 @@ export class EnhancedMTDService {
       epf_monthly: 0,
       
       // Marriage status
-      is_married: false,
-      spouse_is_working: false,
+      is_married: employee.is_married || false,
+      spouse_is_working: employee.spouse_is_working || false,
       
       // Zakat YTD
       ytd_zakat: employee.ytd_zakat || 0,
