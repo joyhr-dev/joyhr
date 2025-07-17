@@ -166,7 +166,7 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
 /**
  * Legacy function signature for backward compatibility
  */
-export async function calculateStatutoryDeductions(
+export async function calculateStatutoryDeductionsLegacy(
   grossPay: number,
   basicSalary: number,
   bonusAmount: number,
