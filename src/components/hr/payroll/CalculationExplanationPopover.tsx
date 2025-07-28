@@ -42,8 +42,12 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
     tableName?: string;
   } | null>(null);
 
-  const totalAllowances = Object.values(entry.allowances).reduce((sum, amount) => sum + (amount || 0), 0);
-  const totalStatutoryDeductions = Object.values(entry.statutory_deductions).reduce((sum, amount) => sum + (amount || 0), 0);
+  const totalAllowances = Object.values(entry.allowances).reduce((sum, amount) => sum + (Number(amount) || 0), 0);
+  const totalStatutoryDeductions = (entry.statutory_deductions.epf || 0) + 
+    (entry.statutory_deductions.socso || 0) + 
+    (entry.statutory_deductions.eis || 0) + 
+    (entry.statutory_deductions.hrdc || 0) + 
+    (entry.statutory_deductions.mtd || 0);
 
   useEffect(() => {
     const fetchEpfDetails = async () => {
