@@ -85,7 +85,7 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
               entry.statutory_deductions.socso + 
               entry.statutory_deductions.eis + 
               (mtdResult.total_mtd || 0) +
-              Object.values(entry.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0)
+              Object.values(entry.deductions || {}).reduce((sum, val) => sum + (Number(val) || 0), 0)
             )
           };
         }

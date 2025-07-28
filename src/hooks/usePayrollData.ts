@@ -1,7 +1,8 @@
 
 import { useState, useCallback } from 'react';
-import { Employee, PayrollEntry, EmployeePayrollData } from '@/types/payroll';
-import { calculatePayroll } from '@/utils/payroll-calculations';
+import { Employee, EmployeePayrollData, PayrollEntry } from '@/types/payroll';
+import { calculateGrossPay } from '@/utils/payroll/gross-pay-calculator';
+import { calculateStatutoryDeductions } from '@/utils/payroll/statutory-deductions';
 
 export const usePayrollData = () => {
   const [employeeData, setEmployeeData] = useState<EmployeePayrollData[]>([]);
@@ -9,137 +10,123 @@ export const usePayrollData = () => {
   const [isCalculating, setIsCalculating] = useState(false);
 
   const initializeEmployeeData = useCallback((employees: Employee[]) => {
-    console.log('🔄 Initializing employee data for', employees.length, 'employees');
-    const initialData = employees.map(employee => ({
+    const initialData: EmployeePayrollData[] = employees.map(employee => ({
       employee,
+      employee_id: employee.employee_id,
+      employee_name: employee.full_name,
+      department: employee.department || '',
+      basic_salary: employee.basic_salary,
       commission: 0,
       bonus: 0,
+      overtime_hours: 0,
+      overtime_rate: employee.overtime_rate || 0,
       overtime_amount: 0,
       allowances: {},
-      deductions: {}
+      deductions: {},
+      gross_pay: employee.basic_salary,
+      statutory_deductions: {
+        epf: 0,
+        socso: 0,
+        eis: 0,
+        mtd: 0
+      },
+      net_pay: employee.basic_salary
     }));
     setEmployeeData(initialData);
   }, []);
 
   const updateEmployeeField = useCallback((employeeId: string, field: string, value: number) => {
-    console.log(`📝 Updating ${field} for employee ${employeeId}: ${value}`);
-    setEmployeeData(prev => prev.map(data => 
-      data.employee.id === employeeId 
-        ? { ...data, [field]: value }
-        : data
-    ));
+    setEmployeeData(prevData => 
+      prevData.map(data => 
+        data.employee.id === employeeId ? { ...data, [field]: value } : data
+      )
+    );
   }, []);
 
   const updateEmployeeAllowance = useCallback((employeeId: string, allowanceType: string, value: number) => {
-    console.log(`📝 Updating allowance ${allowanceType} for employee ${employeeId}: ${value}`);
-    setEmployeeData(prev => prev.map(data => 
-      data.employee.id === employeeId 
-        ? { 
-            ...data, 
-            allowances: { ...data.allowances, [allowanceType]: value }
-          }
-        : data
-    ));
+    setEmployeeData(prevData => 
+      prevData.map(data => 
+        data.employee.id === employeeId 
+          ? { ...data, allowances: { ...data.allowances, [allowanceType]: value } }
+          : data
+      )
+    );
   }, []);
 
   const updateEmployeeDeduction = useCallback((employeeId: string, deductionType: string, value: number) => {
-    console.log(`📝 Updating deduction ${deductionType} for employee ${employeeId}: ${value}`);
-    setEmployeeData(prev => prev.map(data => 
-      data.employee.id === employeeId 
-        ? { 
-            ...data, 
-            deductions: { ...data.deductions, [deductionType]: value }
-          }
-        : data
-    ));
+    setEmployeeData(prevData => 
+      prevData.map(data => 
+        data.employee.id === employeeId 
+          ? { ...data, deductions: { ...data.deductions, [deductionType]: value } }
+          : data
+      )
+    );
   }, []);
 
   const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
-    if (employeeData.length === 0) {
-      console.warn('⚠️ No employee data available for calculation');
-      return [];
-    }
-
     setIsCalculating(true);
     
     try {
-      console.log('🚀 Starting payroll calculation for', employeeData.length, 'employees');
-      console.log('📋 Using enhanced EPF for bonus:', useEnhancedEpfForBonus);
-      
-      const entries: PayrollEntry[] = [];
+      const calculatedEntries: PayrollEntry[] = [];
       
       for (const data of employeeData) {
-        const { employee, commission, bonus, overtime_amount, allowances, deductions } = data;
+        const grossPay = calculateGrossPay(
+          data.employee.basic_salary,
+          data.commission,
+          data.bonus,
+          data.overtime_amount,
+          data.allowances,
+          data.deductions
+        );
         
-        console.log(`💼 Calculating payroll for ${employee.full_name}:`, {
-          basicSalary: employee.basic_salary,
-          commission,
-          bonus,
-          overtimeAmount: overtime_amount,
-          taxCategory: employee.tax_category,
-          employeeCategory: employee.employee_category,
-          residentStatus: employee.resident_status
-        });
-
-        const calculation = await calculatePayroll({
-          basicSalary: employee.basic_salary || 0,
-          commission,
-          bonus,
-          overtimeAmount: overtime_amount,
-          allowances,
-          deductions,
-          nationality: employee.nationality || 'Malaysian',
-          dateOfBirth: employee.date_of_birth || '',
-          epfRate: employee.epf_rate,
-          eisRate: employee.eis_rate,
-          hrdcRate: employee.hrdc_rate,
-          socsoCategory: employee.socso_category,
+        const statutoryDeductions = await calculateStatutoryDeductions({
+          grossPay,
+          basicSalary: data.employee.basic_salary,
+          employee: data.employee,
           useEnhancedEpfForBonus,
-          employeeId: employee.id
+          bonusAmount: data.bonus
         });
-
-        const payrollEntry: PayrollEntry = {
-          employee_id: employee.id,
-          employee_name: employee.full_name,
-          department: employee.department,
-          basic_salary: employee.basic_salary || 0,
-          commission,
-          bonus,
-          overtime_amount,
-          allowances,
-          deductions,
-          statutory_deductions: calculation.statutoryDeductions,
-          gross_pay: calculation.grossPay,
-          net_pay: calculation.netPay,
-          useEnhancedEpfForBonus
+        
+        const netPay = grossPay - (
+          statutoryDeductions.epf +
+          statutoryDeductions.socso +
+          statutoryDeductions.eis +
+          statutoryDeductions.mtd +
+          Object.values(data.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0)
+        );
+        
+        const entry: PayrollEntry = {
+          employee_id: data.employee.id,
+          employee_name: data.employee.full_name,
+          department: data.employee.department || '',
+          basic_salary: data.employee.basic_salary,
+          commission: data.commission,
+          bonus: data.bonus,
+          overtime_hours: data.overtime_hours,
+          overtime_rate: data.overtime_rate,
+          overtime_amount: data.overtime_amount,
+          allowances: data.allowances,
+          deductions: data.deductions,
+          statutory_deductions: statutoryDeductions,
+          gross_pay: grossPay,
+          net_pay: netPay,
+          useEnhancedEpfForBonus,
+          tax_category: data.employee.tax_category,
+          employee_category: data.employee.employee_category
         };
-
-        entries.push(payrollEntry);
-
-        console.log(`✅ Completed calculation for ${employee.full_name}:`, {
-          grossPay: calculation.grossPay,
-          netPay: calculation.netPay,
-          mtd: calculation.statutoryDeductions.mtd
-        });
+        
+        calculatedEntries.push(entry);
       }
-
-      console.log('🎯 Payroll calculation completed for all employees');
-      setPayrollEntries(entries);
-      return entries;
+      
+      setPayrollEntries(calculatedEntries);
+      return calculatedEntries;
     } catch (error) {
-      console.error('❌ Error calculating payroll:', error);
+      console.error('Error calculating payroll:', error);
       throw error;
     } finally {
       setIsCalculating(false);
     }
   }, [employeeData]);
-
-  const resetPayrollData = useCallback(() => {
-    console.log('🔄 Resetting payroll data');
-    setEmployeeData([]);
-    setPayrollEntries([]);
-    setIsCalculating(false);
-  }, []);
 
   return {
     employeeData,
@@ -149,8 +136,6 @@ export const usePayrollData = () => {
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
-    calculateAllPayroll,
-    setPayrollEntries,
-    resetPayrollData
+    calculateAllPayroll
   };
 };

@@ -99,14 +99,14 @@ export const EPFCategoryOverride = ({
   };
 
   const getCategoryDisplay = (category: EPFCategory, ageGroup: AgeGroup) => {
-    const categoryLabels = {
+    const categoryLabels: Record<EPFCategory, string> = {
       'malaysian': 'Malaysian',
       'non_malaysian_pr': 'Permanent Resident',
       'non_malaysian_registered_before_1998': 'Non-Malaysian (EPF reg. before 1 Aug 1998)',
       'non_malaysian_registered_after_1998': 'Non-Malaysian (EPF reg. from 1 Aug 1998)'
     };
     
-    const ageLabels = {
+    const ageLabels: Record<AgeGroup, string> = {
       'below_60': 'Below 60 years',
       'above_60': '60+ years'
     };

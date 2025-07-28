@@ -25,11 +25,7 @@ export class EPFCategoryService {
     
     if (nationalityLower.includes('malaysian') || nationalityLower.includes('malaysia')) {
       // Malaysians
-      if (ageGroup === 'below_60') {
-        category = 'malaysian'; // Maps to Category A
-      } else {
-        category = 'malaysian'; // Maps to Category E (Malaysian above 60)
-      }
+      category = 'malaysian'; // Maps to Category A or E
     } else if (nationalityLower.includes('permanent resident') || nationalityLower.includes('pr')) {
       // Permanent Residents - always Category A or C
       category = 'non_malaysian_pr';

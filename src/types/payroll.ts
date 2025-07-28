@@ -171,35 +171,18 @@ export interface PayrollCalculationResult {
   total_employer_contribution: number;
 }
 
-// Missing EPF-related types
+// Fix EPFCategory and AgeGroup as string literal types
+export type EPFCategory = 'malaysian' | 'non_malaysian_pr' | 'non_malaysian_registered_before_1998' | 'non_malaysian_registered_after_1998';
+export type AgeGroup = 'below_60' | 'above_60';
+
+// EPF-related types
 export interface EPFCalculationResult {
   employeeContribution: number;
   employerContribution: number;
   totalContribution: number;
-  rate: number;
+  rate?: number;
   category: EPFCategory;
   ageGroup: AgeGroup;
-}
-
-export interface EPFCategory {
-  id: string;
-  name: string;
-  description: string;
-  employee_rate: number;
-  employer_rate: number;
-  enhanced_employer_rate?: number;
-  min_age?: number;
-  max_age?: number;
-  applies_to_bonus?: boolean;
-  nationality_requirement?: 'malaysian' | 'non_malaysian' | 'both';
-}
-
-export interface AgeGroup {
-  id: string;
-  name: string;
-  min_age: number;
-  max_age: number;
-  category: string;
 }
 
 export interface EPFContributionData {
@@ -208,12 +191,19 @@ export interface EPFContributionData {
   employee_contribution: number;
   employer_contribution: number;
   total_contribution: number;
-  category: EPFCategory;
-  age_group: AgeGroup;
+  category?: EPFCategory;
+  age_group?: AgeGroup;
+  Salary_Min?: string;
+  Salary_Max?: string | null;
+  Employee_Contribution?: string;
+  Employer_Contribution?: string;
+  Total_Contribution?: string;
+  contribution_type?: string;
 }
 
-// Missing EmployeePayrollData type
+// Updated EmployeePayrollData to include the missing properties
 export interface EmployeePayrollData {
+  employee: Employee;
   employee_id: string;
   employee_name: string;
   department: string;
@@ -224,6 +214,7 @@ export interface EmployeePayrollData {
   commission: number;
   overtime_hours: number;
   overtime_rate: number;
+  overtime_amount: number;
   gross_pay: number;
   statutory_deductions: {
     epf: number;

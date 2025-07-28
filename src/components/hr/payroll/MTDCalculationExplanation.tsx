@@ -29,7 +29,7 @@ export const MTDCalculationExplanation: React.FC<MTDCalculationExplanationProps>
         <div>
           <h3 className="text-lg font-semibold">{entry.employee_name}</h3>
           <p className="text-sm text-muted-foreground">
-            {entry.employee_category} • {entry.tax_category}
+            {entry.employee_category || 'N/A'} • {entry.tax_category || 'N/A'}
           </p>
         </div>
         <Badge variant="outline" className="flex items-center gap-1">
