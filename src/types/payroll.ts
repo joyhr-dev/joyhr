@@ -52,6 +52,20 @@ export interface Employee {
   // Additional fields for allowances and deductions
   allowances?: number;
   deductions?: number;
+  
+  // New fields added for comprehensive Python payload mapping
+  voluntary_epf?: number;
+  ytd_levy?: number;
+  current_month_levy?: number;
+  children_studying_8k?: number;
+  disabled_children?: number;
+  disabled_children_studying?: number;
+  ytd_additional_reliefs?: number;
+  current_additional_reliefs?: number;
+  current_additional_income?: number;
+  current_bik?: number;
+  ytd_socso?: number;
+  current_month_socso?: number;
 }
 
 export interface AllowanceType {

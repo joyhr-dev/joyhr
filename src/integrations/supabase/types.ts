@@ -556,6 +556,42 @@ export type Database = {
           },
         ]
       }
+      employee_additional_reliefs: {
+        Row: {
+          company_id: string
+          created_at: string
+          employee_id: string
+          id: string
+          relief_amount: number
+          relief_description: string | null
+          relief_type: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          employee_id: string
+          id?: string
+          relief_amount?: number
+          relief_description?: string | null
+          relief_type: string
+          updated_at?: string
+          year?: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          id?: string
+          relief_amount?: number
+          relief_description?: string | null
+          relief_type?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
       employee_credentials: {
         Row: {
           auth_user_id: string | null
@@ -612,6 +648,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      employee_levy_tracking: {
+        Row: {
+          company_id: string
+          created_at: string
+          current_month_levy: number
+          employee_id: string
+          id: string
+          levy_type: string | null
+          updated_at: string
+          year: number
+          ytd_levy: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          current_month_levy?: number
+          employee_id: string
+          id?: string
+          levy_type?: string | null
+          updated_at?: string
+          year?: number
+          ytd_levy?: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          current_month_levy?: number
+          employee_id?: string
+          id?: string
+          levy_type?: string | null
+          updated_at?: string
+          year?: number
+          ytd_levy?: number
+        }
+        Relationships: []
       }
       employee_notes: {
         Row: {
@@ -1005,13 +1077,21 @@ export type Database = {
           bank_name: string | null
           basic_salary: number | null
           children_count: number | null
+          children_studying_8k: number | null
           city: string | null
           company_id: string | null
           created_at: string
           created_by: string | null
+          current_additional_income: number | null
+          current_additional_reliefs: number | null
+          current_bik: number | null
+          current_month_levy: number | null
           current_month_mtd: number | null
+          current_month_socso: number | null
           date_of_birth: string | null
           department: string
+          disabled_children: number | null
+          disabled_children_studying: number | null
           eis_number: string | null
           eis_rate: number | null
           email: string | null
@@ -1041,6 +1121,7 @@ export type Database = {
           is_married: boolean | null
           job_title: string
           marital_status: string | null
+          monthly_allowance: number | null
           months_worked: number | null
           mtd_accumulated: number | null
           mtd_accumulated_ytd: number | null
@@ -1067,10 +1148,14 @@ export type Database = {
           tax_exemption_status: string | null
           tax_number: string | null
           updated_at: string
+          voluntary_epf: number | null
           work_location: string | null
           year_to_date_mtd: number | null
+          ytd_additional_reliefs: number | null
+          ytd_levy: number | null
           ytd_mtd: number | null
           ytd_salary: number | null
+          ytd_socso: number | null
           zakat_accumulated: number | null
           zakat_accumulated_ytd: number | null
           zakat_amount: number | null
@@ -1083,13 +1168,21 @@ export type Database = {
           bank_name?: string | null
           basic_salary?: number | null
           children_count?: number | null
+          children_studying_8k?: number | null
           city?: string | null
           company_id?: string | null
           created_at?: string
           created_by?: string | null
+          current_additional_income?: number | null
+          current_additional_reliefs?: number | null
+          current_bik?: number | null
+          current_month_levy?: number | null
           current_month_mtd?: number | null
+          current_month_socso?: number | null
           date_of_birth?: string | null
           department: string
+          disabled_children?: number | null
+          disabled_children_studying?: number | null
           eis_number?: string | null
           eis_rate?: number | null
           email?: string | null
@@ -1119,6 +1212,7 @@ export type Database = {
           is_married?: boolean | null
           job_title: string
           marital_status?: string | null
+          monthly_allowance?: number | null
           months_worked?: number | null
           mtd_accumulated?: number | null
           mtd_accumulated_ytd?: number | null
@@ -1145,10 +1239,14 @@ export type Database = {
           tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
+          voluntary_epf?: number | null
           work_location?: string | null
           year_to_date_mtd?: number | null
+          ytd_additional_reliefs?: number | null
+          ytd_levy?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          ytd_socso?: number | null
           zakat_accumulated?: number | null
           zakat_accumulated_ytd?: number | null
           zakat_amount?: number | null
@@ -1161,13 +1259,21 @@ export type Database = {
           bank_name?: string | null
           basic_salary?: number | null
           children_count?: number | null
+          children_studying_8k?: number | null
           city?: string | null
           company_id?: string | null
           created_at?: string
           created_by?: string | null
+          current_additional_income?: number | null
+          current_additional_reliefs?: number | null
+          current_bik?: number | null
+          current_month_levy?: number | null
           current_month_mtd?: number | null
+          current_month_socso?: number | null
           date_of_birth?: string | null
           department?: string
+          disabled_children?: number | null
+          disabled_children_studying?: number | null
           eis_number?: string | null
           eis_rate?: number | null
           email?: string | null
@@ -1197,6 +1303,7 @@ export type Database = {
           is_married?: boolean | null
           job_title?: string
           marital_status?: string | null
+          monthly_allowance?: number | null
           months_worked?: number | null
           mtd_accumulated?: number | null
           mtd_accumulated_ytd?: number | null
@@ -1223,10 +1330,14 @@ export type Database = {
           tax_exemption_status?: string | null
           tax_number?: string | null
           updated_at?: string
+          voluntary_epf?: number | null
           work_location?: string | null
           year_to_date_mtd?: number | null
+          ytd_additional_reliefs?: number | null
+          ytd_levy?: number | null
           ytd_mtd?: number | null
           ytd_salary?: number | null
+          ytd_socso?: number | null
           zakat_accumulated?: number | null
           zakat_accumulated_ytd?: number | null
           zakat_amount?: number | null

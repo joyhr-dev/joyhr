@@ -67,35 +67,58 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       for (const employee of employees) {
         console.log(`💰 Processing MTD for ${employee.full_name}`);
 
-        // Prepare data for Python server - updated for new PayrollPayload structure
+        // Prepare comprehensive data for Python server using all available fields
         const requestBody = {
+          // Basic salary and allowances
           basic_salary: employee.basic_salary || 0,
           monthly_allowance: employee.monthly_allowance || 0,
+          
+          // Time-based calculations
           months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
+          
+          // Year-to-date income tracking
           ytd_income: employee.ytd_salary || 0,
+          
+          // EPF contributions
           ytd_epf: employee.epf_accumulated_ytd || 0,
-          epf_monthly: employee.epf_monthly_contribution || 0,
-          voluntary_epf: 0, // Default to 0 if not available
-          ytd_mtd: employee.ytd_mtd || 0,
-          ytd_zakat: employee.zakat_accumulated_ytd || 0,
+          epf_monthly: employee.epf_monthly_contribution || employee.epf_current_month || 0,
+          voluntary_epf: employee.voluntary_epf || 0,
+          
+          // MTD tracking
+          ytd_mtd: employee.ytd_mtd || employee.mtd_accumulated_ytd || 0,
+          
+          // Zakat tracking
+          ytd_zakat: employee.zakat_accumulated_ytd || employee.zakat_accumulated || 0,
           current_month_zakat: employee.zakat_current_month || 0,
-          ytd_levy: 0, // Default to 0 if not available
-          current_month_levy: 0, // Default to 0 if not available
+          
+          // Levy tracking (HRDC and other levies)
+          ytd_levy: employee.ytd_levy || 0,
+          current_month_levy: employee.current_month_levy || 0,
+          
+          // Family status for tax reliefs
           is_married: employee.is_married || false,
           spouse_is_working: employee.spouse_is_working || false,
+          
+          // Children details for tax reliefs
           children_u18: employee.number_of_children || employee.children_count || 0,
-          children_studying_8k: 0, // Default to 0 if not available
-          disabled_children: 0, // Default to 0 if not available
-          disabled_children_studying: 0, // Default to 0 if not available
-          ytd_additional_reliefs: 0, // Default to 0 if not available
-          current_additional_reliefs: 0, // Default to 0 if not available
-          current_additional_income: 0, // Default to 0 if not available
-          current_bik: 0, // Default to 0 if not available
-          ytd_socso: 0, // Default to 0 if not available
-          current_month_socso: 0, // Default to 0 if not available
+          children_studying_8k: employee.children_studying_8k || 0,
+          disabled_children: employee.disabled_children || 0,
+          disabled_children_studying: employee.disabled_children_studying || 0,
+          
+          // Additional reliefs
+          ytd_additional_reliefs: employee.ytd_additional_reliefs || 0,
+          current_additional_reliefs: employee.current_additional_reliefs || 0,
+          
+          // Additional income and benefits
+          current_additional_income: employee.current_additional_income || 0,
+          current_bik: employee.current_bik || 0,
+          
+          // SOCSO tracking
+          ytd_socso: employee.ytd_socso || 0,
+          current_month_socso: employee.current_month_socso || 0,
         };
 
-        console.log(`📤 Sending data to Python server for ${employee.full_name}:`, requestBody);
+        console.log(`📤 Sending comprehensive data to Python server for ${employee.full_name}:`, requestBody);
 
         const response = await fetch("http://127.0.0.1:8000/calculate_mtd", {
           method: "POST",
@@ -136,8 +159,36 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             K: mtdResult.K || 0,
             K1: mtdResult.K1 || 0,
             K2: mtdResult.K2 || 0,
+            // Enhanced breakdown data
+            individual_relief: mtdResult.individual_relief || 0,
+            spouse_relief: mtdResult.spouse_relief || 0,
+            children_relief: mtdResult.children_relief || 0,
+            additional_reliefs: mtdResult.additional_reliefs || 0,
+            socso_relief: mtdResult.socso_relief || 0,
+            total_reliefs: mtdResult.total_reliefs || 0,
+            Kt: mtdResult.Kt || 0,
           },
-          python_response: mtdResult // Store full Python response for backward compatibility
+          python_response: {
+            ...mtdResult,
+            // Enhanced breakdown structure
+            breakdown: {
+              individual_relief: mtdResult.individual_relief || 0,
+              spouse_relief: mtdResult.spouse_relief || 0,
+              children_relief: mtdResult.children_relief || 0,
+              additional_reliefs: mtdResult.additional_reliefs || 0,
+              socso_relief: mtdResult.socso_relief || 0,
+              total_reliefs: mtdResult.total_reliefs || 0,
+              p_reg: mtdResult.p_reg || 0,
+              p_reg_annual: mtdResult.p_reg_annual || 0,
+              pcb_A: mtdResult.pcb_A || 0,
+              pcb_B: mtdResult.pcb_B || 0,
+              pcb_C: mtdResult.pcb_C || 0,
+              K: mtdResult.K || 0,
+              K1: mtdResult.K1 || 0,
+              K2: mtdResult.K2 || 0,
+              Kt: mtdResult.Kt || 0,
+            }
+          }
         });
 
         console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)}`);
@@ -148,7 +199,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
       toast({
         title: "MTD Calculation Complete",
-        description: `Calculated MTD for ${employees.length} employees using Python server.`,
+        description: `Calculated MTD for ${employees.length} employees using Python server with comprehensive payload mapping.`,
       });
 
     } catch (error) {
@@ -172,7 +223,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             Python MTD Calculator Connection
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Connect to Python server for MTD calculations using the new PayrollPayload structure.
+            Connect to Python server for MTD calculations using comprehensive employee data mapping.
           </p>
         </CardHeader>
         <CardContent>
@@ -197,6 +248,18 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
               Test Connection
             </Button>
           </div>
+
+          {pythonServerStatus === 'connected' && (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-green-800 mb-2">
+                <CheckCircle className="h-4 w-4" />
+                <span className="font-medium">Enhanced Data Mapping Active</span>
+              </div>
+              <p className="text-sm text-green-700">
+                All employee fields including YTD tracking, reliefs, levy, and family status are now mapped to Python calculator payload.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -204,10 +267,10 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            MTD Calculation via Python Server
+            Enhanced MTD Calculation
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Calculate MTD for all employees using your Python calculation engine with PayrollPayload structure.
+            Calculate MTD using comprehensive employee data with all database fields mapped to Python payload.
           </p>
         </CardHeader>
         <CardContent>
@@ -219,6 +282,9 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                   {employees.length} employees ready
                 </span>
               </div>
+              <Badge variant="outline" className="text-xs">
+                Full Field Mapping
+              </Badge>
             </div>
             <Button 
               onClick={handleCalculateAllMTD}
@@ -233,7 +299,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
               ) : (
                 <>
                   <Calculator className="h-4 w-4" />
-                  Calculate All MTD
+                  Calculate Enhanced MTD
                 </>
               )}
             </Button>
@@ -253,7 +319,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
           {mtdResults.length > 0 && (
             <div className="mt-6">
-              <h4 className="font-medium mb-4">MTD Calculation Results</h4>
+              <h4 className="font-medium mb-4">Enhanced MTD Calculation Results</h4>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {mtdResults.map((result, index) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-muted rounded-lg">
