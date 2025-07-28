@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Employee } from '@/types/payroll';
 
 interface PayrollMTDCalculatorProps {
   employees: Employee[];
-  payrollEndDate?: string; // Add payroll end date prop
+  payrollEndDate?: string;
   onMTDCalculated?: (results: any[]) => void;
 }
 
@@ -67,6 +66,40 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
     }
   };
 
+  /**
+   * Map frontend employee categories to Python-compatible categories
+   */
+  const mapEmployeeCategoryForPython = (category?: string): 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite' => {
+    if (!category) return 'normal';
+    
+    const categoryLower = category.toLowerCase();
+    
+    // Handle legacy categories by mapping them to new Python categories
+    if (categoryLower.includes('resident') && !categoryLower.includes('non')) {
+      return 'normal'; // RESIDENT -> normal
+    }
+    if (categoryLower.includes('non_resident') || categoryLower.includes('non-resident')) {
+      return 'non_resident'; // NON_RESIDENT -> non_resident
+    }
+    if (categoryLower.includes('rep')) {
+      return 'rep'; // REP -> rep
+    }
+    if (categoryLower.includes('knowledge')) {
+      return 'knowledge_worker'; // KNOWLEDGE_WORKER -> knowledge_worker
+    }
+    if (categoryLower.includes('c_suite') || categoryLower.includes('c-suite')) {
+      return 'c_suite'; // C_SUITE -> c_suite
+    }
+    
+    // If it's already in the new format, return as-is
+    if (['normal', 'non_resident', 'rep', 'knowledge_worker', 'c_suite'].includes(categoryLower)) {
+      return categoryLower as 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite';
+    }
+    
+    // Default fallback
+    return 'normal';
+  };
+
   const handleCalculateAllMTD = async () => {
     if (!employees || employees.length === 0) {
       toast({
@@ -85,14 +118,20 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       const calculatedMonthsRemaining = calculateMonthsRemaining();
 
       for (const employee of employees) {
+        const pythonCompatibleCategory = mapEmployeeCategoryForPython(employee.employee_category);
+        
         console.log(`💰 Processing MTD for ${employee.full_name}`);
         console.log(`📅 Using months_remaining: ${calculatedMonthsRemaining} (from payroll end date: ${payrollEndDate})`);
+        console.log(`🏷️ Employee category: ${employee.employee_category} -> ${pythonCompatibleCategory} (Python-compatible)`);
 
-        // Prepare comprehensive data for Python server with calculated months_remaining
+        // Prepare comprehensive data for Python server with Python-compatible employee_category
         const requestBody = {
           // Basic salary and allowances
           basic_salary: employee.basic_salary || 0,
           monthly_allowance: employee.monthly_allowance || 0,
+          
+          // IMPORTANT: Use Python-compatible employee_category
+          employee_category: pythonCompatibleCategory,
           
           // Time-based calculations - USE CALCULATED VALUE FROM PAYROLL END DATE
           months_remaining: calculatedMonthsRemaining,
@@ -139,7 +178,10 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           current_month_socso: employee.current_month_socso || 0,
         };
 
-        console.log(`📤 Sending comprehensive data to Python server for ${employee.full_name}:`, requestBody);
+        console.log(`📤 Sending Python-compatible data to Python server for ${employee.full_name}:`, {
+          ...requestBody,
+          employee_category: pythonCompatibleCategory
+        });
 
         const response = await fetch("http://127.0.0.1:8000/calculate_mtd", {
           method: "POST",
@@ -158,7 +200,8 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           employee_id: employee.id,
           employee_name: employee.full_name,
           tax_category: employee.tax_category || 'KA1',
-          employee_category: employee.employee_category || 'RESIDENT',
+          employee_category: pythonCompatibleCategory, // Store the Python-compatible category
+          original_category: employee.employee_category, // Store the original category for reference
           total_mtd: mtdResult.mtd_final || mtdResult.monthly_mtd || 0,
           normal_mtd: mtdResult.mtd_current || mtdResult.monthly_mtd || 0,
           additional_mtd: mtdResult.pcb_C || 0,
@@ -166,8 +209,8 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           annual_tax_liability: mtdResult.pcb_B || mtdResult.annual_tax_liability || 0,
           effective_tax_rate: mtdResult.effective_tax_rate || 0,
           tax_bracket_used: mtdResult.tax_bracket_used || 'Unknown',
-          months_remaining_used: calculatedMonthsRemaining, // Store the calculated value
-          payroll_end_date: payrollEndDate, // Store the payroll end date used
+          months_remaining_used: calculatedMonthsRemaining,
+          payroll_end_date: payrollEndDate,
           // Store detailed Python calculation results
           python_calculation_details: {
             p_reg: mtdResult.p_reg || 0,
@@ -216,7 +259,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           }
         });
 
-        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)} (months_remaining: ${calculatedMonthsRemaining})`);
+        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)} (category: ${pythonCompatibleCategory}, months_remaining: ${calculatedMonthsRemaining})`);
       }
 
       setMtdResults(results);
@@ -224,7 +267,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
       toast({
         title: "MTD Calculation Complete",
-        description: `Calculated MTD for ${employees.length} employees using ${calculatedMonthsRemaining} months remaining from payroll end date.`,
+        description: `Calculated MTD for ${employees.length} employees using Python-compatible categories and ${calculatedMonthsRemaining} months remaining.`,
       });
 
     } catch (error) {

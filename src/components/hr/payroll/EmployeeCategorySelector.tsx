@@ -20,38 +20,38 @@ export const EmployeeCategorySelector: React.FC<EmployeeCategorySelectorProps> =
 }) => {
   const categoryOptions = [
     {
-      value: 'RESIDENT',
-      label: 'Resident',
+      value: 'normal',
+      label: 'Normal',
       description: 'Progressive tax rates (0-30%)',
-      explanation: 'Resident employees are taxed according to progressive tax rates from the mtd_tax_brackets_2025 table',
+      explanation: 'Regular remuneration calculation using progressive tax rates from the mtd_tax_brackets_2025 table',
       badgeColor: 'bg-blue-100 text-blue-800'
     },
     {
-      value: 'NON_RESIDENT',
+      value: 'non_resident',
       label: 'Non-Resident',
       description: '30% flat tax rate',
-      explanation: 'Non-resident employees are taxed at a flat rate of 30% on chargeable income',
+      explanation: 'For employees not resident or unknown residency - taxed at a flat rate of 30% on chargeable income',
       badgeColor: 'bg-red-100 text-red-800'
     },
     {
-      value: 'REP',
+      value: 'rep',
       label: 'REP',
       description: '15% flat tax rate',
-      explanation: 'Resident Expert Program - An approved employee under the REP is taxed at 15% on chargeable income for five consecutive years. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.',
+      explanation: 'Returning Expert Program - Taxed at 15% on chargeable income for five consecutive years. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each (total RM800).',
       badgeColor: 'bg-green-100 text-green-800'
     },
     {
-      value: 'KNOWLEDGE_WORKER',
+      value: 'knowledge_worker',
       label: 'Knowledge Worker',
       description: '15% flat tax rate',
-      explanation: 'Qualified knowledge workers are taxed at 15% on chargeable income from employment with designated companies. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.',
+      explanation: 'Knowledge Worker in Specified Region - Taxed at 15% on chargeable income from employment with designated companies. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each (total RM800).',
       badgeColor: 'bg-purple-100 text-purple-800'
     },
     {
-      value: 'C_SUITE',
+      value: 'c_suite',
       label: 'C-Suite',
       description: '15% flat tax rate',
-      explanation: 'Non-citizen residents holding C-Suite positions in approved companies are taxed at 15% on chargeable income.',
+      explanation: 'Resident, non-citizen C-Suite position - Taxed at flat 15% on chargeable income with no rebate eligibility.',
       badgeColor: 'bg-orange-100 text-orange-800'
     }
   ];
@@ -68,7 +68,7 @@ export const EmployeeCategorySelector: React.FC<EmployeeCategorySelectorProps> =
           </PopoverTrigger>
           <PopoverContent className="w-80">
             <div className="space-y-3">
-              <h4 className="font-medium">Tax Category Explanations</h4>
+              <h4 className="font-medium">Python-Compatible Tax Category Explanations</h4>
               <div className="space-y-2 text-sm">
                 {categoryOptions.map((option) => (
                   <div key={option.value} className="border-b pb-2 last:border-b-0">

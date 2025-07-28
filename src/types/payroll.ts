@@ -16,7 +16,7 @@ export interface Employee {
   hire_date?: string;
   employment_status?: string;
   tax_category?: string;
-  employee_category?: string;
+  employee_category?: 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite';
   nationality?: string;
   date_of_birth?: string;
   is_married?: boolean;

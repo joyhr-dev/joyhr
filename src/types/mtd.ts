@@ -9,7 +9,7 @@ export interface MTDEmployee {
   spouse_is_disabled: boolean;
   resident_status: 'resident' | 'non_resident';
   special_category?: 'REP' | 'KNOWLEDGE_WORKER' | null;
-  employee_category?: 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE';
+  employee_category?: 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite';
   epf_rate: number;
   ytd_salary: number;
   ytd_mtd: number;
@@ -103,42 +103,42 @@ export interface MTDCalculationInput {
   other_benefits?: number;
 }
 
-// Updated employee category tax rates with correct explanations
+// Updated employee category tax rates with new Python-compatible keys
 export const EMPLOYEE_CATEGORY_TAX_RATES = {
-  'RESIDENT': {
+  'normal': {
     rate: 'progressive',
     description: 'Progressive tax rates (0-30%)',
-    explanation: 'Resident employees are taxed according to progressive tax rates from the mtd_tax_brackets_2025 table'
+    explanation: 'Regular remuneration calculation using progressive tax rates from the mtd_tax_brackets_2025 table'
   },
-  'NON_RESIDENT': {
+  'non_resident': {
     rate: 0.30, // 30% flat rate
     description: '30% flat tax rate',
-    explanation: 'Non-resident employees are taxed at a flat rate of 30% on chargeable income'
+    explanation: 'For employees not resident or unknown residency - taxed at a flat rate of 30% on chargeable income'
   },
-  'REP': {
+  'rep': {
     rate: 0.15, // 15% flat rate
     description: '15% flat tax rate',
-    explanation: 'Resident Expert Program - An approved employee under the REP is taxed at 15% on chargeable income for five consecutive years. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.'
+    explanation: 'Returning Expert Program - Taxed at 15% on chargeable income for five consecutive years. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each (total RM800).'
   },
-  'KNOWLEDGE_WORKER': {
+  'knowledge_worker': {
     rate: 0.15, // 15% flat rate
     description: '15% flat tax rate',
-    explanation: 'Qualified knowledge workers are taxed at 15% on chargeable income from employment with designated companies. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each.'
+    explanation: 'Knowledge Worker in Specified Region - Taxed at 15% on chargeable income from employment with designated companies. If chargeable income does not exceed RM35,000, eligible for self and spouse rebate of RM400 each (total RM800).'
   },
-  'C_SUITE': {
+  'c_suite': {
     rate: 0.15, // 15% flat rate
     description: '15% flat tax rate',
-    explanation: 'Non-citizen residents holding C-Suite positions in approved companies are taxed at 15% on chargeable income.'
+    explanation: 'Resident, non-citizen C-Suite position - Taxed at flat 15% on chargeable income with no rebate eligibility.'
   }
 } as const;
 
 // Legacy multipliers - kept for backward compatibility but no longer used
 export const EMPLOYEE_CATEGORY_MULTIPLIERS = {
-  'RESIDENT': 1.0,
-  'NON_RESIDENT': 1.0, // Changed from 1.3 to 1.0 as they now use direct tax rates
-  'REP': 1.0, // Changed from 0.15 to 1.0 as we now use direct tax rates
-  'KNOWLEDGE_WORKER': 1.0, // Changed from 0.10 to 1.0 as we now use direct tax rates
-  'C_SUITE': 1.0 // Changed from 1.2 to 1.0 as we now use direct tax rates
+  'normal': 1.0,
+  'non_resident': 1.0,
+  'rep': 1.0,
+  'knowledge_worker': 1.0,
+  'c_suite': 1.0
 } as const;
 
 export type EmployeeCategory = keyof typeof EMPLOYEE_CATEGORY_MULTIPLIERS;

@@ -1,4 +1,3 @@
-
 import { Employee } from '@/types/payroll';
 import { EPFCalculationService } from '@/services/epfCalculationService';
 import { SOCSOService } from '@/services/payroll/socso-service';
@@ -30,9 +29,41 @@ export interface StatutoryCalculationInput {
 }
 
 /**
- * Convert Employee to EmployeeForMTD format
+ * Convert Employee to EmployeeForMTD format with proper Python-compatible employee_category mapping
  */
 function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
+  // Map frontend categories to Python-compatible categories
+  const mapEmployeeCategory = (category?: string): 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite' => {
+    if (!category) return 'normal';
+    
+    // Handle legacy categories by mapping them to new Python categories
+    const categoryLower = category.toLowerCase();
+    
+    if (categoryLower.includes('resident') && !categoryLower.includes('non')) {
+      return 'normal'; // RESIDENT -> normal
+    }
+    if (categoryLower.includes('non_resident') || categoryLower.includes('non-resident')) {
+      return 'non_resident'; // NON_RESIDENT -> non_resident
+    }
+    if (categoryLower.includes('rep')) {
+      return 'rep'; // REP -> rep
+    }
+    if (categoryLower.includes('knowledge')) {
+      return 'knowledge_worker'; // KNOWLEDGE_WORKER -> knowledge_worker
+    }
+    if (categoryLower.includes('c_suite') || categoryLower.includes('c-suite')) {
+      return 'c_suite'; // C_SUITE -> c_suite
+    }
+    
+    // If it's already in the new format, return as-is
+    if (['normal', 'non_resident', 'rep', 'knowledge_worker', 'c_suite'].includes(categoryLower)) {
+      return categoryLower as 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite';
+    }
+    
+    // Default fallback
+    return 'normal';
+  };
+
   return {
     id: employee.id,
     basic_salary: employee.basic_salary || 0,
@@ -42,7 +73,7 @@ function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
     spouse_is_disabled: employee.spouse_is_disabled || false,
     resident_status: (employee.resident_status as 'resident' | 'non_resident') || 'resident',
     special_category: (employee.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null) || null,
-    employee_category: (employee.employee_category as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE') || 'RESIDENT',
+    employee_category: mapEmployeeCategory(employee.employee_category),
     epf_rate: employee.epf_rate || 11.0,
     ytd_income: employee.ytd_salary || 0,
     ytd_salary: employee.ytd_salary || 0,
