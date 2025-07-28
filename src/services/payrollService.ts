@@ -1,6 +1,6 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { PayrollRun, PayrollEntry } from "@/types/payroll";
+import { PayrollRun, PayrollEntry, PythonCalculationDetails } from "@/types/payroll";
 
 export class PayrollService {
   static async createPayrollRun(params: {
@@ -173,7 +173,7 @@ export class PayrollService {
       .delete()
       .eq('payroll_run_id', runId);
 
-    // Insert new entries
+    // Insert new entries - convert TypeScript types to database-compatible JSON
     const { error } = await supabase
       .from('payroll_entries')
       .insert(
@@ -188,14 +188,14 @@ export class PayrollService {
           overtime_hours: entry.overtime_hours,
           overtime_rate: entry.overtime_rate,
           overtime_amount: entry.overtime_amount,
-          allowances: entry.allowances,
-          deductions: entry.deductions,
-          statutory_deductions: entry.statutory_deductions,
+          allowances: entry.allowances as any, // Convert to JSON
+          deductions: entry.deductions as any, // Convert to JSON
+          statutory_deductions: entry.statutory_deductions as any, // Convert to JSON
           gross_pay: entry.gross_pay,
           net_pay: entry.net_pay,
           tax_category: entry.tax_category,
           employee_category: entry.employee_category,
-          python_calculation_details: entry.python_calculation_details
+          python_calculation_details: entry.python_calculation_details as any // Convert to JSON
         }))
       );
 
@@ -253,18 +253,18 @@ export class PayrollService {
       overtime_amount: item.overtime_amount || 0,
       allowances: this.parseJsonField(item.allowances, {}),
       deductions: this.parseJsonField(item.deductions, {}),
-      statutory_deductions: item.statutory_deductions || {
+      statutory_deductions: this.parseJsonField(item.statutory_deductions, {
         epf: 0,
         socso: 0,
         eis: 0,
         hrdc: 0,
         mtd: 0
-      },
+      }),
       gross_pay: item.gross_pay,
       net_pay: item.net_pay,
       tax_category: item.tax_category,
       employee_category: item.employee_category,
-      python_calculation_details: item.python_calculation_details
+      python_calculation_details: this.parseJsonField(item.python_calculation_details, undefined) as PythonCalculationDetails | undefined
     }));
   }
 

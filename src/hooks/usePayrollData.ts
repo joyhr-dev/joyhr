@@ -71,14 +71,13 @@ export const usePayrollData = () => {
       const calculatedEntries: PayrollEntry[] = [];
       
       for (const data of employeeData) {
-        const grossPay = calculateGrossPay(
-          data.employee.basic_salary,
-          data.commission,
-          data.bonus,
-          data.overtime_amount,
-          data.allowances,
-          data.deductions
-        );
+        const grossPay = calculateGrossPay({
+          basicSalary: data.employee.basic_salary,
+          commission: data.commission,
+          bonus: data.bonus,
+          overtimeAmount: data.overtime_amount,
+          allowances: data.allowances
+        });
         
         // Use the correct function signature with StatutoryCalculationInput
         const statutoryDeductions = await calculateStatutoryDeductions({
