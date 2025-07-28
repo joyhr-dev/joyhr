@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Employee, AllowanceType, PayrollEntry, PayrollRun } from "@/types/payroll";
 import { AppUser } from "@/types/user";
@@ -25,6 +24,7 @@ export const PayrollProcessingFlow = ({
 }: PayrollProcessingFlowProps) => {
   const [currentStep, setCurrentStep] = useState<FlowStep>('run-creation');
   const [payrollRunId, setPayrollRunId] = useState<string>('');
+  const [payrollEndDate, setPayrollEndDate] = useState<string>('');
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
   const [availableEmployees, setAvailableEmployees] = useState<Employee[]>([]);
@@ -56,9 +56,15 @@ export const PayrollProcessingFlow = ({
     }
   ];
 
-  const handleRunCreated = (runId: string) => {
+  const handleRunCreated = (runId: string, endDate?: string) => {
     console.log('📋 Payroll run created:', runId);
     setPayrollRunId(runId);
+    
+    if (endDate) {
+      setPayrollEndDate(endDate);
+      console.log('📅 Payroll end date set to:', endDate);
+    }
+    
     setCurrentStep('employee-selection');
   };
 
@@ -166,7 +172,7 @@ export const PayrollProcessingFlow = ({
           <CardHeader>
             <CardTitle>Step 3: Calculate Payroll</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Enter payroll details and calculate statutory deductions for selected employees
+              Enter payroll details and calculate statutory deductions for selected employees using payroll period-based months remaining.
             </p>
           </CardHeader>
           <CardContent>
@@ -175,8 +181,15 @@ export const PayrollProcessingFlow = ({
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Employee Selection
               </Button>
-              <div className="text-sm text-muted-foreground">
-                Processing {selectedEmployeeObjects.length} employee{selectedEmployeeObjects.length !== 1 ? 's' : ''}
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-muted-foreground">
+                  Processing {selectedEmployeeObjects.length} employee{selectedEmployeeObjects.length !== 1 ? 's' : ''}
+                </div>
+                {payrollEndDate && (
+                  <Badge variant="outline" className="text-xs">
+                    Period ends: {payrollEndDate}
+                  </Badge>
+                )}
               </div>
             </div>
           </CardContent>
@@ -185,6 +198,7 @@ export const PayrollProcessingFlow = ({
         <PayrollCalculationEngine
           employees={selectedEmployeeObjects}
           allowanceTypes={allowanceTypes}
+          payrollEndDate={payrollEndDate}
           onCalculationComplete={handleCalculationComplete}
         />
       </div>

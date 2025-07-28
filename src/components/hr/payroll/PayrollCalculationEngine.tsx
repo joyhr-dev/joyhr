@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,12 +13,14 @@ import { PayrollMTDCalculator } from './PayrollMTDCalculator';
 interface PayrollCalculationEngineProps {
   employees: Employee[];
   allowanceTypes: AllowanceType[];
+  payrollEndDate?: string; // Add payroll end date prop
   onCalculationComplete: (entries: PayrollEntry[]) => void;
 }
 
 export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> = ({
   employees,
   allowanceTypes,
+  payrollEndDate,
   onCalculationComplete
 }) => {
   const [currentStep, setCurrentStep] = useState<'data-entry' | 'mtd-calculation' | 'final-calculation'>('data-entry');
@@ -27,6 +28,10 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   const [mtdResults, setMtdResults] = useState<any[]>([]);
   const [isDataEntryComplete, setIsDataEntryComplete] = useState(false);
   const [isMtdCalculationComplete, setIsMtdCalculationComplete] = useState(false);
+  
+  // Add payroll end date state - this should come from payroll run creation
+  const [payrollEndDate, setPayrollEndDate] = useState<string>('');
+  
   const { toast } = useToast();
 
   const {
@@ -47,6 +52,17 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
       initializeEmployeeData(employees);
     }
   }, [employees, employeeData.length, initializeEmployeeData]);
+
+  // Set payroll end date - this should be passed from the parent component
+  useEffect(() => {
+    if (!payrollEndDate) {
+      // For now, set it to the end of current month as fallback
+      const today = new Date();
+      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      setPayrollEndDate(lastDay.toISOString().split('T')[0]);
+      console.log('📅 Set fallback payroll end date to:', lastDay.toISOString().split('T')[0]);
+    }
+  }, [payrollEndDate]);
 
   const handleDataEntryComplete = useCallback(() => {
     console.log('📋 Data entry completed, moving to MTD calculation');
@@ -145,6 +161,11 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
                   <TrendingUp className="h-3 w-3" />
                   Tax settings from employee records
                 </Badge>
+                {payrollEndDate && (
+                  <Badge variant="outline" className="text-xs">
+                    Period ends: {payrollEndDate}
+                  </Badge>
+                )}
               </div>
               <Button 
                 onClick={handleDataEntryComplete}
@@ -189,7 +210,7 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
               Enhanced MTD Calculation
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Calculate comprehensive MTD using employee tax categories and settings from their permanent records.
+              Calculate comprehensive MTD using payroll period-based months remaining and employee tax settings.
             </p>
           </CardHeader>
           <CardContent>
@@ -198,8 +219,13 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Data Entry
               </Button>
-              <div className="text-sm text-muted-foreground">
-                Using permanent employee tax settings
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-sm">
+                  Period ends: {payrollEndDate}
+                </Badge>
+                <div className="text-sm text-muted-foreground">
+                  Using payroll period for accurate calculation
+                </div>
               </div>
             </div>
           </CardContent>
@@ -207,6 +233,7 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
 
         <PayrollMTDCalculator
           employees={employees}
+          payrollEndDate={payrollEndDate}
           onMTDCalculated={handleMTDCalculationComplete}
         />
       </div>

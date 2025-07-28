@@ -9,17 +9,37 @@ import { Employee } from '@/types/payroll';
 
 interface PayrollMTDCalculatorProps {
   employees: Employee[];
+  payrollEndDate?: string; // Add payroll end date prop
   onMTDCalculated?: (results: any[]) => void;
 }
 
 export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
   employees,
+  payrollEndDate,
   onMTDCalculated
 }) => {
   const [isCalculating, setIsCalculating] = useState(false);
   const [mtdResults, setMtdResults] = useState<any[]>([]);
   const [pythonServerStatus, setPythonServerStatus] = useState<'unknown' | 'connected' | 'disconnected'>('unknown');
   const { toast } = useToast();
+
+  // Calculate months remaining based on payroll end date
+  const calculateMonthsRemaining = (): number => {
+    if (!payrollEndDate) {
+      // Fallback to current date if no payroll end date provided
+      console.warn('⚠️ No payroll end date provided, using current date');
+      return Math.max(0, 12 - (new Date().getMonth() + 1));
+    }
+
+    const end = new Date(payrollEndDate);
+    const monthsRemaining = 12 - (end.getMonth() + 1);
+    
+    console.log(`📅 Payroll end date: ${payrollEndDate}`);
+    console.log(`📅 End date month: ${end.getMonth() + 1}`);
+    console.log(`📅 Calculated months remaining: ${monthsRemaining}`);
+    
+    return Math.max(0, monthsRemaining);
+  };
 
   const checkPythonServer = async () => {
     try {
@@ -62,19 +82,20 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       console.log('🔥 Starting Python API MTD calculation for', employees.length, 'employees');
 
       const results = [];
-      const currentMonth = new Date().getMonth() + 1;
+      const calculatedMonthsRemaining = calculateMonthsRemaining();
 
       for (const employee of employees) {
         console.log(`💰 Processing MTD for ${employee.full_name}`);
+        console.log(`📅 Using months_remaining: ${calculatedMonthsRemaining} (from payroll end date: ${payrollEndDate})`);
 
-        // Prepare comprehensive data for Python server using all available fields
+        // Prepare comprehensive data for Python server with calculated months_remaining
         const requestBody = {
           // Basic salary and allowances
           basic_salary: employee.basic_salary || 0,
           monthly_allowance: employee.monthly_allowance || 0,
           
-          // Time-based calculations
-          months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
+          // Time-based calculations - USE CALCULATED VALUE FROM PAYROLL END DATE
+          months_remaining: calculatedMonthsRemaining,
           
           // Year-to-date income tracking
           ytd_income: employee.ytd_salary || 0,
@@ -145,6 +166,8 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           annual_tax_liability: mtdResult.pcb_B || mtdResult.annual_tax_liability || 0,
           effective_tax_rate: mtdResult.effective_tax_rate || 0,
           tax_bracket_used: mtdResult.tax_bracket_used || 'Unknown',
+          months_remaining_used: calculatedMonthsRemaining, // Store the calculated value
+          payroll_end_date: payrollEndDate, // Store the payroll end date used
           // Store detailed Python calculation results
           python_calculation_details: {
             p_reg: mtdResult.p_reg || 0,
@@ -167,6 +190,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             socso_relief: mtdResult.socso_relief || 0,
             total_reliefs: mtdResult.total_reliefs || 0,
             Kt: mtdResult.Kt || 0,
+            months_remaining: calculatedMonthsRemaining, // Include in detailed results
           },
           python_response: {
             ...mtdResult,
@@ -187,11 +211,12 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
               K1: mtdResult.K1 || 0,
               K2: mtdResult.K2 || 0,
               Kt: mtdResult.Kt || 0,
+              months_remaining: calculatedMonthsRemaining, // Include in breakdown
             }
           }
         });
 
-        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)}`);
+        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)} (months_remaining: ${calculatedMonthsRemaining})`);
       }
 
       setMtdResults(results);
@@ -199,7 +224,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
       toast({
         title: "MTD Calculation Complete",
-        description: `Calculated MTD for ${employees.length} employees using Python server with comprehensive payload mapping.`,
+        description: `Calculated MTD for ${employees.length} employees using ${calculatedMonthsRemaining} months remaining from payroll end date.`,
       });
 
     } catch (error) {
@@ -214,6 +239,8 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
     }
   };
 
+  const calculatedMonthsRemaining = calculateMonthsRemaining();
+
   return (
     <div className="space-y-6">
       <Card>
@@ -223,7 +250,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             Python MTD Calculator Connection
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Connect to Python server for MTD calculations using comprehensive employee data mapping.
+            Connect to Python server for MTD calculations using payroll period-based months remaining calculation.
           </p>
         </CardHeader>
         <CardContent>
@@ -256,8 +283,13 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                 <span className="font-medium">Enhanced Data Mapping Active</span>
               </div>
               <p className="text-sm text-green-700">
-                All employee fields including YTD tracking, reliefs, levy, and family status are now mapped to Python calculator payload.
+                All employee fields including payroll period-based months remaining calculation are now mapped to Python calculator payload.
               </p>
+              {payrollEndDate && (
+                <div className="mt-2 text-sm text-green-700">
+                  <strong>Payroll End Date:</strong> {payrollEndDate} → <strong>Months Remaining:</strong> {calculatedMonthsRemaining}
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -270,7 +302,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             Enhanced MTD Calculation
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Calculate MTD using comprehensive employee data with all database fields mapped to Python payload.
+            Calculate MTD using payroll period-based months remaining and comprehensive employee data.
           </p>
         </CardHeader>
         <CardContent>
@@ -282,6 +314,9 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                   {employees.length} employees ready
                 </span>
               </div>
+              <Badge variant="outline" className="text-xs">
+                Months Remaining: {calculatedMonthsRemaining}
+              </Badge>
               <Badge variant="outline" className="text-xs">
                 Full Field Mapping
               </Badge>
@@ -326,7 +361,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                     <div>
                       <p className="font-medium">{result.employee_name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {result.employee_category} | {result.tax_category}
+                        {result.employee_category} | {result.tax_category} | {result.months_remaining_used} months remaining
                       </p>
                     </div>
                     <div className="text-right">
