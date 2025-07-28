@@ -44,6 +44,8 @@ export interface Employee {
   zakat_amount?: number; // Keep for backward compatibility
   epf_monthly_contribution?: number; // Keep for backward compatibility
   zakat_accumulated?: number; // Keep for backward compatibility
+  // Add monthly_allowance to align with PayrollPayload structure
+  monthly_allowance?: number;
 }
 
 export interface AllowanceType {

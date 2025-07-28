@@ -70,7 +70,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
         // Prepare data for Python server - updated for new PayrollPayload structure
         const requestBody = {
           basic_salary: employee.basic_salary || 0,
-          monthly_allowance: employee.allowances || 0,
+          monthly_allowance: employee.monthly_allowance || 0,
           months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
           ytd_income: employee.ytd_salary || 0,
           ytd_epf: employee.epf_accumulated_ytd || 0,
