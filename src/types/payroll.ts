@@ -1,4 +1,3 @@
-
 export interface Employee {
   id: string;
   employee_id: string;
@@ -65,7 +64,7 @@ export interface AllowanceType {
   include_in_hrdc: boolean;
 }
 
-// Python calculation details interface
+// Enhanced Python calculation details interface with breakdown support
 export interface PythonCalculationDetails {
   p_reg: number;
   p_reg_annual: number;
@@ -79,6 +78,31 @@ export interface PythonCalculationDetails {
   K: number;
   K1: number;
   K2: number;
+}
+
+// New breakdown structure from Python response
+export interface PythonCalculationBreakdown {
+  individual_relief: number;
+  spouse_relief: number;
+  children_relief: number;
+  additional_reliefs: number;
+  socso_relief: number;
+  total_reliefs: number;
+  p_reg: number;
+  p_reg_annual: number;
+  pcb_A: number;
+  pcb_B: number;
+  pcb_C: number;
+  K: number;
+  K1: number;
+  K2: number;
+  Kt?: number;
+}
+
+// Enhanced Python response structure
+export interface PythonResponse {
+  mtd_final: number;
+  breakdown: PythonCalculationBreakdown;
 }
 
 export interface PayrollEntry {
@@ -117,11 +141,11 @@ export interface PayrollEntry {
   employee_category?: string;
   useEnhancedEpfForBonus?: boolean;
   
-  // Python MTD calculation details - now properly typed
+  // Enhanced Python MTD calculation details
   python_calculation_details?: PythonCalculationDetails;
   
-  // Keep for backward compatibility
-  python_response?: any;
+  // Enhanced Python response with breakdown
+  python_response?: PythonResponse | any; // Keep 'any' for backward compatibility
 }
 
 export interface PayrollRun {
