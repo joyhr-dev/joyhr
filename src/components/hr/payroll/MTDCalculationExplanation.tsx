@@ -19,8 +19,8 @@ export const MTDCalculationExplanation: React.FC<MTDCalculationExplanationProps>
   entry,
   employeeData
 }) => {
-  const pythonDetails = entry.python_calculation_details || {};
-  const hasDetailedResults = Object.keys(pythonDetails).length > 0;
+  const pythonDetails = entry.python_calculation_details;
+  const hasDetailedResults = pythonDetails && Object.keys(pythonDetails).length > 0;
 
   return (
     <div className="space-y-6">
@@ -41,7 +41,7 @@ export const MTDCalculationExplanation: React.FC<MTDCalculationExplanationProps>
       <Separator />
 
       {/* Python Calculation Details */}
-      {hasDetailedResults ? (
+      {hasDetailedResults && pythonDetails ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Regular Income Calculation */}
           <Card>

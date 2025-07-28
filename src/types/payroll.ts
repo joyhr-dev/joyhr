@@ -6,6 +6,8 @@ export interface Employee {
   phone?: string;
   department?: string;
   position?: string;
+  job_title?: string;
+  employment_type?: string;
   basic_salary: number;
   monthly_allowance?: number;
   commission?: number;
@@ -30,6 +32,26 @@ export interface Employee {
   zakat_current_month?: number;
   created_at?: string;
   updated_at?: string;
+  
+  // Additional properties that were missing
+  company_id?: string;
+  resident_status?: string;
+  is_disabled?: boolean;
+  spouse_is_disabled?: boolean;
+  special_category?: string;
+  epf_rate?: number;
+  months_worked?: number;
+  mtd_accumulated?: number;
+  epf_current_month?: number;
+  mtd_accumulated_ytd?: number;
+  zakat_amount?: number;
+  zakat_accumulated?: number;
+  socso_category?: string;
+  hrdc_rate?: number;
+  
+  // Additional fields for allowances and deductions
+  allowances?: number;
+  deductions?: number;
 }
 
 export interface AllowanceType {
@@ -40,6 +62,22 @@ export interface AllowanceType {
   include_in_socso: boolean;
   include_in_eis: boolean;
   include_in_hrdc: boolean;
+}
+
+// Python calculation details interface
+export interface PythonCalculationDetails {
+  p_reg: number;
+  p_reg_annual: number;
+  mtd_current: number;
+  pcb_A: number;
+  pcb_B: number;
+  p_add: number;
+  p_add_annual: number;
+  pcb_C: number;
+  mtd_final: number;
+  K: number;
+  K1: number;
+  K2: number;
 }
 
 export interface PayrollEntry {
@@ -55,6 +93,10 @@ export interface PayrollEntry {
   overtime_amount: number;
   gross_pay: number;
   net_pay: number;
+  
+  // Add allowances and deductions
+  allowances?: { [key: string]: number };
+  deductions?: { [key: string]: number };
   
   statutory_deductions: {
     epf: number;
@@ -73,21 +115,8 @@ export interface PayrollEntry {
   employee_category?: string;
   useEnhancedEpfForBonus?: boolean;
   
-  // Python MTD calculation details
-  python_calculation_details?: {
-    p_reg: number;
-    p_reg_annual: number;
-    mtd_current: number;
-    pcb_A: number;
-    pcb_B: number;
-    p_add: number;
-    p_add_annual: number;
-    pcb_C: number;
-    mtd_final: number;
-    K: number;
-    K1: number;
-    K2: number;
-  };
+  // Python MTD calculation details - now properly typed
+  python_calculation_details?: PythonCalculationDetails;
   
   // Keep for backward compatibility
   python_response?: any;
@@ -140,4 +169,67 @@ export interface PayrollCalculationResult {
   mtd: number;
   net_pay: number;
   total_employer_contribution: number;
+}
+
+// Missing EPF-related types
+export interface EPFCalculationResult {
+  employeeContribution: number;
+  employerContribution: number;
+  totalContribution: number;
+  rate: number;
+  category: EPFCategory;
+  ageGroup: AgeGroup;
+}
+
+export interface EPFCategory {
+  id: string;
+  name: string;
+  description: string;
+  employee_rate: number;
+  employer_rate: number;
+  enhanced_employer_rate?: number;
+  min_age?: number;
+  max_age?: number;
+  applies_to_bonus?: boolean;
+  nationality_requirement?: 'malaysian' | 'non_malaysian' | 'both';
+}
+
+export interface AgeGroup {
+  id: string;
+  name: string;
+  min_age: number;
+  max_age: number;
+  category: string;
+}
+
+export interface EPFContributionData {
+  salary_range_min: number;
+  salary_range_max: number;
+  employee_contribution: number;
+  employer_contribution: number;
+  total_contribution: number;
+  category: EPFCategory;
+  age_group: AgeGroup;
+}
+
+// Missing EmployeePayrollData type
+export interface EmployeePayrollData {
+  employee_id: string;
+  employee_name: string;
+  department: string;
+  basic_salary: number;
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
+  bonus: number;
+  commission: number;
+  overtime_hours: number;
+  overtime_rate: number;
+  gross_pay: number;
+  statutory_deductions: {
+    epf: number;
+    socso: number;
+    eis: number;
+    mtd: number;
+  };
+  net_pay: number;
 }

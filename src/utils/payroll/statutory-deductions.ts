@@ -34,16 +34,16 @@ function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
   return {
     id: employee.id,
     basic_salary: employee.basic_salary || 0,
-    tax_category: employee.tax_category || 'KA1',
+    tax_category: (employee.tax_category as 'KA1' | 'KA2' | 'KA3') || 'KA1',
     children_count: employee.children_count || employee.number_of_children || 0,
     is_disabled: employee.is_disabled || false,
     spouse_is_disabled: employee.spouse_is_disabled || false,
-    resident_status: employee.resident_status || 'resident',
-    special_category: employee.special_category,
-    employee_category: employee.employee_category,
+    resident_status: (employee.resident_status as 'resident' | 'non_resident') || 'resident',
+    special_category: (employee.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null) || null,
+    employee_category: (employee.employee_category as 'RESIDENT' | 'NON_RESIDENT' | 'REP' | 'KNOWLEDGE_WORKER' | 'C_SUITE') || 'RESIDENT',
     epf_rate: employee.epf_rate || 11.0,
-    ytd_income: employee.ytd_salary || 0, // Map ytd_salary to ytd_income
-    ytd_salary: employee.ytd_salary || 0, // Keep ytd_salary for backward compatibility
+    ytd_income: employee.ytd_salary || 0,
+    ytd_salary: employee.ytd_salary || 0,
     ytd_mtd: employee.ytd_mtd || 0,
     months_worked: employee.months_worked || 1,
     is_married: employee.is_married || false,
@@ -60,12 +60,12 @@ function convertToEmployeeForMTD(employee: Employee): EmployeeForMTD {
     full_name: employee.full_name,
     employee_id: employee.employee_id,
     department: employee.department,
-    job_title: employee.job_title,
-    employment_type: employee.employment_type,
+    job_title: employee.job_title || employee.position,
+    employment_type: employee.employment_type || 'Permanent',
     email: employee.email,
     date_of_birth: employee.date_of_birth,
     nationality: employee.nationality,
-    company_id: employee.company_id
+    company_id: employee.company_id || ''
   };
 }
 
@@ -89,7 +89,7 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
         grossPay,
         employee.nationality || 'Malaysian',
         employee.date_of_birth || '',
-        true, // useEnhancedEpfForBonus
+        true,
         employee.id,
         basicSalary
       );
@@ -98,7 +98,7 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
         grossPay,
         employee.nationality || 'Malaysian',
         employee.date_of_birth || '',
-        false, // useEnhancedEpfForBonus
+        false,
         employee.id
       );
     }
@@ -167,8 +167,8 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
     
     return {
       epf: fallbackEpf,
-      epf_employee: fallbackEpf * 0.6364, // 7/11
-      epf_employer: fallbackEpf * 0.3636, // 4/11
+      epf_employee: fallbackEpf * 0.6364,
+      epf_employer: fallbackEpf * 0.3636,
       socso: fallbackSocso,
       socso_employee: fallbackSocso * 0.4,
       socso_employer: fallbackSocso * 0.6,
@@ -211,7 +211,6 @@ export async function calculateStatutoryDeductionsLegacy(
     date_of_birth: dateOfBirth,
     nationality,
     epf_rate: options.epfRate,
-    eis_rate: options.eisRate,
     hrdc_rate: options.hrdcRate
   };
 
