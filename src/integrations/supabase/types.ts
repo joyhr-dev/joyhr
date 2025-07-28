@@ -1763,14 +1763,21 @@ export type Database = {
           created_at: string
           custom_columns: Json | null
           deductions: Json | null
+          department: string | null
+          employee_category: string | null
           employee_id: string
+          employee_name: string | null
           gross_pay: number
           id: string
           mtd_deduction: number | null
           net_pay: number
           overtime_amount: number | null
+          overtime_hours: number | null
+          overtime_rate: number | null
           payroll_run_id: string
+          python_calculation_details: Json | null
           statutory_deductions: Json | null
+          tax_category: string | null
           updated_at: string
         }
         Insert: {
@@ -1781,14 +1788,21 @@ export type Database = {
           created_at?: string
           custom_columns?: Json | null
           deductions?: Json | null
+          department?: string | null
+          employee_category?: string | null
           employee_id: string
+          employee_name?: string | null
           gross_pay?: number
           id?: string
           mtd_deduction?: number | null
           net_pay?: number
           overtime_amount?: number | null
+          overtime_hours?: number | null
+          overtime_rate?: number | null
           payroll_run_id: string
+          python_calculation_details?: Json | null
           statutory_deductions?: Json | null
+          tax_category?: string | null
           updated_at?: string
         }
         Update: {
@@ -1799,14 +1813,21 @@ export type Database = {
           created_at?: string
           custom_columns?: Json | null
           deductions?: Json | null
+          department?: string | null
+          employee_category?: string | null
           employee_id?: string
+          employee_name?: string | null
           gross_pay?: number
           id?: string
           mtd_deduction?: number | null
           net_pay?: number
           overtime_amount?: number | null
+          overtime_hours?: number | null
+          overtime_rate?: number | null
           payroll_run_id?: string
+          python_calculation_details?: Json | null
           statutory_deductions?: Json | null
+          tax_category?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1833,10 +1854,15 @@ export type Database = {
           created_by: string
           id: string
           notes: string | null
+          pay_date: string | null
           pay_period_end: string
           pay_period_start: string
           run_name: string
           status: string
+          total_deductions: number | null
+          total_employees: number | null
+          total_gross_pay: number | null
+          total_net_pay: number | null
           updated_at: string
         }
         Insert: {
@@ -1845,10 +1871,15 @@ export type Database = {
           created_by: string
           id?: string
           notes?: string | null
+          pay_date?: string | null
           pay_period_end: string
           pay_period_start: string
           run_name: string
           status?: string
+          total_deductions?: number | null
+          total_employees?: number | null
+          total_gross_pay?: number | null
+          total_net_pay?: number | null
           updated_at?: string
         }
         Update: {
@@ -1857,10 +1888,15 @@ export type Database = {
           created_by?: string
           id?: string
           notes?: string | null
+          pay_date?: string | null
           pay_period_end?: string
           pay_period_start?: string
           run_name?: string
           status?: string
+          total_deductions?: number | null
+          total_employees?: number | null
+          total_gross_pay?: number | null
+          total_net_pay?: number | null
           updated_at?: string
         }
         Relationships: [

@@ -239,7 +239,7 @@ export class PayrollService {
       throw error;
     }
 
-    // Transform the data to match PayrollEntry interface
+    // Transform the data to match PayrollEntry interface with proper type handling
     return (data || []).map(item => ({
       id: item.id,
       employee_id: item.employee_id,
@@ -251,8 +251,8 @@ export class PayrollService {
       overtime_hours: item.overtime_hours || 0,
       overtime_rate: item.overtime_rate || 0,
       overtime_amount: item.overtime_amount || 0,
-      allowances: item.allowances || {},
-      deductions: item.deductions || {},
+      allowances: this.parseJsonField(item.allowances, {}),
+      deductions: this.parseJsonField(item.deductions, {}),
       statutory_deductions: item.statutory_deductions || {
         epf: 0,
         socso: 0,
@@ -266,5 +266,22 @@ export class PayrollService {
       employee_category: item.employee_category,
       python_calculation_details: item.python_calculation_details
     }));
+  }
+
+  // Helper method to safely parse JSON fields
+  private static parseJsonField(value: any, defaultValue: any) {
+    if (value === null || value === undefined) {
+      return defaultValue;
+    }
+    
+    if (typeof value === 'object') {
+      return value;
+    }
+    
+    try {
+      return JSON.parse(value);
+    } catch {
+      return defaultValue;
+    }
   }
 }

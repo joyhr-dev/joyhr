@@ -80,7 +80,7 @@ export const usePayrollData = () => {
           data.deductions
         );
         
-        // Use the correct function signature
+        // Use the correct function signature with StatutoryCalculationInput
         const statutoryDeductions = await calculateStatutoryDeductions({
           grossPay,
           basicSalary: data.employee.basic_salary,
