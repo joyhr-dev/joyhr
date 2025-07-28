@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Employee, AllowanceType, PayrollEntry, PayrollRun } from "@/types/payroll";
 import { AppUser } from "@/types/user";
@@ -7,6 +8,7 @@ import { PayrollRunCreation } from "./PayrollRunCreation";
 import { EmployeeSelectionGrid } from "./EmployeeSelectionGrid";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
 import { useCompanyData } from "@/hooks/useCompanyData";

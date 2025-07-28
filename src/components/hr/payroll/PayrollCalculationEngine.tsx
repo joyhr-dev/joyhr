@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { PayrollMTDCalculator } from './PayrollMTDCalculator';
 interface PayrollCalculationEngineProps {
   employees: Employee[];
   allowanceTypes: AllowanceType[];
-  payrollEndDate?: string; // Add payroll end date prop
+  payrollEndDate?: string;
   onCalculationComplete: (entries: PayrollEntry[]) => void;
 }
 
@@ -28,9 +29,6 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   const [mtdResults, setMtdResults] = useState<any[]>([]);
   const [isDataEntryComplete, setIsDataEntryComplete] = useState(false);
   const [isMtdCalculationComplete, setIsMtdCalculationComplete] = useState(false);
-  
-  // Add payroll end date state - this should come from payroll run creation
-  const [payrollEndDate, setPayrollEndDate] = useState<string>('');
   
   const { toast } = useToast();
 
@@ -52,17 +50,6 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
       initializeEmployeeData(employees);
     }
   }, [employees, employeeData.length, initializeEmployeeData]);
-
-  // Set payroll end date - this should be passed from the parent component
-  useEffect(() => {
-    if (!payrollEndDate) {
-      // For now, set it to the end of current month as fallback
-      const today = new Date();
-      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      setPayrollEndDate(lastDay.toISOString().split('T')[0]);
-      console.log('📅 Set fallback payroll end date to:', lastDay.toISOString().split('T')[0]);
-    }
-  }, [payrollEndDate]);
 
   const handleDataEntryComplete = useCallback(() => {
     console.log('📋 Data entry completed, moving to MTD calculation');
