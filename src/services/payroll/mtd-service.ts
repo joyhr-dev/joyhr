@@ -73,7 +73,7 @@ export class MTDService {
     try {
       console.log('📤 Sending MTD calculation request to Python server:', employeeData);
       
-      const response = await fetch("http://localhost:8000/calculate-mtd", {
+      const response = await fetch("http://127.0.0.1:8000/calculate_mtd", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(employeeData)
@@ -98,7 +98,7 @@ export class MTDService {
    */
   static async testPythonServerConnection(): Promise<boolean> {
     try {
-      const response = await fetch("http://localhost:8000/health", {
+      const response = await fetch("http://127.0.0.1:8000/health", {
         method: "GET",
         headers: { "Content-Type": "application/json" }
       });

@@ -23,7 +23,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
   const checkPythonServer = async () => {
     try {
-      const response = await fetch("http://localhost:8000/health", {
+      const response = await fetch("http://127.0.0.1:8000/health", {
         method: "GET",
         headers: { "Content-Type": "application/json" }
       });
@@ -41,7 +41,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       setPythonServerStatus('disconnected');
       toast({
         title: "Python Server Disconnected",
-        description: "Cannot connect to Python MTD calculation server at localhost:8000",
+        description: "Cannot connect to Python MTD calculation server at 127.0.0.1:8000",
         variant: "destructive",
       });
     }
@@ -88,7 +88,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
         console.log(`📤 Sending data to Python server for ${employee.full_name}:`, requestBody);
 
-        const response = await fetch("http://localhost:8000/calculate-mtd", {
+        const response = await fetch("http://127.0.0.1:8000/calculate_mtd", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(requestBody)
@@ -166,7 +166,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                 Python Server: {pythonServerStatus === 'connected' ? 'Connected' : 'Disconnected'}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                localhost:8000
+                127.0.0.1:8000
               </span>
             </div>
             <Button variant="outline" onClick={checkPythonServer}>
@@ -222,7 +222,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
                 <span className="font-medium">Python Server Required</span>
               </div>
               <p className="text-sm text-muted-foreground">
-                Please ensure your Python MTD calculation server is running on localhost:8000 before proceeding.
+                Please ensure your Python MTD calculation server is running on 127.0.0.1:8000 before proceeding.
               </p>
             </div>
           )}

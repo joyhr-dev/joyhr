@@ -280,7 +280,6 @@ export class EnhancedMTDService {
     }
   }
 
-  
   /**
    * Prepare data for Python MTD calculation service
    */
@@ -355,7 +354,6 @@ export class EnhancedMTDService {
     return calculationData;
   }
 
-  
   /**
    * Call Python MTD calculation service
    */
@@ -363,7 +361,7 @@ export class EnhancedMTDService {
     try {
       console.log('🐍 Calling Python MTD calculation service...');
       
-      const response = await fetch('http://localhost:8000/calculate-mtd', {
+      const response = await fetch('http://127.0.0.1:8000/calculate_mtd', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
