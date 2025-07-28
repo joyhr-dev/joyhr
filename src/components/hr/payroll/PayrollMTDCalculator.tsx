@@ -67,23 +67,32 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
       for (const employee of employees) {
         console.log(`💰 Processing MTD for ${employee.full_name}`);
 
-        // Prepare data for Python server - extract from current app
+        // Prepare data for Python server - updated for new PayrollPayload structure
         const requestBody = {
           basic_salary: employee.basic_salary || 0,
+          monthly_allowance: employee.allowances || 0,
+          months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
           ytd_income: employee.ytd_salary || 0,
           ytd_epf: employee.epf_accumulated_ytd || 0,
           epf_monthly: employee.epf_monthly_contribution || 0,
-          months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
+          voluntary_epf: 0, // Default to 0 if not available
           ytd_mtd: employee.ytd_mtd || 0,
           ytd_zakat: employee.zakat_accumulated_ytd || 0,
+          current_month_zakat: employee.zakat_current_month || 0,
+          ytd_levy: 0, // Default to 0 if not available
+          current_month_levy: 0, // Default to 0 if not available
           is_married: employee.is_married || false,
           spouse_is_working: employee.spouse_is_working || false,
-          children_count: employee.number_of_children || employee.children_count || 0,
-          is_disabled: employee.is_disabled || false,
-          spouse_is_disabled: employee.spouse_is_disabled || false,
-          tax_category: employee.tax_category || 'KA1',
-          employee_category: employee.employee_category || 'RESIDENT',
-          resident_status: employee.resident_status || 'resident'
+          children_u18: employee.number_of_children || employee.children_count || 0,
+          children_studying_8k: 0, // Default to 0 if not available
+          disabled_children: 0, // Default to 0 if not available
+          disabled_children_studying: 0, // Default to 0 if not available
+          ytd_additional_reliefs: 0, // Default to 0 if not available
+          current_additional_reliefs: 0, // Default to 0 if not available
+          current_additional_income: 0, // Default to 0 if not available
+          current_bik: 0, // Default to 0 if not available
+          ytd_socso: 0, // Default to 0 if not available
+          current_month_socso: 0, // Default to 0 if not available
         };
 
         console.log(`📤 Sending data to Python server for ${employee.full_name}:`, requestBody);
@@ -148,7 +157,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             Python MTD Calculator Connection
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Connect to Python server for MTD calculations. All employee data will be extracted from the current app.
+            Connect to Python server for MTD calculations using the new PayrollPayload structure.
           </p>
         </CardHeader>
         <CardContent>
@@ -183,7 +192,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
             MTD Calculation via Python Server
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Calculate MTD for all employees using your Python calculation engine.
+            Calculate MTD for all employees using your Python calculation engine with PayrollPayload structure.
           </p>
         </CardHeader>
         <CardContent>

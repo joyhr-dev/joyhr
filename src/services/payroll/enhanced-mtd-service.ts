@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export interface EmployeeForMTD {
@@ -44,6 +45,22 @@ export interface EmployeeForMTD {
   zakat_amount?: number; // Keep for backward compatibility
   epf_monthly_contribution?: number; // Keep for backward compatibility
   zakat_accumulated?: number; // Keep for backward compatibility
+  
+  // New fields to match PayrollPayload
+  monthly_allowance?: number;
+  voluntary_epf?: number;
+  ytd_levy?: number;
+  current_month_levy?: number;
+  children_u18?: number;
+  children_studying_8k?: number;
+  disabled_children?: number;
+  disabled_children_studying?: number;
+  ytd_additional_reliefs?: number;
+  current_additional_reliefs?: number;
+  current_additional_income?: number;
+  current_bik?: number;
+  ytd_socso?: number;
+  current_month_socso?: number;
 }
 
 export interface YTDTrackingData {
@@ -270,6 +287,22 @@ export class EnhancedMTDService {
         zakat_amount: employeeData.zakat_amount,
         epf_monthly_contribution: employeeData.epf_monthly_contribution,
         zakat_accumulated: employeeData.zakat_accumulated,
+        
+        // New fields for PayrollPayload compatibility - set defaults if not available
+        monthly_allowance: employeeData.allowances || 0,
+        voluntary_epf: 0, // Default to 0 if not available
+        ytd_levy: 0, // Default to 0 if not available
+        current_month_levy: 0, // Default to 0 if not available
+        children_u18: employeeData.children_count || 0, // Map to children_count
+        children_studying_8k: 0, // Default to 0 if not available
+        disabled_children: 0, // Default to 0 if not available
+        disabled_children_studying: 0, // Default to 0 if not available
+        ytd_additional_reliefs: 0, // Default to 0 if not available
+        current_additional_reliefs: 0, // Default to 0 if not available
+        current_additional_income: 0, // Default to 0 if not available
+        current_bik: 0, // Default to 0 if not available
+        ytd_socso: 0, // Default to 0 if not available
+        current_month_socso: 0, // Default to 0 if not available
       };
 
       console.log('✅ Successfully fetched enhanced employee data');
@@ -281,7 +314,7 @@ export class EnhancedMTDService {
   }
 
   /**
-   * Prepare data for Python MTD calculation service
+   * Prepare data for Python MTD calculation service - Updated for new PayrollPayload
    */
   static preparePythonCalculationData(
     employee: EmployeeForMTD,
@@ -293,64 +326,34 @@ export class EnhancedMTDService {
     } = {}
   ) {
     const calculationData = {
-      // 1. Employee ID (from employee directory section)
-      employee_id: employee.id,
-      
-      // 2. Employee Name (from employee directory section)
-      employee_name: employee.full_name,
-      
-      // 3. Basic Salary (from employee directory section)
+      // Required fields from PayrollPayload
       basic_salary: employee.basic_salary || 0,
-      
-      // 4. Tax Category (from employee directory section)
-      tax_category: employee.tax_category || 'KA1',
-      
-      // 5. Children Count (from employee directory section)
-      children_count: employee.children_count || 0,
-      
-      // 6. Disabled Status (from employee directory section)
-      is_disabled: employee.is_disabled || false,
-      
-      // 7. Spouse Disabled Status (from employee directory section)
-      spouse_is_disabled: employee.spouse_is_disabled || false,
-      
-      // 8. Resident Status (from employee directory section)
-      resident_status: employee.resident_status || 'resident',
-      
-      // 9. Employee Category (from employee directory section)
-      employee_category: employee.employee_category || 'RESIDENT',
-      
-      // 10. Year-to-Date Income (from previous database - YTD tracking)
+      monthly_allowance: employee.monthly_allowance || 0,
+      months_remaining: employee.remaining_months || (12 - (employee.months_worked || 0)),
       ytd_income: employee.ytd_income || 0,
-      
-      // 11. Year-to-Date EPF Employee Contribution (from previous database - YTD tracking)
       ytd_epf: employee.ytd_epf_employee || 0,
-      
-      // 12. Year-to-Date MTD (from previous database - YTD tracking)
+      epf_monthly: employee.epf_monthly_contribution || 0,
+      voluntary_epf: employee.voluntary_epf || 0,
       ytd_mtd: employee.ytd_mtd || 0,
-      
-      // 13. Months Worked This Year (from previous database - YTD tracking)
-      months_remaining: 12 - (employee.months_worked || 0),
-      
-      // Additional data for current month calculation
-      current_month: currentMonth,
-      current_year: new Date().getFullYear(),
-      bonus_this_month: additionalIncome.bonusThisMonth || 0,
-      allowances_this_month: additionalIncome.allowancesThisMonth || 0,
-      other_benefits: additionalIncome.otherBenefits || 0,
-      
-      // EPF monthly contribution
-      epf_monthly: 0,
-      
-      // Marriage status
+      ytd_zakat: employee.ytd_zakat || 0,
+      current_month_zakat: employee.zakat_current_month || 0,
+      ytd_levy: employee.ytd_levy || 0,
+      current_month_levy: employee.current_month_levy || 0,
       is_married: employee.is_married || false,
       spouse_is_working: employee.spouse_is_working || false,
-      
-      // Zakat YTD
-      ytd_zakat: employee.ytd_zakat || 0,
+      children_u18: employee.children_u18 || 0,
+      children_studying_8k: employee.children_studying_8k || 0,
+      disabled_children: employee.disabled_children || 0,
+      disabled_children_studying: employee.disabled_children_studying || 0,
+      ytd_additional_reliefs: employee.ytd_additional_reliefs || 0,
+      current_additional_reliefs: employee.current_additional_reliefs || 0,
+      current_additional_income: employee.current_additional_income || 0,
+      current_bik: employee.current_bik || 0,
+      ytd_socso: employee.ytd_socso || 0,
+      current_month_socso: employee.current_month_socso || 0,
     };
 
-    console.log('📊 Prepared calculation data for Python service:', calculationData);
+    console.log('📊 Prepared calculation data for Python service (PayrollPayload):', calculationData);
     return calculationData;
   }
 
@@ -405,7 +408,7 @@ export class EnhancedMTDService {
         throw new Error('Failed to fetch employee with YTD data');
       }
       
-      // Prepare data for Python calculation
+      // Prepare data for Python calculation using new PayrollPayload structure
       const calculationData = this.preparePythonCalculationData(
         enhancedEmployee, 
         month, 

@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 
 export interface TaxBracket2025 {
@@ -28,41 +29,38 @@ export interface MTDCalculationResult {
 
 export class MTDService {
   /**
-   * Extract employee data for Python MTD calculation
+   * Extract employee data for Python MTD calculation - Updated for PayrollPayload structure
    * This method prepares employee data to be sent to Python server
    */
   static extractEmployeeDataForPython(employee: any): any {
     const currentMonth = new Date().getMonth() + 1;
     
     return {
-      // Basic employee information
-      employee_id: employee.id,
-      employee_name: employee.full_name,
-      
-      // Salary information
+      // PayrollPayload structure
       basic_salary: employee.basic_salary || 0,
+      monthly_allowance: employee.allowances || 0,
+      months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
       ytd_income: employee.ytd_salary || 0,
-      
-      // EPF information
       ytd_epf: employee.epf_accumulated_ytd || 0,
       epf_monthly: employee.epf_monthly_contribution || 0,
-      
-      // Tax information
-      months_remaining: employee.remaining_months || Math.max(0, 12 - currentMonth),
+      voluntary_epf: 0, // Default to 0 if not available
       ytd_mtd: employee.ytd_mtd || 0,
       ytd_zakat: employee.zakat_accumulated_ytd || 0,
-      
-      // Personal information for tax reliefs
+      current_month_zakat: employee.zakat_current_month || 0,
+      ytd_levy: 0, // Default to 0 if not available
+      current_month_levy: 0, // Default to 0 if not available
       is_married: employee.is_married || false,
       spouse_is_working: employee.spouse_is_working || false,
-      children_count: employee.number_of_children || employee.children_count || 0,
-      is_disabled: employee.is_disabled || false,
-      spouse_is_disabled: employee.spouse_is_disabled || false,
-      
-      // Tax categories
-      tax_category: employee.tax_category || 'KA1',
-      employee_category: employee.employee_category || 'RESIDENT',
-      resident_status: employee.resident_status || 'resident'
+      children_u18: employee.number_of_children || employee.children_count || 0,
+      children_studying_8k: 0, // Default to 0 if not available
+      disabled_children: 0, // Default to 0 if not available
+      disabled_children_studying: 0, // Default to 0 if not available
+      ytd_additional_reliefs: 0, // Default to 0 if not available
+      current_additional_reliefs: 0, // Default to 0 if not available
+      current_additional_income: 0, // Default to 0 if not available
+      current_bik: 0, // Default to 0 if not available
+      ytd_socso: 0, // Default to 0 if not available
+      current_month_socso: 0, // Default to 0 if not available
     };
   }
 
@@ -71,7 +69,7 @@ export class MTDService {
    */
   static async calculateMTDViaPython(employeeData: any): Promise<any> {
     try {
-      console.log('📤 Sending MTD calculation request to Python server:', employeeData);
+      console.log('📤 Sending MTD calculation request to Python server (PayrollPayload):', employeeData);
       
       const response = await fetch("http://127.0.0.1:8000/calculate_mtd", {
         method: "POST",
