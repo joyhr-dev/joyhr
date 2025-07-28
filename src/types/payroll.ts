@@ -1,3 +1,4 @@
+
 export interface Employee {
   id: string;
   employee_id: string;
@@ -94,9 +95,9 @@ export interface PayrollEntry {
   gross_pay: number;
   net_pay: number;
   
-  // Add allowances and deductions
-  allowances?: { [key: string]: number };
-  deductions?: { [key: string]: number };
+  // Make allowances and deductions required with default empty object
+  allowances: { [key: string]: number };
+  deductions: { [key: string]: number };
   
   statutory_deductions: {
     epf: number;
@@ -137,6 +138,7 @@ export interface PayrollRun {
   created_by: string;
   created_at: string;
   updated_at: string;
+  notes?: string;
 }
 
 export interface StatutoryRates {

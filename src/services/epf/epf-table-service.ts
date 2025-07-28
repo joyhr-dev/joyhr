@@ -161,7 +161,7 @@ export class EPFTableService {
           
           return {
             Salary_Min: String(salaryMin || '0'),
-            Salary_Max: salaryMax,
+            Salary_Max: salaryMax ? String(salaryMax) : null, // Fix: convert number to string
             Employee_Contribution: String(employeeAmount),
             Employer_Contribution: String(employerAmount),
             Total_Contribution: String(totalAmount),

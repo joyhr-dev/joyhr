@@ -1,160 +1,175 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { Employee, AllowanceType, PayrollRun, PayrollEntry } from "@/types/payroll";
-import { EnhancedMTDService } from "./payroll/enhanced-mtd-service";
+import { PayrollRun, PayrollEntry } from "@/types/payroll";
 
 export class PayrollService {
-  static async getEmployees(companyId: string): Promise<Employee[]> {
+  static async createPayrollRun(params: {
+    company_id: string;
+    run_name: string;
+    pay_period_start: string;
+    pay_period_end: string;
+    pay_date: string;
+    created_by: string;
+    notes?: string;
+  }): Promise<PayrollRun> {
     const { data, error } = await supabase
-      .from('employees')
+      .from('payroll_runs')
+      .insert({
+        company_id: params.company_id,
+        run_name: params.run_name,
+        pay_period_start: params.pay_period_start,
+        pay_period_end: params.pay_period_end,
+        pay_date: params.pay_date,
+        status: 'draft' as const,
+        created_by: params.created_by,
+        notes: params.notes || '',
+        // Initialize totals to 0 - these will be updated when entries are added
+        total_employees: 0,
+        total_gross_pay: 0,
+        total_net_pay: 0,
+        total_deductions: 0
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating payroll run:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
+  static async getPayrollRuns(company_id: string): Promise<PayrollRun[]> {
+    const { data, error } = await supabase
+      .from('payroll_runs')
       .select('*')
-      .eq('company_id', companyId)
-      .order('full_name');
+      .eq('company_id', company_id)
+      .order('created_at', { ascending: false });
 
-    if (error) throw error;
-    
-    // Map the database result to our Employee interface
-    return (data || []).map(emp => ({
-      id: emp.id,
-      employee_id: emp.employee_id || '',
-      full_name: emp.full_name,
-      basic_salary: emp.basic_salary || 0,
-      department: emp.department,
-      job_title: emp.job_title,
-      employment_type: emp.employment_type || '',
-      email: emp.email || '',
-      date_of_birth: emp.date_of_birth,
-      nationality: emp.nationality,
-      epf_rate: emp.epf_rate,
-      socso_category: emp.socso_category,
-      eis_rate: emp.eis_rate,
-      hrdc_rate: emp.hrdc_rate,
-      tax_exemption_status: emp.tax_exemption_status,
-      ic_number: emp.ic_number,
-      tax_number: emp.tax_number,
-      epf_category: emp.epf_category,
-      epf_age_group: emp.epf_age_group,
-      epf_category_override: emp.epf_category_override,
-      tax_category: (emp.tax_category as 'KA1' | 'KA2' | 'KA3') || 'KA1',
-      children_count: emp.children_count,
-      is_disabled: emp.is_disabled,
-      spouse_is_disabled: emp.spouse_is_disabled,
-      resident_status: (emp.resident_status as 'resident' | 'non_resident') || 'resident',
-      special_category: emp.special_category as 'REP' | 'KNOWLEDGE_WORKER' | null,
-      
-      // YTD fields - these will be fetched from the new YTD tracking table when needed
-      ytd_salary: emp.ytd_salary || 0,
-      ytd_mtd: emp.ytd_mtd || 0,
-      months_worked: emp.months_worked || 0
-    }));
+    if (error) {
+      console.error('Error fetching payroll runs:', error);
+      throw error;
+    }
+
+    return data || [];
   }
 
-  /**
-   * Get employee with enhanced YTD tracking data
-   */
-  static async getEmployeeWithYTDTracking(
-    employeeId: string, 
-    year: number = new Date().getFullYear()
-  ) {
-    return await EnhancedMTDService.getEmployeeWithYTDData(employeeId, year);
+  static async getPayrollRun(id: string): Promise<PayrollRun | null> {
+    const { data, error } = await supabase
+      .from('payroll_runs')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) {
+      console.error('Error fetching payroll run:', error);
+      return null;
+    }
+
+    return data;
   }
 
-  /**
-   * Get employees with YTD tracking data for a company
-   */
-  static async getEmployeesWithYTDTracking(
-    companyId: string, 
-    year: number = new Date().getFullYear()
-  ) {
-    try {
-      const employees = await this.getEmployees(companyId);
-      const enhancedEmployees = [];
+  static async updatePayrollRun(id: string, updates: Partial<PayrollRun>): Promise<PayrollRun> {
+    const { data, error } = await supabase
+      .from('payroll_runs')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
 
-      for (const employee of employees) {
-        const enhancedEmployee = await EnhancedMTDService.getEmployeeWithYTDData(employee.id, year);
-        if (enhancedEmployee) {
-          enhancedEmployees.push(enhancedEmployee);
-        }
-      }
+    if (error) {
+      console.error('Error updating payroll run:', error);
+      throw error;
+    }
 
-      return enhancedEmployees;
-    } catch (error) {
-      console.error('Error fetching employees with YTD tracking:', error);
+    return data;
+  }
+
+  static async deletePayrollRun(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('payroll_runs')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error deleting payroll run:', error);
       throw error;
     }
   }
 
-  static async getAllowanceTypes(companyId: string): Promise<AllowanceType[]> {
-    const { data, error } = await supabase
-      .from('allowance_types')
-      .select('*')
-      .eq('company_id', companyId)
-      .eq('is_active', true);
+  static async savePayrollEntries(runId: string, entries: PayrollEntry[]): Promise<void> {
+    // First, delete existing entries for this run
+    await supabase
+      .from('payroll_entries')
+      .delete()
+      .eq('payroll_run_id', runId);
 
-    if (error) throw error;
-    return data || [];
-  }
-
-  static async createPayrollRun(runData: Omit<PayrollRun, 'id' | 'created_at' | 'updated_at'>): Promise<PayrollRun> {
-    const { data, error } = await supabase
-      .from('payroll_runs')
-      .insert(runData)
-      .select()
-      .single();
-
-    if (error) throw error;
-    
-    // Type assertion to ensure the status field matches our PayrollRun type
-    return {
-      ...data,
-      status: data.status as PayrollRun['status']
-    };
-  }
-
-  static async savePayrollEntries(entries: (Omit<PayrollEntry, 'employee_name' | 'department'> & { payroll_run_id: string })[]): Promise<void> {
+    // Insert new entries
     const { error } = await supabase
       .from('payroll_entries')
-      .insert(entries);
+      .insert(
+        entries.map(entry => ({
+          payroll_run_id: runId,
+          employee_id: entry.employee_id,
+          employee_name: entry.employee_name,
+          department: entry.department,
+          basic_salary: entry.basic_salary,
+          commission: entry.commission,
+          bonus: entry.bonus,
+          overtime_hours: entry.overtime_hours,
+          overtime_rate: entry.overtime_rate,
+          overtime_amount: entry.overtime_amount,
+          allowances: entry.allowances,
+          deductions: entry.deductions,
+          statutory_deductions: entry.statutory_deductions,
+          gross_pay: entry.gross_pay,
+          net_pay: entry.net_pay,
+          tax_category: entry.tax_category,
+          employee_category: entry.employee_category,
+          python_calculation_details: entry.python_calculation_details
+        }))
+      );
 
-    if (error) throw error;
+    if (error) {
+      console.error('Error saving payroll entries:', error);
+      throw error;
+    }
+
+    // Update payroll run totals
+    const totals = entries.reduce((acc, entry) => ({
+      total_employees: acc.total_employees + 1,
+      total_gross_pay: acc.total_gross_pay + entry.gross_pay,
+      total_net_pay: acc.total_net_pay + entry.net_pay,
+      total_deductions: acc.total_deductions + (
+        entry.statutory_deductions.epf +
+        entry.statutory_deductions.socso +
+        entry.statutory_deductions.eis +
+        entry.statutory_deductions.mtd +
+        Object.values(entry.deductions).reduce((sum, val) => sum + val, 0)
+      )
+    }), {
+      total_employees: 0,
+      total_gross_pay: 0,
+      total_net_pay: 0,
+      total_deductions: 0
+    });
+
+    await this.updatePayrollRun(runId, totals);
   }
 
-  static async updatePayrollRunStatus(runId: string, status: PayrollRun['status']): Promise<void> {
-    const { error } = await supabase
-      .from('payroll_runs')
-      .update({ status })
-      .eq('id', runId);
+  static async getPayrollEntries(runId: string): Promise<PayrollEntry[]> {
+    const { data, error } = await supabase
+      .from('payroll_entries')
+      .select('*')
+      .eq('payroll_run_id', runId)
+      .order('employee_name');
 
-    if (error) throw error;
-  }
-
-  /**
-   * Update YTD tracking data after payroll processing
-   */
-  static async updateEmployeeYTDTracking(
-    employeeId: string,
-    year: number,
-    companyId: string,
-    updates: {
-      ytd_income?: number;
-      ytd_epf_employee?: number;
-      ytd_epf_employer?: number;
-      ytd_mtd?: number;
-      ytd_zakat?: number;
-      months_worked?: number;
+    if (error) {
+      console.error('Error fetching payroll entries:', error);
+      throw error;
     }
-  ): Promise<boolean> {
-    try {
-      const ytdData = await EnhancedMTDService.getOrCreateYTDTracking(employeeId, year, companyId);
-      if (!ytdData) {
-        console.error('Failed to get or create YTD tracking record');
-        return false;
-      }
 
-      return await EnhancedMTDService.updateYTDTracking(ytdData.id, updates);
-    } catch (error) {
-      console.error('Error updating employee YTD tracking:', error);
-      return false;
-    }
+    return data || [];
   }
 }
