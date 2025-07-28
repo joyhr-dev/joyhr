@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -23,6 +24,8 @@ interface CalculationExplanationPopoverProps {
     };
     gross_pay: number;
     net_pay: number;
+    python_response?: any;
+    python_calculation_details?: any;
   };
   employeeData?: {
     nationality?: string;
@@ -49,6 +52,18 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
     (entry.statutory_deductions.hrdc || 0) + 
     (entry.statutory_deductions.mtd || 0);
 
+  // Get the actual MTD value from Python calculation
+  const getPythonMtdValue = () => {
+    if (entry.python_response) {
+      return entry.python_response.mtd_final || 
+             entry.python_response.monthly_mtd ||
+             entry.statutory_deductions.mtd;
+    }
+    return entry.statutory_deductions.mtd;
+  };
+
+  const pythonMtdValue = getPythonMtdValue();
+
   useEffect(() => {
     const fetchEpfDetails = async () => {
       if (employeeData?.nationality && employeeData?.date_of_birth) {
@@ -58,7 +73,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
             employeeData.nationality,
             employeeData.date_of_birth,
             false,
-            entry.employee_id // Pass employee ID for override support
+            entry.employee_id
           );
           
           const { category, ageGroup } = await EPFCalculationService.getEmployeeEPFCategory(
@@ -239,13 +254,25 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                 
                 <div className="bg-yellow-50 p-2 rounded">
                   <div className="flex justify-between font-medium">
-                    <span>MTD (Tax):</span>
-                    <span>RM {entry.statutory_deductions.mtd.toFixed(2)}</span>
+                    <span>MTD (Tax) - Python Calculated:</span>
+                    <span className="text-red-600 font-bold">RM {pythonMtdValue.toFixed(2)}</span>
                   </div>
                   <div className="text-xs text-gray-600 mt-1">
-                    Monthly Tax Deduction (Progressive rates)
-                    <br />Annual projection with RM12,000 personal relief
+                    Monthly Tax Deduction via Python Server
+                    <br />
+                    {entry.python_response ? (
+                      <span className="text-green-600">✓ Calculated using Python MTD engine</span>
+                    ) : (
+                      <span className="text-orange-600">⚠ Using fallback calculation</span>
+                    )}
                   </div>
+                  {entry.python_calculation_details && (
+                    <div className="text-xs text-blue-600 mt-1">
+                      Details: PCB A: RM {entry.python_calculation_details.pcb_A?.toFixed(2) || '0.00'}, 
+                      PCB B: RM {entry.python_calculation_details.pcb_B?.toFixed(2) || '0.00'}, 
+                      Final: RM {entry.python_calculation_details.mtd_final?.toFixed(2) || '0.00'}
+                    </div>
+                  )}
                 </div>
                 
                 <div className="border-t pt-1 flex justify-between font-semibold">
@@ -261,7 +288,33 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                 <span>Net Pay:</span>
                 <span>RM {entry.net_pay.toLocaleString()}</span>
               </div>
+              <div className="text-xs text-gray-600 mt-1">
+                Gross Pay - Total Statutory Deductions = Net Pay
+              </div>
             </div>
+
+            {/* Python Calculation Status */}
+            {entry.python_response && (
+              <div className="bg-green-50 p-3 rounded-lg">
+                <h4 className="font-semibold text-green-700 mb-2">Python MTD Calculation Status:</h4>
+                <div className="text-sm space-y-1">
+                  <div className="flex justify-between">
+                    <span>MTD Final Result:</span>
+                    <span className="font-bold text-green-600">RM {pythonMtdValue.toFixed(2)}</span>
+                  </div>
+                  {entry.python_response.mtd_final && (
+                    <div className="text-xs text-green-600">
+                      ✓ Using mtd_final from Python response
+                    </div>
+                  )}
+                  {entry.python_response.monthly_mtd && !entry.python_response.mtd_final && (
+                    <div className="text-xs text-blue-600">
+                      ℹ Using monthly_mtd from Python response
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Calculation Notes */}
             <div className="bg-gray-50 p-3 rounded text-xs">
@@ -272,7 +325,7 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                 <li>• EIS: 0.2% each employee & employer (PERKESO Act 800)</li>
                 <li>• SOCSO: Tiered rates for wages ≤ RM4,000 (PERKESO Act 4)</li>
                 <li>• HRDC: 1% employer contribution (HRDF Act)</li>
-                <li>• MTD: Progressive tax rates with reliefs (LHDN)</li>
+                <li>• MTD: Python calculation engine with Malaysian tax brackets</li>
               </ul>
             </div>
           </CardContent>

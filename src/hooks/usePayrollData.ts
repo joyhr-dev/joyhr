@@ -79,7 +79,7 @@ export const usePayrollData = () => {
           allowances: data.allowances
         });
         
-        // Use the correct function signature with StatutoryCalculationInput
+        // Calculate statutory deductions (this will include Python MTD calculation)
         const statutoryDeductions = await calculateStatutoryDeductions({
           grossPay,
           basicSalary: data.employee.basic_salary,
@@ -88,13 +88,28 @@ export const usePayrollData = () => {
           bonusAmount: data.bonus
         });
         
+        console.log(`💰 Statutory deductions for ${data.employee.full_name}:`, statutoryDeductions);
+        console.log(`🔍 Python MTD result: ${statutoryDeductions.mtd}`);
+        
+        // Extract the actual MTD final value from Python response
+        let finalMtdValue = statutoryDeductions.mtd;
+        if (statutoryDeductions.python_response) {
+          // Try to get mtd_final from Python response
+          finalMtdValue = statutoryDeductions.python_response.mtd_final || 
+                         statutoryDeductions.python_response.monthly_mtd ||
+                         statutoryDeductions.mtd;
+          console.log(`✅ Using Python MTD final value: ${finalMtdValue}`);
+        }
+        
+        // Calculate net pay with the correct MTD value
+        const totalOtherDeductions = Object.values(data.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0);
         const netPay = grossPay - (
           statutoryDeductions.epf +
           statutoryDeductions.socso +
           statutoryDeductions.eis +
           statutoryDeductions.hrdc +
-          statutoryDeductions.mtd +
-          Object.values(data.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0)
+          finalMtdValue +
+          totalOtherDeductions
         );
         
         const entry: PayrollEntry = {
@@ -109,15 +124,38 @@ export const usePayrollData = () => {
           overtime_amount: data.overtime_amount,
           allowances: data.allowances || {},
           deductions: data.deductions || {},
-          statutory_deductions: statutoryDeductions,
+          statutory_deductions: {
+            ...statutoryDeductions,
+            mtd: finalMtdValue // Ensure we use the correct MTD value
+          },
           gross_pay: grossPay,
           net_pay: netPay,
           useEnhancedEpfForBonus,
           tax_category: data.employee.tax_category,
           employee_category: data.employee.employee_category,
-          // Include Python response if available
-          python_response: statutoryDeductions.python_response
+          // Store Python response and calculation details
+          python_response: statutoryDeductions.python_response,
+          python_calculation_details: statutoryDeductions.python_response ? {
+            p_reg: statutoryDeductions.python_response.p_reg || 0,
+            p_reg_annual: statutoryDeductions.python_response.p_reg_annual || 0,
+            mtd_current: statutoryDeductions.python_response.mtd_current || 0,
+            pcb_A: statutoryDeductions.python_response.pcb_A || 0,
+            pcb_B: statutoryDeductions.python_response.pcb_B || 0,
+            p_add: statutoryDeductions.python_response.p_add || 0,
+            p_add_annual: statutoryDeductions.python_response.p_add_annual || 0,
+            pcb_C: statutoryDeductions.python_response.pcb_C || 0,
+            mtd_final: finalMtdValue,
+            K: statutoryDeductions.python_response.K || 0,
+            K1: statutoryDeductions.python_response.K1 || 0,
+            K2: statutoryDeductions.python_response.K2 || 0,
+          } : undefined
         };
+        
+        console.log(`📊 Final entry for ${data.employee.full_name}:`, {
+          gross_pay: entry.gross_pay,
+          mtd: entry.statutory_deductions.mtd,
+          net_pay: entry.net_pay
+        });
         
         calculatedEntries.push(entry);
       }
