@@ -115,17 +115,32 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           employee_name: employee.full_name,
           tax_category: employee.tax_category || 'KA1',
           employee_category: employee.employee_category || 'RESIDENT',
-          total_mtd: mtdResult.monthly_mtd || 0,
-          normal_mtd: mtdResult.monthly_mtd || 0,
-          additional_mtd: 0,
-          estimated_annual_income: mtdResult.estimated_annual_income || 0,
-          annual_tax_liability: mtdResult.annual_tax_liability || 0,
+          total_mtd: mtdResult.mtd_final || mtdResult.monthly_mtd || 0,
+          normal_mtd: mtdResult.mtd_current || mtdResult.monthly_mtd || 0,
+          additional_mtd: mtdResult.pcb_C || 0,
+          estimated_annual_income: mtdResult.p_reg_annual || mtdResult.estimated_annual_income || 0,
+          annual_tax_liability: mtdResult.pcb_B || mtdResult.annual_tax_liability || 0,
           effective_tax_rate: mtdResult.effective_tax_rate || 0,
           tax_bracket_used: mtdResult.tax_bracket_used || 'Unknown',
-          python_response: mtdResult // Store full Python response
+          // Store detailed Python calculation results
+          python_calculation_details: {
+            p_reg: mtdResult.p_reg || 0,
+            p_reg_annual: mtdResult.p_reg_annual || 0,
+            mtd_current: mtdResult.mtd_current || 0,
+            pcb_A: mtdResult.pcb_A || 0,
+            pcb_B: mtdResult.pcb_B || 0,
+            p_add: mtdResult.p_add || 0,
+            p_add_annual: mtdResult.p_add_annual || 0,
+            pcb_C: mtdResult.pcb_C || 0,
+            mtd_final: mtdResult.mtd_final || 0,
+            K: mtdResult.K || 0,
+            K1: mtdResult.K1 || 0,
+            K2: mtdResult.K2 || 0,
+          },
+          python_response: mtdResult // Store full Python response for backward compatibility
         });
 
-        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.monthly_mtd || 0).toFixed(2)}`);
+        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)}`);
       }
 
       setMtdResults(results);
