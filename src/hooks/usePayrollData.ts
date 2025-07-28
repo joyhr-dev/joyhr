@@ -28,6 +28,7 @@ export const usePayrollData = () => {
         epf: 0,
         socso: 0,
         eis: 0,
+        hrdc: 0,
         mtd: 0
       },
       net_pay: employee.basic_salary
@@ -79,7 +80,7 @@ export const usePayrollData = () => {
           data.deductions
         );
         
-        // Fix the function call - use the correct parameter structure
+        // Use the correct function signature
         const statutoryDeductions = await calculateStatutoryDeductions({
           grossPay,
           basicSalary: data.employee.basic_salary,
@@ -92,6 +93,7 @@ export const usePayrollData = () => {
           statutoryDeductions.epf +
           statutoryDeductions.socso +
           statutoryDeductions.eis +
+          statutoryDeductions.hrdc +
           statutoryDeductions.mtd +
           Object.values(data.deductions).reduce((sum, val) => sum + (Number(val) || 0), 0)
         );
@@ -106,8 +108,8 @@ export const usePayrollData = () => {
           overtime_hours: data.overtime_hours,
           overtime_rate: data.overtime_rate,
           overtime_amount: data.overtime_amount,
-          allowances: data.allowances || {}, // Ensure it's always an object
-          deductions: data.deductions || {}, // Ensure it's always an object
+          allowances: data.allowances || {},
+          deductions: data.deductions || {},
           statutory_deductions: statutoryDeductions,
           gross_pay: grossPay,
           net_pay: netPay,

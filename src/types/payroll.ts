@@ -109,6 +109,7 @@ export interface PayrollEntry {
     eis: number;
     eis_employee?: number;
     eis_employer?: number;
+    hrdc: number;
     mtd: number;
   };
   
@@ -222,6 +223,7 @@ export interface EmployeePayrollData {
     epf: number;
     socso: number;
     eis: number;
+    hrdc: number;
     mtd: number;
   };
   net_pay: number;

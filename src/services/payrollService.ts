@@ -37,7 +37,24 @@ export class PayrollService {
       throw error;
     }
 
-    return data;
+    // Transform the data to match PayrollRun interface
+    return {
+      id: data.id,
+      company_id: data.company_id,
+      run_name: data.run_name,
+      pay_period_start: data.pay_period_start,
+      pay_period_end: data.pay_period_end,
+      pay_date: data.pay_date || params.pay_date,
+      status: data.status as 'draft' | 'calculated' | 'approved' | 'paid',
+      total_employees: data.total_employees || 0,
+      total_gross_pay: data.total_gross_pay || 0,
+      total_net_pay: data.total_net_pay || 0,
+      total_deductions: data.total_deductions || 0,
+      created_by: data.created_by,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+      notes: data.notes || ''
+    };
   }
 
   static async getPayrollRuns(company_id: string): Promise<PayrollRun[]> {
@@ -52,7 +69,24 @@ export class PayrollService {
       throw error;
     }
 
-    return data || [];
+    // Transform the data to match PayrollRun interface
+    return (data || []).map(item => ({
+      id: item.id,
+      company_id: item.company_id,
+      run_name: item.run_name,
+      pay_period_start: item.pay_period_start,
+      pay_period_end: item.pay_period_end,
+      pay_date: item.pay_date || '',
+      status: item.status as 'draft' | 'calculated' | 'approved' | 'paid',
+      total_employees: item.total_employees || 0,
+      total_gross_pay: item.total_gross_pay || 0,
+      total_net_pay: item.total_net_pay || 0,
+      total_deductions: item.total_deductions || 0,
+      created_by: item.created_by,
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+      notes: item.notes || ''
+    }));
   }
 
   static async getPayrollRun(id: string): Promise<PayrollRun | null> {
@@ -67,7 +101,24 @@ export class PayrollService {
       return null;
     }
 
-    return data;
+    // Transform the data to match PayrollRun interface
+    return {
+      id: data.id,
+      company_id: data.company_id,
+      run_name: data.run_name,
+      pay_period_start: data.pay_period_start,
+      pay_period_end: data.pay_period_end,
+      pay_date: data.pay_date || '',
+      status: data.status as 'draft' | 'calculated' | 'approved' | 'paid',
+      total_employees: data.total_employees || 0,
+      total_gross_pay: data.total_gross_pay || 0,
+      total_net_pay: data.total_net_pay || 0,
+      total_deductions: data.total_deductions || 0,
+      created_by: data.created_by,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+      notes: data.notes || ''
+    };
   }
 
   static async updatePayrollRun(id: string, updates: Partial<PayrollRun>): Promise<PayrollRun> {
@@ -83,7 +134,24 @@ export class PayrollService {
       throw error;
     }
 
-    return data;
+    // Transform the data to match PayrollRun interface
+    return {
+      id: data.id,
+      company_id: data.company_id,
+      run_name: data.run_name,
+      pay_period_start: data.pay_period_start,
+      pay_period_end: data.pay_period_end,
+      pay_date: data.pay_date || '',
+      status: data.status as 'draft' | 'calculated' | 'approved' | 'paid',
+      total_employees: data.total_employees || 0,
+      total_gross_pay: data.total_gross_pay || 0,
+      total_net_pay: data.total_net_pay || 0,
+      total_deductions: data.total_deductions || 0,
+      created_by: data.created_by,
+      created_at: data.created_at,
+      updated_at: data.updated_at,
+      notes: data.notes || ''
+    };
   }
 
   static async deletePayrollRun(id: string): Promise<void> {
@@ -145,6 +213,7 @@ export class PayrollService {
         entry.statutory_deductions.epf +
         entry.statutory_deductions.socso +
         entry.statutory_deductions.eis +
+        entry.statutory_deductions.hrdc +
         entry.statutory_deductions.mtd +
         Object.values(entry.deductions).reduce((sum, val) => sum + val, 0)
       )
@@ -170,6 +239,32 @@ export class PayrollService {
       throw error;
     }
 
-    return data || [];
+    // Transform the data to match PayrollEntry interface
+    return (data || []).map(item => ({
+      id: item.id,
+      employee_id: item.employee_id,
+      employee_name: item.employee_name || '',
+      department: item.department || '',
+      basic_salary: item.basic_salary,
+      commission: item.commission,
+      bonus: item.bonus,
+      overtime_hours: item.overtime_hours || 0,
+      overtime_rate: item.overtime_rate || 0,
+      overtime_amount: item.overtime_amount || 0,
+      allowances: item.allowances || {},
+      deductions: item.deductions || {},
+      statutory_deductions: item.statutory_deductions || {
+        epf: 0,
+        socso: 0,
+        eis: 0,
+        hrdc: 0,
+        mtd: 0
+      },
+      gross_pay: item.gross_pay,
+      net_pay: item.net_pay,
+      tax_category: item.tax_category,
+      employee_category: item.employee_category,
+      python_calculation_details: item.python_calculation_details
+    }));
   }
 }

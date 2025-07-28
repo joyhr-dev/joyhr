@@ -160,8 +160,13 @@ export class EPFTableService {
           }
           
           return {
+            salary_range_min: Number(salaryMin) || 0,
+            salary_range_max: salaryMax ? Number(salaryMax) : Infinity,
+            employee_contribution: employeeAmount,
+            employer_contribution: employerAmount,
+            total_contribution: totalAmount,
             Salary_Min: String(salaryMin || '0'),
-            Salary_Max: salaryMax ? String(salaryMax) : null, // Fix: convert number to string
+            Salary_Max: salaryMax ? String(salaryMax) : null,
             Employee_Contribution: String(employeeAmount),
             Employer_Contribution: String(employerAmount),
             Total_Contribution: String(totalAmount),
