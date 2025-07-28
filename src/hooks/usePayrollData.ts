@@ -114,7 +114,9 @@ export const usePayrollData = () => {
           net_pay: netPay,
           useEnhancedEpfForBonus,
           tax_category: data.employee.tax_category,
-          employee_category: data.employee.employee_category
+          employee_category: data.employee.employee_category,
+          // Include Python response if available
+          python_response: statutoryDeductions.python_response
         };
         
         calculatedEntries.push(entry);

@@ -17,6 +17,8 @@ export interface StatutoryDeductions {
   eis_employer?: number;
   hrdc: number;
   mtd: number;
+  // Store Python calculation details
+  python_response?: any;
 }
 
 export interface StatutoryCalculationInput {
@@ -115,13 +117,15 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
 
     // Calculate MTD using Python server
     let mtd = 0;
+    let pythonResponse = null;
     try {
       console.log('🔥 Calculating MTD via Python server for employee:', employee.id);
       
       // Convert Employee to EmployeeForMTD
       const employeeForMTD = convertToEmployeeForMTD(employee);
       
-      const mtdResult = await EnhancedMTDService.calculateComprehensiveMTD(
+      // Prepare calculation data for direct Python call
+      const calculationData = EnhancedMTDService.preparePythonCalculationData(
         employeeForMTD,
         new Date().getMonth() + 1,
         {
@@ -130,13 +134,20 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
           otherBenefits: 0
         }
       );
-      mtd = mtdResult.total_mtd;
+      
+      // Call Python service directly to get raw response
+      pythonResponse = await EnhancedMTDService.callPythonMTDService(calculationData);
+      
+      // Extract MTD value from the response
+      mtd = pythonResponse.mtd_final || pythonResponse.total_mtd || 0;
       
       console.log('✅ MTD calculated successfully via Python server:', mtd);
+      console.log('🔍 Python response:', pythonResponse);
     } catch (error) {
       console.error('❌ MTD calculation via Python server failed:', error);
       console.log('⚠️ Using fallback MTD calculation (0.00)');
       mtd = 0;
+      pythonResponse = null;
     }
 
     const deductions: StatutoryDeductions = {
@@ -150,7 +161,8 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
       eis_employee: eisResult.employeeContribution,
       eis_employer: eisResult.employerContribution,
       hrdc,
-      mtd
+      mtd,
+      python_response: pythonResponse
     };
 
     console.log('✅ Statutory deductions calculated:', deductions);
@@ -176,7 +188,8 @@ export async function calculateStatutoryDeductions(input: StatutoryCalculationIn
       eis_employee: fallbackEis * 0.5,
       eis_employer: fallbackEis * 0.5,
       hrdc: fallbackHrdc,
-      mtd: 0
+      mtd: 0,
+      python_response: null
     };
   }
 }
