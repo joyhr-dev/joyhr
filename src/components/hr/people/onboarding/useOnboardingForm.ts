@@ -3,38 +3,62 @@ import { useState } from "react";
 import { type EmployeeFormData } from "@/hooks/useEmployees";
 
 const initialFormData: EmployeeFormData = {
+  // Basic Information
   fullName: "",
+  email: "",
+  phone: "",
   icNumber: "",
   passportNumber: "",
   dateOfBirth: "",
   gender: "",
   nationality: "Malaysian",
-  maritalStatus: "",
   race: "",
   religion: "",
-  employeeId: "",
+  
+  // Employment Details
   jobTitle: "",
   department: "",
+  
+  // Personal Status & MTD Information
+  maritalStatus: "",
+  spouseWorking: false,
+  spouseDisabled: false,
+  hasChildrenUnder18: false,
+  numberOfChildren: 0,
+  childrenInHigherEducation: 0,
+  hasDisabledChildren: false,
+  disabledChildrenCount: 0,
+  disabledChildrenInHigherEducation: 0,
+  
+  // Statutory Information
+  epfNumber: "",
+  socsoNumber: "",
+  incomeTaxNumber: "",
+  zakatNumber: "",
+  isDisabled: false,
+  
+  // Banking Information
+  bankName: "",
+  bankAccountNumber: "",
+  
+  // Address Information
+  address: "",
+  city: "",
+  state: "",
+  postcode: "",
+  
+  // Emergency Contact
+  emergencyContactName: "",
+  emergencyContactRelation: "",
+  emergencyContactPhone: "",
+  
+  // HR-only fields (not editable by employee)
+  employeeId: "",
   startDate: "",
   employmentType: "Permanent",
   probationPeriod: "3",
   reportingManager: "",
   workLocation: "",
-  epfNumber: "",
-  socsoNumber: "",
-  eisNumber: "",
-  taxNumber: "",
-  address: "",
-  city: "",
-  state: "",
-  postcode: "",
-  phone: "",
-  email: "",
-  emergencyContactName: "",
-  emergencyContactRelation: "",
-  emergencyContactPhone: "",
-  bankName: "",
-  accountNumber: "",
   basicSalary: "",
   allowances: ""
 };

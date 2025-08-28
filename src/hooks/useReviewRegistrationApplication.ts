@@ -60,25 +60,14 @@ export const useReviewRegistrationApplication = (currentCompany: any, fetchAppli
         throw employeeError;
       }
 
-      if (!newEmployee) throw new Error("Failed to create employee record and get the new ID.");
+            if (!newEmployee) throw new Error("Failed to create employee record and get the new ID.");
 
-      // Send invitation email to the employee with company code
-      try {
-        await supabase.functions.invoke('send-signup-email', {
-          body: {
-            email: application.email,
-            firstName: application.full_name.split(' ')[0] || application.full_name,
-            lastName: application.full_name.split(' ').slice(1).join(' ') || '',
-            companyCode: currentCompany?.code,
-            employeeId: newEmployee.id,
-            siteUrl: window.location.origin
-          }
-        });
-      } catch (emailError) {
-        console.error('Error sending invitation email:', emailError);
-      }
+      // For now, just create the employee record
+      // User account creation will be handled separately when needed
+      console.log('Employee record created successfully:', newEmployee.id);
 
-      showApproveToast(application.full_name);
+      showApproveToast(`${application.full_name} has been approved and added to the employee directory. A user account will be created when they first log in.`);
+
       fetchApplications();
       onApplicationProcessed?.();
 

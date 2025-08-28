@@ -14,6 +14,7 @@ import { PayrollProcessing } from "@/components/hr/payroll/PayrollProcessing";
 import { Payslips } from "@/components/hr/payroll/Payslips";
 import { PayrollReports } from "@/components/hr/payroll/PayrollReports";
 import { PayrollSettings } from "@/components/hr/payroll/PayrollSettings";
+import { PayrollSettingsTabs } from "@/components/hr/payroll/PayrollSettingsTabs";
 import { AppUser } from "@/types/user";
 import { Company } from "@/types/company";
 
@@ -68,7 +69,7 @@ export const HRAppMainContent = ({
           {isAdmin && payrollSubTab === 'processing' && <PayrollProcessing user={user} />}
           {payrollSubTab === 'payslips' && <Payslips user={user} />}
           {payrollSubTab === 'reports' && <PayrollReports user={user} />}
-          {isAdmin && payrollSubTab === 'settings' && <PayrollSettings user={user} />}
+          {isAdmin && payrollSubTab === 'settings' && <PayrollSettingsTabs user={user} />}
         </TabsContent>
 
         <TabsContent value="attendance" className="mt-0">

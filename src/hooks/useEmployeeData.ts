@@ -37,6 +37,7 @@ export interface Employee {
   bank_name: string | null;
   account_number: string | null;
   basic_salary: number | null;
+  allowance_type?: string | null;
   allowances: number | null;
   created_by: string | null;
   created_at: string;
@@ -60,6 +61,11 @@ export interface Employee {
   is_married?: boolean;
   spouse_is_working?: boolean;
   number_of_children?: number;
+  // New family information fields for Python MTD calculation
+  children_u18?: number;
+  children_studying_8k?: number;
+  disabled_children?: number;
+  disabled_children_studying?: number;
   remaining_months?: number;
   mtd_accumulated?: number;
   epf_current_month?: number;

@@ -63,28 +63,56 @@ export const saveOnboardingApplication = async (applicationData: OnboardingAppli
 };
 
 export const sendInvitationEmail = async (email: string, fullName: string, companyCode?: string, employeeId?: string, siteUrl?: string) => {
+  console.log('🚀 sendInvitationEmail called with:', { email, fullName, companyCode, employeeId, siteUrl });
+  
   if (!email) {
+    console.error('❌ Email address is required');
     throw new Error("Email address is required to send invitation");
   }
 
+  // Parse first and last name
+  const nameParts = fullName.trim().split(' ');
+  const firstName = nameParts[0] || fullName;
+  const lastName = nameParts.slice(1).join(' ') || fullName; // Use full name if no last name
+  
+  console.log('👤 Parsed names:', { firstName, lastName, originalFullName: fullName });
+
   try {
-    const { error } = await supabase.functions.invoke('send-signup-email', {
+    console.log('📧 Preparing to send invitation email...');
+    console.log('🔗 Supabase function invoke parameters:', {
+      functionName: 'send-signup-email',
       body: {
         email: email,
-        firstName: fullName.split(' ')[0] || fullName,
-        lastName: fullName.split(' ').slice(1).join(' ') || '',
+        firstName,
+        lastName,
         companyCode,
         employeeId,
         siteUrl: siteUrl || window.location.origin,
       }
     });
 
+    const { data, error } = await supabase.functions.invoke('send-signup-email', {
+      body: {
+        email: email,
+        firstName,
+        lastName,
+        companyCode,
+        employeeId,
+        siteUrl: siteUrl || window.location.origin,
+      }
+    });
+
+    console.log('📊 Supabase function response:', { data, error });
+
     if (error) {
-      console.error('Error sending invitation email:', error);
+      console.error('❌ Error sending invitation email:', error);
       throw new Error('Failed to send invitation email');
     }
+
+    console.log('✅ Invitation email sent successfully!');
+    return data;
   } catch (error) {
-    console.error('Error sending invitation:', error);
+    console.error('💥 Error in sendInvitationEmail:', error);
     throw error;
   }
 };

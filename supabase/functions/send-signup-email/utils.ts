@@ -26,7 +26,7 @@ export interface SignupEmailRequest {
   siteUrl?: string;
 }
 
-function extractUidFromAuthHeader(req: Request): string | undefined {
+export function extractUidFromAuthHeader(req: Request): string | undefined {
   const authHeader = req.headers.get("authorization");
   if (!authHeader) return undefined;
   const [, token] = authHeader.split(" ");
@@ -93,51 +93,128 @@ export async function resolveCompany(
 export async function sendNewUserInvitation(
   supabase: SupabaseClient,
   resendClient: Resend,
-  { email, firstName, lastName, companyCode, employeeId, redirectToUrl }:
-  { email: string; firstName: string; lastName: string; companyCode: string; employeeId?: string; redirectToUrl: string; }
+  { email, firstName, lastName, companyCode, employeeId, redirectToUrl, inviterId }:
+  { email: string; firstName: string; lastName: string; companyCode: string; employeeId?: string; redirectToUrl: string; inviterId: string; }
 ) {
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: 'signup',
-    email: email,
-    options: {
-      redirectTo: redirectToUrl,
-      data: {
-        first_name: firstName,
-        last_name: lastName,
-        company_code: companyCode,
-        employee_id: employeeId
-      }
-    }
-  });
-
-  if (error || !data) {
-    console.error("Error generating signup link:", error);
-    throw error || new Error("Failed to generate signup link");
+  // Get the actual company name and ID from the company code
+  const { data: company, error: companyError } = await supabase
+    .from("companies")
+    .select("name, id")
+    .eq("code", companyCode)
+    .single();
+  
+  if (companyError || !company) {
+    console.error("❌ Error fetching company name:", companyError);
+    throw new Error("Unable to find company name");
   }
+  
+  const companyName = company.name;
+  const companyId = company.id;
+  console.log("🔗 Generating invitation token for:", { email, firstName, lastName, companyCode, companyId, employeeId, redirectToUrl });
+  
+  // Generate a unique invitation token
+  const token = crypto.randomUUID();
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 7); // Token expires in 7 days
+  
+  // Create invitation token record
+  const { error: tokenError } = await supabase
+    .from("invitation_tokens")
+    .insert({
+      token,
+      email,
+      first_name: firstName,
+      last_name: lastName,
+      company_id: companyId,
+      employee_id: employeeId || null,
+      expires_at: expiresAt.toISOString(),
+      created_by: inviterId
+    });
+  
+  if (tokenError) {
+    console.error("❌ Error creating invitation token:", tokenError);
+    throw new Error("Failed to create invitation token");
+  }
+  
+  // Create the unique invitation link
+  const baseUrl = redirectToUrl.split('/register')[0]; // Extract base URL
+  const invitationLink = `${baseUrl}/register?token=${token}`;
+  
+  console.log("✅ Invitation token created successfully");
+  console.log("🔗 Invitation link:", invitationLink);
 
-  const signupLink = data.properties.action_link;
-
-  return resendClient.emails.send({
+  console.log("📧 Preparing to send email via Resend...");
+  console.log("📧 Email details:", {
     from: "HR Portal <onboarding@resend.dev>",
-    to: [email],
-    subject: "Welcome to HR Portal - Complete Your Registration",
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h1 style="color: #333; text-align: center;">Welcome to HR Portal!</h1>
-        <p>Hello ${firstName} ${lastName},</p>
-        <p>You have been invited to join our HR Portal. To complete your registration and set up your account, please click the link below:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${signupLink}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Complete Your Registration</a>
-        </div>
-        <p>Or copy and paste this link into your browser:</p>
-        <p style="word-break: break-all; color: #666;">${signupLink}</p>
-        <p>Your email address for login is: <strong>${email}</strong></p>
-        <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
-        <p style="color: #666; font-size: 14px;">If you did not expect this invitation, please contact your HR administrator.</p>
-        <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
-      </div>
-    `,
+    to: email,
+    subject: "Welcome to HR Portal - Complete Your Registration"
   });
+
+  try {
+    const emailResult = await resendClient.emails.send({
+      from: "HR Portal <onboarding@joy-hr.com>",
+      to: [email],
+      subject: `Welcome to ${companyName}!`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+          <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <h1 style="color: #2563eb; margin: 0; font-size: 28px;">Welcome to ${companyName}!</h1>
+              <p style="color: #6b7280; margin: 10px 0 0 0; font-size: 16px;">powered by Joy HR</p>
+            </div>
+            
+            <div style="background-color: #eff6ff; padding: 20px; border-radius: 8px; border-left: 4px solid #2563eb; margin-bottom: 25px;">
+              <h2 style="color: #1e40af; margin: 0 0 15px 0; font-size: 20px;">🎯 What You'll Do Next</h2>
+              <p style="color: #374151; margin: 0; line-height: 1.6;">
+                You'll complete your basic personal information first. After that, our HR team will continue with the remaining sensitive data to complete your full onboarding process.
+              </p>
+            </div>
+            
+            <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+              Hello <strong>${firstName}</strong>,<br><br>
+              Welcome to the team! We're excited to have you on board. To get started with your onboarding process, please complete your basic information by clicking the button below.
+            </p>
+            
+            <div style="text-align: center; margin: 35px 0;">
+              <a href="${invitationLink}" style="background-color: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; display: inline-block; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: all 0.3s ease;">
+                Complete My Basic Information
+              </a>
+            </div>
+            
+            <div style="background-color: #f3f4f6; padding: 15px; border-radius: 6px; margin: 25px 0;">
+              <p style="color: #6b7280; font-size: 14px; margin: 0; text-align: center;">
+                <strong>Alternative:</strong> If the button doesn't work, copy and paste this link into your browser:
+              </p>
+              <p style="word-break: break-all; color: #2563eb; font-size: 13px; margin: 10px 0 0 0; text-align: center; font-family: monospace;">
+                ${invitationLink}
+              </p>
+            </div>
+            
+            <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 25px;">
+              <p style="color: #6b7280; font-size: 14px; margin: 0; text-align: center;">
+                <strong>Your email for login:</strong> ${email}<br>
+                <strong>This invitation link expires in 7 days.</strong><br>
+                If you have any questions, please contact your HR administrator.
+              </p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 25px;">
+              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                Best regards,<br>
+                <strong>The ${companyName} Team</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+
+    console.log("✅ Email sent successfully via Resend:", emailResult);
+    return emailResult;
+  } catch (emailError) {
+    console.error("💥 Error sending email via Resend:", emailError);
+    throw emailError;
+  }
 }
 
 export async function handleExistingUser(
@@ -174,39 +251,97 @@ export async function handleExistingUser(
       const magicLink = data.properties.action_link;
 
       return resendClient.emails.send({
-        from: "HR Portal <onboarding@resend.dev>",
+        from: "HR Portal <onboarding@joy-hr.com>",
         to: [email],
         subject: "Complete Your Profile on HR Portal",
         html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
-            <p>Hello ${firstName} ${lastName},</p>
-            <p>You have been added to a new company within the HR Portal. Please click the link below to complete your profile.</p>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${magicLink}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Complete Your Profile</a>
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+            <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+              <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #2563eb; margin: 0; font-size: 28px;">Complete Your Profile</h1>
+                <p style="color: #6b7280; margin: 10px 0 0 0; font-size: 16px;">powered by Joy HR</p>
+              </div>
+              
+              <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+                Hello <strong>${firstName}</strong>,<br><br>
+                You have been added to a new company within the HR Portal. Please click the link below to complete your profile.
+              </p>
+              
+              <div style="text-align: center; margin: 35px 0;">
+                <a href="${magicLink}" style="background-color: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; display: inline-block; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: all 0.3s ease;">
+                  Complete Your Profile
+                </a>
+              </div>
+              
+              <div style="background-color: #f3f4f6; padding: 15px; border-radius: 6px; margin: 25px 0;">
+                <p style="color: #6b7280; font-size: 14px; margin: 0; text-align: center;">
+                  <strong>Alternative:</strong> If the button doesn't work, copy and paste this link into your browser:
+                </p>
+                <p style="word-break: break-all; color: #2563eb; font-size: 13px; margin: 10px 0 0 0; text-align: center; font-family: monospace;">
+                  ${magicLink}
+                </p>
+              </div>
+              
+              <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 25px;">
+                <p style="color: #6b7280; font-size: 14px; margin: 0; text-align: center;">
+                  <strong>Your email for login:</strong> ${email}<br>
+                  If you have any questions, please contact your HR administrator.
+                </p>
+              </div>
+              
+              <div style="text-align: center; margin-top: 25px;">
+                <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                  Best regards,<br>
+                  <strong>The HR Portal Team</strong>
+                </p>
+              </div>
             </div>
-            <p>Or copy and paste this link into your browser:</p>
-            <p style="word-break: break-all; color: #666;">${magicLink}</p>
-            <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
           </div>
         `,
       });
     } else {
         const loginLink = `${baseUrl}/app`;
         return resendClient.emails.send({
-          from: "HR Portal <onboarding@resend.dev>",
+          from: "HR Portal <onboarding@joy-hr.com>",
           to: [email],
           subject: "You've been added to a company on HR Portal",
           html: `
-            <div style="font-family: Arial, sans-serif; max-w: 600px; margin: 0 auto; padding: 20px;">
-              <h1 style="color: #333; text-align: center;">HR Portal Update</h1>
-              <p>Hello ${firstName} ${lastName},</p>
-              <p>You have been added to a new company within the HR Portal. Your employee details have been updated.</p>
-              <p>You can log in to your existing account to view the details.</p>
-              <div style="text-align: center; margin: 30px 0;">
-                <a href="${loginLink}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Access Your Account</a>
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
+              <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <div style="text-align: center; margin-bottom: 30px;">
+                  <h1 style="color: #2563eb; margin: 0; font-size: 28px;">Company Access Updated</h1>
+                  <p style="color: #6b7280; margin: 10px 0 0 0; font-size: 16px;">powered by Joy HR</p>
+                </div>
+                
+                <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+                  Hello <strong>${firstName}</strong>,<br><br>
+                  You have been added to a new company within the HR Portal. Your employee details have been updated.
+                </p>
+                
+                <p style="color: #374151; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
+                  You can log in to your existing account to view the details.
+                </p>
+                
+                <div style="text-align: center; margin: 35px 0;">
+                  <a href="${loginLink}" style="background-color: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; display: inline-block; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); transition: all 0.3s ease;">
+                    Access Your Account
+                  </a>
+                </div>
+                
+                <div style="border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 25px;">
+                  <p style="color: #6b7280; font-size: 14px; margin: 0; text-align: center;">
+                    <strong>Your email for login:</strong> ${email}<br>
+                    If you have any questions, please contact your HR administrator.
+                  </p>
+                </div>
+                
+                <div style="text-align: center; margin-top: 25px;">
+                  <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                    Best regards,<br>
+                    <strong>The HR Portal Team</strong>
+                  </p>
+                </div>
               </div>
-              <p style="color: #666; font-size: 14px;">Best regards,<br>The HR Portal Team</p>
             </div>
           `,
         });

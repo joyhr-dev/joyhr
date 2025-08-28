@@ -1,6 +1,6 @@
 
 import { useState, useCallback } from 'react';
-import { Employee, EmployeePayrollData, PayrollEntry } from '@/types/payroll';
+import { Employee, EmployeePayrollData, PayrollEntry, AdditionalIncomeEntry } from '@/types/payroll';
 import { calculateGrossPay } from '@/utils/payroll/gross-pay-calculator';
 import { calculateStatutoryDeductions } from '@/utils/payroll/statutory-deductions';
 
@@ -23,6 +23,7 @@ export const usePayrollData = () => {
       overtime_amount: 0,
       allowances: {},
       deductions: {},
+      additional_income: [], // Initialize empty additional income array
       gross_pay: employee.basic_salary,
       statutory_deductions: {
         epf: 0,
@@ -64,38 +65,68 @@ export const usePayrollData = () => {
     );
   }, []);
 
-  const calculateAllPayroll = useCallback(async (useEnhancedEpfForBonus: boolean = false) => {
+  // New function to update additional income
+  const updateEmployeeAdditionalIncome = useCallback((employeeId: string, additionalIncome: AdditionalIncomeEntry[]) => {
+    setEmployeeData(prevData => 
+      prevData.map(data => 
+        data.employee.id === employeeId 
+          ? { ...data, additional_income: additionalIncome }
+          : data
+      )
+    );
+  }, []);
+
+  // Helper function to calculate total additional income for an employee
+  const calculateTotalAdditionalIncome = useCallback((additionalIncome: AdditionalIncomeEntry[]): number => {
+    return additionalIncome.reduce((sum, entry) => sum + entry.amount, 0);
+  }, []);
+
+  const calculateAllPayroll = useCallback(async (
+    useEnhancedEpfForBonus: boolean = false,
+    selectedPayrollMonth?: number,
+    selectedPayrollYear?: number
+  ) => {
     setIsCalculating(true);
-    
+
     try {
-      const calculatedEntries: PayrollEntry[] = [];
-      
+      const entries: PayrollEntry[] = [];
+
       for (const data of employeeData) {
-        const grossPay = calculateGrossPay({
-          basicSalary: data.employee.basic_salary,
-          commission: data.commission,
-          bonus: data.bonus,
-          overtimeAmount: data.overtime_amount,
-          allowances: data.allowances
-        });
+        console.log(`🔍 Processing employee: ${data.employee.full_name}`);
         
-        // Calculate statutory deductions (this will include Python MTD calculation)
+        // Calculate total additional income from the new structure
+        const totalAdditionalIncome = calculateTotalAdditionalIncome(data.additional_income);
+        console.log(`💰 Total additional income: RM ${totalAdditionalIncome.toFixed(2)}`);
+        
+        // For backward compatibility, also include legacy bonus and commission
+        const legacyAdditionalIncome = (data.bonus || 0) + (data.commission || 0);
+        const totalCombinedAdditionalIncome = totalAdditionalIncome + legacyAdditionalIncome;
+        console.log(`💰 Legacy additional income: RM ${legacyAdditionalIncome.toFixed(2)}`);
+        console.log(`💰 Total combined additional income: RM ${totalCombinedAdditionalIncome.toFixed(2)}`);
+
+        // Calculate gross pay including all additional income
+        const grossPay = data.basic_salary + data.overtime_amount + 
+          Object.values(data.allowances).reduce((sum, val) => sum + (val || 0), 0) + 
+          totalCombinedAdditionalIncome;
+
+        console.log(`📊 Gross pay calculation: Basic (${data.basic_salary}) + Overtime (${data.overtime_amount}) + Allowances (${Object.values(data.allowances).reduce((sum, val) => sum + (val || 0), 0)}) + Additional Income (${totalCombinedAdditionalIncome}) = ${grossPay}`);
+
+        // Calculate statutory deductions with the combined additional income
         const statutoryDeductions = await calculateStatutoryDeductions({
           grossPay,
-          basicSalary: data.employee.basic_salary,
+          basicSalary: data.basic_salary,
           employee: data.employee,
           useEnhancedEpfForBonus,
-          bonusAmount: data.bonus
+          bonusAmount: totalCombinedAdditionalIncome, // Pass combined additional income
+          selectedPayrollMonth,
+          selectedPayrollYear
         });
-        
-        console.log(`💰 Statutory deductions for ${data.employee.full_name}:`, statutoryDeductions);
-        console.log(`🔍 Python MTD result: ${statutoryDeductions.mtd}`);
-        
+
         // Extract the actual MTD final value from Python response
         let finalMtdValue = statutoryDeductions.mtd;
         if (statutoryDeductions.python_response) {
-          // Try to get mtd_final from Python response
-          finalMtdValue = statutoryDeductions.python_response.mtd_final || 
+                // Try to get final_mtd from Python response (Python server returns 'final_mtd')
+      finalMtdValue = statutoryDeductions.python_response.final_mtd ||
                          statutoryDeductions.python_response.monthly_mtd ||
                          statutoryDeductions.mtd;
           console.log(`✅ Using Python MTD final value: ${finalMtdValue}`);
@@ -116,14 +147,15 @@ export const usePayrollData = () => {
           employee_id: data.employee.id,
           employee_name: data.employee.full_name,
           department: data.employee.department || '',
-          basic_salary: data.employee.basic_salary,
-          commission: data.commission,
-          bonus: data.bonus,
+          basic_salary: data.basic_salary,
+          commission: data.commission, // Keep for backward compatibility
+          bonus: data.bonus, // Keep for backward compatibility
           overtime_hours: data.overtime_hours,
           overtime_rate: data.overtime_rate,
           overtime_amount: data.overtime_amount,
           allowances: data.allowances || {},
           deductions: data.deductions || {},
+          additional_income: data.additional_income, // Include new additional income structure
           statutory_deductions: {
             ...statutoryDeductions,
             mtd: finalMtdValue // Ensure we use the correct MTD value
@@ -147,28 +179,30 @@ export const usePayrollData = () => {
             mtd_final: finalMtdValue,
             K: statutoryDeductions.python_response.K || 0,
             K1: statutoryDeductions.python_response.K1 || 0,
-            K2: statutoryDeductions.python_response.K2 || 0,
+            K2: statutoryDeductions.python_response.K2 || 0
           } : undefined
         };
-        
+
         console.log(`📊 Final entry for ${data.employee.full_name}:`, {
           gross_pay: entry.gross_pay,
+          additional_income_total: totalCombinedAdditionalIncome,
           mtd: entry.statutory_deductions.mtd,
           net_pay: entry.net_pay
         });
-        
-        calculatedEntries.push(entry);
+
+        entries.push(entry);
       }
-      
-      setPayrollEntries(calculatedEntries);
-      return calculatedEntries;
+
+      setPayrollEntries(entries);
+      return entries;
+
     } catch (error) {
-      console.error('Error calculating payroll:', error);
+      console.error('❌ Error calculating payroll:', error);
       throw error;
     } finally {
       setIsCalculating(false);
     }
-  }, [employeeData]);
+  }, [employeeData, calculateTotalAdditionalIncome]);
 
   return {
     employeeData,
@@ -178,6 +212,7 @@ export const usePayrollData = () => {
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
+    updateEmployeeAdditionalIncome, // New function
     calculateAllPayroll
   };
 };

@@ -70,12 +70,70 @@ export interface Employee {
 
 export interface AllowanceType {
   id: string;
+  company_id: string;
   name: string;
+  description?: string;
   is_taxable: boolean;
   include_in_epf: boolean;
   include_in_socso: boolean;
   include_in_eis: boolean;
   include_in_hrdc: boolean;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// New interface for employee allowance entries
+export interface EmployeeAllowance {
+  id: string;
+  employee_id: string;
+  company_id: string;
+  allowance_type_id: string;
+  allowance_type_name: string;
+  amount: number;
+  effective_date: string;
+  end_date?: string;
+  is_active: boolean;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// Interface for allowance summary
+export interface AllowanceSummary {
+  total_amount: number;
+  breakdown: {
+    [allowanceTypeId: string]: {
+      name: string;
+      amount: number;
+      is_taxable: boolean;
+      include_in_epf: boolean;
+      include_in_socso: boolean;
+      include_in_eis: boolean;
+      include_in_hrdc: boolean;
+    };
+  };
+}
+
+// New interface for additional income types
+export interface AdditionalIncomeType {
+  id: string;
+  name: string;
+  description?: string;
+  is_taxable: boolean;
+  include_in_epf: boolean;
+  include_in_socso: boolean;
+  include_in_eis: boolean;
+  include_in_hrdc: boolean;
+  category: 'bonus' | 'commission' | 'directors_fee' | 'others';
+}
+
+// New interface for additional income entry
+export interface AdditionalIncomeEntry {
+  type: string;
+  amount: number;
+  notes?: string;
+  category: 'bonus' | 'commission' | 'directors_fee' | 'others';
 }
 
 // Enhanced Python calculation details interface with breakdown support
@@ -88,7 +146,7 @@ export interface PythonCalculationDetails {
   p_add: number;
   p_add_annual: number;
   pcb_C: number;
-  mtd_final: number;
+  final_mtd: number; // Python server returns 'final_mtd'
   K: number;
   K1: number;
   K2: number;
@@ -115,7 +173,15 @@ export interface PythonCalculationBreakdown {
 
 // Enhanced Python response structure
 export interface PythonResponse {
-  mtd_final: number;
+  final_mtd: number; // Python server returns 'final_mtd'
+  p_reg: number;
+  p_reg_annual: number;
+  pcb_A: number;
+  netpcb_A: number;
+  pcb_A_annual: number;
+  p_add: number;
+  p_add_annual: number;
+  pcb_add_annual: number;
   breakdown: PythonCalculationBreakdown;
 }
 
@@ -125,7 +191,7 @@ export interface PayrollEntry {
   employee_name: string;
   department: string;
   basic_salary: number;
-  commission: number;
+  commission: number; // Keep for backward compatibility
   bonus: number;
   overtime_hours: number;
   overtime_rate: number;
@@ -136,6 +202,9 @@ export interface PayrollEntry {
   // Make allowances and deductions required with default empty object
   allowances: { [key: string]: number };
   deductions: { [key: string]: number };
+  
+  // New additional income structure
+  additional_income: AdditionalIncomeEntry[];
   
   statutory_deductions: {
     epf: number;
@@ -252,10 +321,12 @@ export interface EmployeePayrollData {
   allowances: { [key: string]: number };
   deductions: { [key: string]: number };
   bonus: number;
-  commission: number;
+  commission: number; // Keep for backward compatibility
   overtime_hours: number;
   overtime_rate: number;
   overtime_amount: number;
+  // New additional income structure
+  additional_income: AdditionalIncomeEntry[];
   gross_pay: number;
   statutory_deductions: {
     epf: number;
@@ -265,4 +336,69 @@ export interface EmployeePayrollData {
     mtd: number;
   };
   net_pay: number;
+}
+
+// New interface for monthly data tracking
+export interface MonthlyDataEntry {
+  month: number; // 1-12
+  year: number;
+  amount: number;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// New interface for YTD tracking
+export interface YTDTrackingData {
+  employee_id: string;
+  year: number;
+  ytd_income: MonthlyDataEntry[];
+  ytd_epf: MonthlyDataEntry[];
+  ytd_mtd: MonthlyDataEntry[];
+  ytd_zakat: MonthlyDataEntry[];
+  ytd_levy: MonthlyDataEntry[];
+  ytd_additional_reliefs: MonthlyDataEntry[];
+  ytd_socso: MonthlyDataEntry[];
+  current_month_zakat: number;
+  current_month_levy: number;
+  current_month_socso: number;
+  current_additional_reliefs: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// New interface for employee family information
+export interface EmployeeFamilyInfo {
+  employee_id: string;
+  is_married: boolean;
+  spouse_is_working: boolean;
+  children_u18: number;
+  children_studying_8k: number;
+  disabled_children: number;
+  disabled_children_studying: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// New interface for employee salary details
+export interface EmployeeSalaryDetails {
+  employee_id: string;
+  basic_salary: number;
+  monthly_allowances: { [key: string]: number }; // allowance_type: amount
+  allowance_types: string[]; // List of allowance types
+  created_at?: string;
+  updated_at?: string;
+}
+
+// New interface for benefits in kind
+export interface BenefitsInKind {
+  employee_id: string;
+  month: number;
+  year: number;
+  bik_amount: number;
+  vola_amount: number;
+  total_amount: number; // bik + vola
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
 }

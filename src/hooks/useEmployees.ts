@@ -4,46 +4,64 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 export interface EmployeeFormData {
+  // Basic Information
   fullName: string;
-  icNumber: string;
-  passportNumber: string;
-  dateOfBirth: string;
-  gender: string;
-  nationality: string;
-  maritalStatus: string;
-  race: string;
-  religion: string;
-  employeeId: string;
+  email: string;
+  phone: string;
+  icNumber?: string;
+  passportNumber?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  nationality?: string;
+  race?: string;
+  religion?: string;
+  
+  // Employment Details
   jobTitle: string;
   department: string;
-  startDate: string;
-  employmentType: string;
-  probationPeriod: string;
-  reportingManager: string;
-  workLocation: string;
+  
+  // Personal Status & MTD Information
+  maritalStatus?: string;
+  spouseWorking?: boolean;
+  spouseDisabled?: boolean;
+  hasChildrenUnder18: boolean;
+  numberOfChildren: number;
+  childrenInHigherEducation?: number;
+  hasDisabledChildren: boolean;
+  disabledChildrenCount?: number;
+  disabledChildrenInHigherEducation?: number;
+  
+  // Statutory Information
   epfNumber: string;
   socsoNumber: string;
-  eisNumber: string;
-  taxNumber: string;
-  address: string;
-  city: string;
-  state: string;
-  postcode: string;
-  phone: string;
-  email: string;
-  emergencyContactName: string;
-  emergencyContactRelation: string;
-  emergencyContactPhone: string;
+  incomeTaxNumber: string;
+  zakatNumber?: string;
+  isDisabled: boolean;
+  
+  // Banking Information
   bankName: string;
-  accountNumber: string;
-  basicSalary: string;
-  allowances: string;
-  // Enhanced MTD fields
-  isMarried?: boolean;
-  spouseIsWorking?: boolean;
-  numberOfChildren?: number;
-  isDisabled?: boolean;
-  spouseIsDisabled?: boolean;
+  bankAccountNumber: string;
+  
+  // Address Information
+  address?: string;
+  city?: string;
+  state?: string;
+  postcode?: string;
+  
+  // Emergency Contact
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
+  emergencyContactPhone?: string;
+  
+  // HR-only fields (not editable by employee)
+  employeeId?: string;
+  startDate?: string;
+  employmentType?: string;
+  probationPeriod?: string;
+  reportingManager?: string;
+  workLocation?: string;
+  basicSalary?: string;
+  allowances?: string;
 }
 
 export const useEmployees = () => {

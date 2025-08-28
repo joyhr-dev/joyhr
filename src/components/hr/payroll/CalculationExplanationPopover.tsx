@@ -55,7 +55,8 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
   // Get the actual MTD value from Python calculation
   const getPythonMtdValue = () => {
     if (entry.python_response) {
-      return entry.python_response.mtd_final || 
+      // Python server returns 'final_mtd', not 'mtd_final'
+      return entry.python_response.final_mtd || 
              entry.python_response.monthly_mtd ||
              entry.statutory_deductions.mtd;
     }
@@ -266,11 +267,26 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
                       <span className="text-orange-600">⚠ Using fallback calculation</span>
                     )}
                   </div>
-                  {entry.python_calculation_details && (
+                  {entry.python_response && (
                     <div className="text-xs text-blue-600 mt-1">
-                      Details: PCB A: RM {entry.python_calculation_details.pcb_A?.toFixed(2) || '0.00'}, 
-                      PCB B: RM {entry.python_calculation_details.pcb_B?.toFixed(2) || '0.00'}, 
-                      Final: RM {entry.python_calculation_details.mtd_final?.toFixed(2) || '0.00'}
+                      <div className="font-medium mb-1">Python Calculation Breakdown:</div>
+                      <div className="grid grid-cols-2 gap-1">
+                        <div>PCB A: RM {entry.python_response.pcb_A?.toFixed(2) || '0.00'}</div>
+                        <div>PCB B: RM {entry.python_response.pcb_B?.toFixed(2) || '0.00'}</div>
+                        <div>PCB C: RM {entry.python_response.pcb_C?.toFixed(2) || '0.00'}</div>
+                        <div>P Reg: RM {entry.python_response.p_reg?.toFixed(2) || '0.00'}</div>
+                      </div>
+                      {entry.python_response.breakdown && (
+                        <div className="mt-1 pt-1 border-t border-blue-200">
+                          <div className="font-medium">Reliefs:</div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <div>Individual: RM {entry.python_response.breakdown.individual_relief?.toFixed(2) || '0.00'}</div>
+                            <div>Spouse: RM {entry.python_response.breakdown.spouse_relief?.toFixed(2) || '0.00'}</div>
+                            <div>Children: RM {entry.python_response.breakdown.children_relief?.toFixed(2) || '0.00'}</div>
+                            <div>Total Reliefs: RM {entry.python_response.breakdown.total_reliefs?.toFixed(2) || '0.00'}</div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -297,21 +313,42 @@ export const CalculationExplanationPopover = ({ entry, employeeData }: Calculati
             {entry.python_response && (
               <div className="bg-green-50 p-3 rounded-lg">
                 <h4 className="font-semibold text-green-700 mb-2">Python MTD Calculation Status:</h4>
-                <div className="text-sm space-y-1">
+                <div className="text-sm space-y-2">
                   <div className="flex justify-between">
                     <span>MTD Final Result:</span>
                     <span className="font-bold text-green-600">RM {pythonMtdValue.toFixed(2)}</span>
                   </div>
-                  {entry.python_response.mtd_final && (
-                    <div className="text-xs text-green-600">
-                      ✓ Using mtd_final from Python response
+                  
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <span className="font-medium">PCB A:</span> RM {entry.python_response.pcb_A?.toFixed(2) || '0.00'}
+                    </div>
+                    <div>
+                      <span className="font-medium">PCB B:</span> RM {entry.python_response.pcb_B?.toFixed(2) || '0.00'}
+                    </div>
+                    <div>
+                      <span className="font-medium">PCB C:</span> RM {entry.python_response.pcb_C?.toFixed(2) || '0.00'}
+                    </div>
+                    <div>
+                      <span className="font-medium">P Reg:</span> RM {entry.python_response.p_reg?.toFixed(2) || '0.00'}
+                    </div>
+                  </div>
+                  
+                  {entry.python_response.breakdown && (
+                    <div className="border-t pt-2">
+                      <div className="font-medium text-green-700 mb-1">Tax Reliefs:</div>
+                      <div className="grid grid-cols-2 gap-1 text-xs">
+                        <div>Individual: RM {entry.python_response.breakdown.individual_relief?.toFixed(2) || '0.00'}</div>
+                        <div>Spouse: RM {entry.python_response.breakdown.spouse_relief?.toFixed(2) || '0.00'}</div>
+                        <div>Children: RM {entry.python_response.breakdown.children_relief?.toFixed(2) || '0.00'}</div>
+                        <div>Total: RM {entry.python_response.breakdown.total_reliefs?.toFixed(2) || '0.00'}</div>
+                      </div>
                     </div>
                   )}
-                  {entry.python_response.monthly_mtd && !entry.python_response.mtd_final && (
-                    <div className="text-xs text-blue-600">
-                      ℹ Using monthly_mtd from Python response
-                    </div>
-                  )}
+                  
+                  <div className="text-xs text-green-600 pt-1 border-t">
+                    ✓ Using final_mtd from Python response: RM {entry.python_response.final_mtd?.toFixed(2) || '0.00'}
+                  </div>
                 </div>
               </div>
             )}

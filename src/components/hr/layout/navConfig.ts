@@ -4,7 +4,8 @@ import {
   Users, 
   DollarSign, 
   Calendar, 
-  ClipboardList
+  ClipboardList,
+  FileText
 } from "lucide-react";
 
 export const navItemConfig = [
@@ -47,5 +48,13 @@ export const navItemConfig = [
     gradient: "from-rose-500 to-pink-500",
     hoverGradient: "from-rose-600 to-pink-600",
     shadowColor: "shadow-rose-500/20"
+  },
+  { 
+    id: "reporting", 
+    labelKey: 'nav.reporting', 
+    icon: FileText, 
+    gradient: "from-indigo-500 to-blue-500",
+    hoverGradient: "from-indigo-600 to-blue-600",
+    shadowColor: "shadow-indigo-500/20"
   }
 ];

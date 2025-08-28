@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,10 @@ import { Separator } from '@/components/ui/separator';
 import { Calculator, Save, DollarSign, TrendingUp } from 'lucide-react';
 import { Employee } from '@/hooks/useEmployeeData';
 import { MTDService, MTDCalculationResult } from '@/services/payroll/mtd-service';
+import { AllowanceService } from '@/services/allowance-service';
+import { AllowanceSummary } from '@/types/payroll';
+import { useCompanyData } from '@/hooks/useCompanyData';
+import { EmployeeAllowancesManager } from './EmployeeAllowancesManager';
 import { toast } from 'sonner';
 
 interface EmployeeSalaryTabProps {
@@ -21,15 +25,33 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
   const [mtdResult, setMtdResult] = useState<MTDCalculationResult | null>(null);
+  const [allowanceSummary, setAllowanceSummary] = useState<AllowanceSummary | null>(null);
+  
+  const { currentCompany } = useCompanyData();
   
   // Salary data state
   const [salaryData, setSalaryData] = useState({
     basic_salary: employee.basic_salary || 0,
     ytd_salary: employee.ytd_salary || 0,
     ytd_mtd: employee.ytd_mtd || 0,
-    months_worked: employee.months_worked || 0,
-    allowances: employee.allowances || 0
+    months_worked: employee.months_worked || 0
   });
+
+  // Load allowance summary on component mount
+  useEffect(() => {
+    if (employee.id && currentCompany?.id) {
+      loadAllowanceSummary();
+    }
+  }, [employee.id, currentCompany?.id]);
+
+  const loadAllowanceSummary = async () => {
+    try {
+      const summary = await AllowanceService.getAllowanceSummary(employee.id);
+      setAllowanceSummary(summary);
+    } catch (error) {
+      console.error('Error loading allowance summary:', error);
+    }
+  };
 
   const handleInputChange = (field: string, value: string) => {
     setSalaryData(prev => ({
@@ -41,8 +63,9 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
   const handleCalculateMTD = async () => {
     setIsCalculating(true);
     try {
+      const totalAllowances = allowanceSummary?.total_amount || 0;
       const result = await MTDService.calculateMTD({
-        current_month_salary: salaryData.basic_salary + salaryData.allowances,
+        current_month_salary: salaryData.basic_salary + totalAllowances,
         ytd_salary: salaryData.ytd_salary,
         ytd_mtd: salaryData.ytd_mtd,
         months_worked: salaryData.months_worked,
@@ -71,7 +94,6 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
           ytd_salary: salaryData.ytd_salary,
           ytd_mtd: salaryData.ytd_mtd,
           months_worked: salaryData.months_worked,
-          allowances: salaryData.allowances,
           updated_at: new Date().toISOString()
         })
         .eq('id', employee.id);
@@ -87,6 +109,13 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
       setIsLoading(false);
     }
   };
+
+  const handleAllowancesUpdated = () => {
+    loadAllowanceSummary();
+    onEmployeeUpdated();
+  };
+
+  const totalMonthlyGross = salaryData.basic_salary + (allowanceSummary?.total_amount || 0);
 
   return (
     <div className="space-y-6">
@@ -113,16 +142,19 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
               />
             </div>
             <div>
-              <Label htmlFor="allowances">Monthly Allowances (RM)</Label>
+              <Label htmlFor="total_allowances">Total Monthly Allowances (RM)</Label>
               <Input
-                id="allowances"
+                id="total_allowances"
                 type="number"
                 step="0.01"
                 min="0"
-                value={salaryData.allowances}
-                onChange={(e) => handleInputChange('allowances', e.target.value)}
-                placeholder="Enter total allowances"
+                value={allowanceSummary?.total_amount || 0}
+                disabled
+                className="bg-muted"
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Calculated from individual allowance entries below
+              </p>
             </div>
           </div>
           
@@ -130,12 +162,36 @@ export const EmployeeSalaryTab: React.FC<EmployeeSalaryTabProps> = ({
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium">Total Monthly Gross Salary:</span>
               <span className="text-lg font-bold">
-                RM {(salaryData.basic_salary + salaryData.allowances).toFixed(2)}
+                RM {totalMonthlyGross.toFixed(2)}
               </span>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      {/* Monthly Allowances Management */}
+      <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-4">
+        <p className="text-sm text-blue-800">
+          <strong>Debug:</strong> currentCompany?.id = {currentCompany?.id ? currentCompany.id : 'undefined'}
+        </p>
+        <p className="text-sm text-blue-800">
+          <strong>Employee ID:</strong> {employee.id}
+        </p>
+      </div>
+      
+      {currentCompany?.id ? (
+        <EmployeeAllowancesManager
+          employeeId={employee.id}
+          companyId={currentCompany.id}
+          onAllowancesUpdated={handleAllowancesUpdated}
+        />
+      ) : (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-sm text-red-800">
+            <strong>Error:</strong> currentCompany is not available. Cannot render EmployeeAllowancesManager.
+          </p>
+        </div>
+      )}
 
       {/* Year-to-Date Information */}
       <Card>

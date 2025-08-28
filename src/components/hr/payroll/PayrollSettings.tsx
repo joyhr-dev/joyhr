@@ -6,14 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Settings, 
-  FileText, 
-  Calendar,
-  Building,
-  Shield
+  Info,
+  AlertTriangle
 } from "lucide-react";
 
 interface User {
@@ -30,14 +27,11 @@ interface PayrollSettingsProps {
 }
 
 export const PayrollSettings = ({ user }: PayrollSettingsProps) => {
-  const [automaticPayroll, setAutomaticPayroll] = useState(false);
-  const [payrollDate, setPayrollDate] = useState("28");
-  const [paySlipSettings, setPaySlipSettings] = useState({
-    companyLogo: "",
-    companyHeader: "",
-    footerText: "",
-    includeBarcode: false,
-    templateStyle: "modern"
+  const [systemSettings, setSystemSettings] = useState({
+    enableNotifications: true,
+    autoBackup: true,
+    auditLogging: true,
+    dataRetention: "7"
   });
 
   const { toast } = useToast();
@@ -45,206 +39,104 @@ export const PayrollSettings = ({ user }: PayrollSettingsProps) => {
   const handleSaveSettings = () => {
     toast({
       title: "Settings Saved",
-      description: "Payroll settings have been updated successfully.",
+      description: "System settings have been updated successfully.",
     });
   };
 
   return (
     <div className="space-y-6">
-      {/* Payroll Schedule Settings */}
+      <div className="bg-gradient-to-r from-amber-600 to-orange-800 rounded-lg p-6 text-white">
+        <h2 className="text-2xl font-bold text-white mb-2">Payroll System Settings</h2>
+        <p className="text-amber-100">Configure system-wide payroll settings and preferences</p>
+      </div>
+
+      {/* System Settings */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Calendar className="w-5 h-5" />
-            <span>Payroll Schedule</span>
+            <Settings className="w-5 h-5" />
+            <span>System Preferences</span>
           </CardTitle>
-          <CardDescription>Configure when payroll is processed and released</CardDescription>
+          <CardDescription>Configure system-wide payroll settings and preferences</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <Label htmlFor="automatic-payroll">Automatic Payroll Release</Label>
-              <p className="text-sm text-gray-500">Automatically process and release payroll on scheduled dates</p>
+              <Label htmlFor="enable-notifications">Enable Notifications</Label>
+              <p className="text-sm text-gray-500">Send notifications for payroll events and updates</p>
             </div>
             <Switch
-              id="automatic-payroll"
-              checked={automaticPayroll}
-              onCheckedChange={setAutomaticPayroll}
+              id="enable-notifications"
+              checked={systemSettings.enableNotifications}
+              onCheckedChange={(checked) => setSystemSettings(prev => ({ ...prev, enableNotifications: checked }))}
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex items-center justify-between">
             <div>
-              <Label htmlFor="payroll-date">Payroll Date</Label>
-              <Select value={payrollDate} onValueChange={setPayrollDate}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: 28 }, (_, i) => i + 1).map(day => (
-                    <SelectItem key={day} value={day.toString()}>
-                      {day}th of each month
-                    </SelectItem>
-                  ))}
-                  <SelectItem value="last">Last day of month</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor="auto-backup">Automatic Backup</Label>
+              <p className="text-sm text-gray-500">Automatically backup payroll data</p>
             </div>
-
-            <div>
-              <Label htmlFor="advance-notice">Advance Notice (days)</Label>
-              <Input
-                id="advance-notice"
-                type="number"
-                placeholder="Number of days"
-                defaultValue="3"
-              />
-            </div>
+            <Switch
+              id="auto-backup"
+              checked={systemSettings.autoBackup}
+              onCheckedChange={(checked) => setSystemSettings(prev => ({ ...prev, autoBackup: checked }))}
+            />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Pay Slip Design */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <FileText className="w-5 h-5" />
-            <span>Pay Slip Design</span>
-          </CardTitle>
-          <CardDescription>Customize the appearance and content of employee pay slips</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="audit-logging">Audit Logging</Label>
+              <p className="text-sm text-gray-500">Log all payroll activities for audit purposes</p>
+            </div>
+            <Switch
+              id="audit-logging"
+              checked={systemSettings.auditLogging}
+              onCheckedChange={(checked) => setSystemSettings(prev => ({ ...prev, auditLogging: checked }))}
+            />
+          </div>
+
           <div>
-            <Label htmlFor="template-style">Template Style</Label>
+            <Label htmlFor="data-retention">Data Retention (days)</Label>
             <Select 
-              value={paySlipSettings.templateStyle} 
-              onValueChange={(value) => setPaySlipSettings(prev => ({ ...prev, templateStyle: value }))}
+              value={systemSettings.dataRetention} 
+              onValueChange={(value) => setSystemSettings(prev => ({ ...prev, dataRetention: value }))}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="modern">Modern</SelectItem>
-                <SelectItem value="classic">Classic</SelectItem>
-                <SelectItem value="minimal">Minimal</SelectItem>
-                <SelectItem value="corporate">Corporate</SelectItem>
+                <SelectItem value="7">7 days</SelectItem>
+                <SelectItem value="30">30 days</SelectItem>
+                <SelectItem value="90">90 days</SelectItem>
+                <SelectItem value="365">1 year</SelectItem>
               </SelectContent>
             </Select>
           </div>
-
-          <div>
-            <Label htmlFor="company-header">Company Header Text</Label>
-            <Input
-              id="company-header"
-              value={paySlipSettings.companyHeader}
-              onChange={(e) => setPaySlipSettings(prev => ({ ...prev, companyHeader: e.target.value }))}
-              placeholder="Company Name and Address"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="footer-text">Footer Text</Label>
-            <Textarea
-              id="footer-text"
-              value={paySlipSettings.footerText}
-              onChange={(e) => setPaySlipSettings(prev => ({ ...prev, footerText: e.target.value }))}
-              placeholder="Additional information or disclaimers"
-              rows={3}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="include-barcode">Include Security Barcode</Label>
-              <p className="text-sm text-gray-500">Add barcode for document verification</p>
-            </div>
-            <Switch
-              id="include-barcode"
-              checked={paySlipSettings.includeBarcode}
-              onCheckedChange={(checked) => setPaySlipSettings(prev => ({ ...prev, includeBarcode: checked }))}
-            />
-          </div>
-
-          <Button variant="outline" className="w-full">
-            Preview Pay Slip Template
-          </Button>
         </CardContent>
       </Card>
 
-      {/* Company Information */}
+      {/* Information Card */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Building className="w-5 h-5" />
-            <span>Company Information</span>
+            <Info className="w-5 h-5" />
+            <span>System Settings Information</span>
           </CardTitle>
-          <CardDescription>Update company details for payroll documents</CardDescription>
+          <CardDescription>Configure system-wide payroll preferences and settings</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="company-name">Company Name</Label>
-              <Input id="company-name" placeholder="Company legal name" />
+        <CardContent>
+          <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+            <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">System Settings</h4>
+            <div className="text-sm text-blue-700 dark:text-blue-300 space-y-1">
+              <p>• <strong>Notifications:</strong> Enable/disable payroll event notifications</p>
+              <p>• <strong>Auto Backup:</strong> Configure automatic data backup settings</p>
+              <p>• <strong>Audit Logging:</strong> Track all payroll activities for compliance</p>
+              <p>• <strong>Data Retention:</strong> Set how long to keep payroll data</p>
             </div>
-            <div>
-              <Label htmlFor="registration-no">Registration Number</Label>
-              <Input id="registration-no" placeholder="Company registration number" />
-            </div>
-            <div>
-              <Label htmlFor="tax-id">Tax Identification Number</Label>
-              <Input id="tax-id" placeholder="Company tax ID" />
-            </div>
-            <div>
-              <Label htmlFor="epf-no">EPF Employer Number</Label>
-              <Input id="epf-no" placeholder="EPF employer number" />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="company-address">Company Address</Label>
-            <Textarea
-              id="company-address"
-              placeholder="Complete company address"
-              rows={3}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Statutory Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Shield className="w-5 h-5" />
-            <span>Statutory Compliance</span>
-          </CardTitle>
-          <CardDescription>Configure statutory deduction rates and settings</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="epf-rate">EPF Employee Rate (%)</Label>
-              <Input id="epf-rate" type="number" step="0.01" defaultValue="11" />
-            </div>
-            <div>
-              <Label htmlFor="socso-rate">SOCSO Employee Rate (%)</Label>
-              <Input id="socso-rate" type="number" step="0.01" defaultValue="0.5" />
-            </div>
-            <div>
-              <Label htmlFor="eis-rate">EIS Employee Rate (%)</Label>
-              <Input id="eis-rate" type="number" step="0.01" defaultValue="0.2" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="tax-relief">Annual Tax Relief</Label>
-              <Input id="tax-relief" type="number" defaultValue="9000" />
-            </div>
-            <div>
-              <Label htmlFor="zakat-rate">Zakat Rate (%)</Label>
-              <Input id="zakat-rate" type="number" step="0.01" defaultValue="2.5" />
-            </div>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-3">
+              Use the tabs above to access other payroll settings like schedule, design, and allowances.
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -253,7 +145,7 @@ export const PayrollSettings = ({ user }: PayrollSettingsProps) => {
       <div className="flex justify-end">
         <Button onClick={handleSaveSettings} className="flex items-center space-x-2">
           <Settings className="w-4 h-4" />
-          <span>Save All Settings</span>
+          <span>Save System Settings</span>
         </Button>
       </div>
     </div>

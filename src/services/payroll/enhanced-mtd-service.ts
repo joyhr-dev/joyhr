@@ -325,10 +325,26 @@ export class EnhancedMTDService {
       otherBenefits?: number;
     } = {}
   ) {
+    // Convert employee category to Python-compatible format
+    const mapEmployeeCategoryForPython = (category?: string): 'normal' | 'non_resident' | 'rep' | 'knowledge_worker' | 'c_suite' => {
+      if (!category) return 'normal';
+      
+      const categoryLower = category.toLowerCase();
+      
+      if (categoryLower === 'resident') return 'normal';
+      if (categoryLower === 'non_resident') return 'non_resident';
+      if (categoryLower === 'rep') return 'rep';
+      if (categoryLower === 'knowledge_worker') return 'knowledge_worker';
+      if (categoryLower === 'c_suite') return 'c_suite';
+      
+      return 'normal';
+    };
+
     const calculationData = {
       // Required fields from PayrollPayload
       basic_salary: employee.basic_salary || 0,
       monthly_allowance: employee.monthly_allowance || 0,
+      employee_category: mapEmployeeCategoryForPython(employee.employee_category),
       months_remaining: employee.remaining_months || (12 - (employee.months_worked || 0)),
       ytd_income: employee.ytd_income || 0,
       ytd_epf: employee.ytd_epf_employee || 0,
@@ -363,6 +379,7 @@ export class EnhancedMTDService {
   static async callPythonMTDService(calculationData: any): Promise<any> {
     try {
       console.log('🐍 Calling Python MTD calculation service...');
+      console.log('📤 Sending data to Python server:', calculationData);
       
       const response = await fetch('http://127.0.0.1:8000/calculate_mtd', {
         method: 'POST',
@@ -378,9 +395,31 @@ export class EnhancedMTDService {
         throw new Error(`Python service error: ${response.status} ${response.statusText}`);
       }
 
-      const result = await response.json();
-      console.log('✅ Python MTD calculation completed:', result);
-      return result;
+      const responseData = await response.json();
+      console.log('✅ Raw Python response received:', responseData);
+      console.log('🔍 Response type:', typeof responseData);
+      console.log('🔍 Response keys:', Object.keys(responseData));
+      
+      // Check if response has a 'result' property
+      if (responseData.result) {
+        console.log('📦 Found result wrapper, extracting:', responseData.result);
+        console.log('🔍 Result keys:', Object.keys(responseData.result));
+        console.log('🔍 mtd_final in result:', responseData.result.mtd_final);
+        return responseData.result;
+      } else {
+        console.log('📦 No result wrapper, using response directly');
+        console.log('🔍 mtd_final in response:', responseData.mtd_final);
+        console.log('🔍 breakdown in response:', responseData.breakdown);
+        
+        // Verify the structure matches your Python response
+        if (responseData.mtd_final !== undefined) {
+          console.log('✅ mtd_final found:', responseData.mtd_final);
+        } else {
+          console.warn('⚠️ mtd_final not found in response');
+        }
+        
+        return responseData;
+      }
     } catch (error) {
       console.error('❌ Error calling Python MTD service:', error);
       throw error;
@@ -418,6 +457,12 @@ export class EnhancedMTDService {
       // Call Python MTD calculation service
       const pythonResult = await this.callPythonMTDService(calculationData);
       
+      console.log('🔍 Python result received for transformation:', pythonResult);
+      console.log('🔍 Python result type:', typeof pythonResult);
+      console.log('🔍 Python result keys:', Object.keys(pythonResult));
+      console.log('🔍 mtd_final value:', pythonResult.mtd_final);
+      console.log('🔍 breakdown value:', pythonResult.breakdown);
+      
       // Update YTD tracking with new calculated values
       if (enhancedEmployee.ytd_income !== undefined) {
         const ytdData = await this.getOrCreateYTDTracking(
@@ -443,36 +488,42 @@ export class EnhancedMTDService {
         employee_name: enhancedEmployee.full_name,
         employee_category_used: enhancedEmployee.employee_category || 'RESIDENT',
         
-        gross_monthly_income: pythonResult.estimated_annual_income / 12 || 0,
-        estimated_annual_income: pythonResult.estimated_annual_income || 0,
+        gross_monthly_income: (pythonResult.p_reg || 0) / 12,
+        estimated_annual_income: pythonResult.p_reg || 0,
         
         relief_breakdown: {
-          individual_relief: pythonResult.relief_breakdown?.individual_relief || 0,
-          spouse_relief: pythonResult.relief_breakdown?.spouse_relief || 0,
-          child_relief: pythonResult.relief_breakdown?.child_relief || 0,
-          epf_relief: pythonResult.epf_used || 0,
-          disabled_self_relief: pythonResult.relief_breakdown?.disabled_self_relief || 0,
-          disabled_spouse_relief: pythonResult.relief_breakdown?.disabled_spouse_relief || 0,
+          individual_relief: pythonResult.breakdown?.individual_relief || 0,
+          spouse_relief: pythonResult.breakdown?.spouse_relief || 0,
+          child_relief: pythonResult.breakdown?.children_relief || 0,
+          epf_relief: pythonResult.breakdown?.epf_relief || 0,
+          disabled_self_relief: pythonResult.breakdown?.disabled_self_relief || 0,
+          disabled_spouse_relief: pythonResult.breakdown?.disabled_spouse_relief || 0,
         },
-        total_reliefs: pythonResult.relief_total || 0,
+        total_reliefs: pythonResult.breakdown?.total_reliefs || 0,
         
-        chargeable_income: pythonResult.chargeable_income || 0,
-        annual_tax_liability: pythonResult.annual_tax_liability || 0,
+        chargeable_income: pythonResult.breakdown?.chargeable_income || 0,
+        annual_tax_liability: pythonResult.pcb_B || 0,
         effective_tax_rate: pythonResult.effective_tax_rate || 0,
         tax_bracket_used: pythonResult.tax_bracket_used || 'N/A',
         
-        monthly_mtd_required: pythonResult.normal_mtd || 0,
+        monthly_mtd_required: pythonResult.mtd_final || 0,
         ytd_mtd_should_be: pythonResult.ytd_mtd_should_be || 0,
         mtd_adjustment: pythonResult.mtd_adjustment || 0,
-        normal_mtd: pythonResult.normal_mtd || 0,
-        additional_mtd: pythonResult.additional_mtd || 0,
-        total_mtd: pythonResult.total_mtd || 0,
+        normal_mtd: pythonResult.pcb_A || 0,
+        additional_mtd: pythonResult.pcb_C || 0,
+        total_mtd: pythonResult.mtd_final || 0,
         
         zakat_monthly: pythonResult.zakat_monthly || 0,
         zakat_ytd: pythonResult.zakat_ytd || 0,
         
-        calculation_notes: pythonResult.calculation_notes || [`Used ${pythonResult.employee_category_used} tax calculation`, `Applied ${pythonResult.tax_bracket_used} tax structure`],
+        calculation_notes: pythonResult.calculation_notes || [`Used ${enhancedEmployee.employee_category || 'RESIDENT'} tax calculation`, `Applied ${pythonResult.tax_bracket_used || 'N/A'} tax structure`],
       };
+      
+      console.log('🔍 Final transformed result:');
+      console.log('🔍 total_mtd:', result.total_mtd);
+      console.log('🔍 monthly_mtd_required:', result.monthly_mtd_required);
+      console.log('🔍 normal_mtd:', result.normal_mtd);
+      console.log('🔍 additional_mtd:', result.additional_mtd);
       
       console.log('✅ Comprehensive MTD calculation completed:', result);
       return result;

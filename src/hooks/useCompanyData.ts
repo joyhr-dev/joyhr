@@ -34,11 +34,18 @@ export const useCompanyData = () => {
 
       const { userCompanies: userCompaniesData, companies: companiesData } = await fetchUserCompanies(user.id);
 
+      console.log('🔍 useCompanyData fetchData result:', {
+        userCompanies: userCompaniesData,
+        companies: companiesData,
+        currentCompany
+      });
+
       setUserCompanies(userCompaniesData);
       setCompanies(companiesData);
 
       // Set current company to the first one if not already set
       if (!currentCompany && companiesData && companiesData.length > 0) {
+        console.log('🔍 Setting current company to:', companiesData[0]);
         setCurrentCompany(companiesData[0]);
       }
 

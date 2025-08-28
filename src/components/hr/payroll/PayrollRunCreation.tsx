@@ -11,7 +11,7 @@ import { Calendar, Plus, ArrowRight } from "lucide-react";
 
 interface PayrollRunCreationProps {
   companyId: string;
-  onRunCreated: (runId: string) => void;
+  onRunCreated: (runId: string, selectedMonth: number, selectedYear: number) => void;
 }
 
 export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreationProps) => {
@@ -19,12 +19,12 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     runName: '',
-    payPeriodStart: '',
-    payPeriodEnd: '',
+    selectedPayrollMonth: new Date().getMonth() + 1, // Current month (1-12)
+    selectedPayrollYear: new Date().getFullYear(), // Current year
     notes: ''
   });
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -35,10 +35,10 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
   };
 
   const handleCreateRun = async () => {
-    if (!formData.runName || !formData.payPeriodStart || !formData.payPeriodEnd) {
+    if (!formData.runName) {
       toast({
         title: "Missing Information",
-        description: "Please fill in all required fields.",
+        description: "Please fill in the run name.",
         variant: "destructive"
       });
       return;
@@ -93,11 +93,17 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
         }
       }
 
+      // Calculate pay period start and end based on selected month/year
+      const payPeriodStart = new Date(formData.selectedPayrollYear, formData.selectedPayrollMonth - 1, 1).toISOString().split('T')[0];
+      const payPeriodEnd = new Date(formData.selectedPayrollYear, formData.selectedPayrollMonth, 0).toISOString().split('T')[0];
+
       console.log('Creating payroll run with data:', {
         company_id: companyId,
         run_name: formData.runName,
-        pay_period_start: formData.payPeriodStart,
-        pay_period_end: formData.payPeriodEnd,
+        selected_month: formData.selectedPayrollMonth,
+        selected_year: formData.selectedPayrollYear,
+        pay_period_start: payPeriodStart,
+        pay_period_end: payPeriodEnd,
         notes: formData.notes,
         created_by: user.id
       });
@@ -107,8 +113,8 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
         .insert({
           company_id: companyId,
           run_name: formData.runName,
-          pay_period_start: formData.payPeriodStart,
-          pay_period_end: formData.payPeriodEnd,
+          pay_period_start: payPeriodStart,
+          pay_period_end: payPeriodEnd,
           notes: formData.notes,
           created_by: user.id
         })
@@ -125,7 +131,7 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
         description: `${formData.runName} has been created successfully.`
       });
 
-      onRunCreated(data.id);
+      onRunCreated(data.id, formData.selectedPayrollMonth, formData.selectedPayrollYear);
     } catch (error) {
       console.error('Error creating payroll run:', error);
       let errorMessage = "Failed to create payroll run. Please try again.";
@@ -173,25 +179,61 @@ export const PayrollRunCreation = ({ companyId, onRunCreated }: PayrollRunCreati
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="payPeriodStart">Pay Period Start *</Label>
-            <Input
-              id="payPeriodStart"
-              type="date"
-              value={formData.payPeriodStart}
-              onChange={(e) => handleInputChange('payPeriodStart', e.target.value)}
-            />
+            <Label htmlFor="payroll-month">Payroll Month *</Label>
+            <select
+              id="payroll-month"
+              value={formData.selectedPayrollMonth}
+              onChange={(e) => handleInputChange('selectedPayrollMonth', e.target.value)}
+              className="w-full px-3 py-2 border border-input rounded-md text-sm"
+            >
+              <option value={1}>January</option>
+              <option value={2}>February</option>
+              <option value={3}>March</option>
+              <option value={4}>April</option>
+              <option value={5}>May</option>
+              <option value={6}>June</option>
+              <option value={7}>July</option>
+              <option value={8}>August</option>
+              <option value={9}>September</option>
+              <option value={10}>October</option>
+              <option value={11}>November</option>
+              <option value={12}>December</option>
+            </select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="payPeriodEnd">Pay Period End *</Label>
-            <Input
-              id="payPeriodEnd"
-              type="date"
-              value={formData.payPeriodEnd}
-              onChange={(e) => handleInputChange('payPeriodEnd', e.target.value)}
-            />
+            <Label htmlFor="payroll-year">Payroll Year *</Label>
+            <select
+              id="payroll-year"
+              value={formData.selectedPayrollYear}
+              onChange={(e) => handleInputChange('selectedPayrollYear', e.target.value)}
+              className="w-full px-3 py-2 border border-input rounded-md text-sm"
+            >
+              <option value={2024}>2024</option>
+              <option value={2025}>2025</option>
+              <option value={2026}>2026</option>
+              <option value={2027}>2027</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label>Months Remaining</Label>
+            <div className="px-3 py-2 border border-input rounded-md text-sm bg-muted">
+              {(() => {
+                // Calculate months remaining based on selected month
+                if (formData.selectedPayrollYear === 2025) {
+                  if (formData.selectedPayrollMonth === 8) return '4 months (Sep, Oct, Nov, Dec)';
+                  if (formData.selectedPayrollMonth === 9) return '3 months (Oct, Nov, Dec)';
+                  if (formData.selectedPayrollMonth === 10) return '2 months (Nov, Dec)';
+                  if (formData.selectedPayrollMonth === 11) return '1 month (Dec)';
+                  if (formData.selectedPayrollMonth === 12) return '0 months (No months left)';
+                }
+                // For other years, calculate dynamically
+                const monthsRemaining = Math.max(0, 12 - formData.selectedPayrollMonth);
+                return `${monthsRemaining} month${monthsRemaining !== 1 ? 's' : ''} remaining`;
+              })()}
+            </div>
           </div>
         </div>
 

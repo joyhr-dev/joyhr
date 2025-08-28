@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle, ArrowLeft, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePayrollData } from '@/hooks/usePayrollData';
 import { Employee, AllowanceType, PayrollEntry } from '@/types/payroll';
@@ -15,6 +15,8 @@ interface PayrollCalculationEngineProps {
   employees: Employee[];
   allowanceTypes: AllowanceType[];
   payrollEndDate?: string;
+  selectedPayrollMonth: number;
+  selectedPayrollYear: number;
   onCalculationComplete: (entries: PayrollEntry[]) => void;
 }
 
@@ -22,10 +24,13 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   employees,
   allowanceTypes,
   payrollEndDate,
+  selectedPayrollMonth,
+  selectedPayrollYear,
   onCalculationComplete
 }) => {
   const [currentStep, setCurrentStep] = useState<'data-entry' | 'mtd-calculation' | 'final-calculation'>('data-entry');
   const [useEnhancedEpfForBonus, setUseEnhancedEpfForBonus] = useState(false);
+
   const [mtdResults, setMtdResults] = useState<any[]>([]);
   const [isDataEntryComplete, setIsDataEntryComplete] = useState(false);
   const [isMtdCalculationComplete, setIsMtdCalculationComplete] = useState(false);
@@ -40,6 +45,7 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     updateEmployeeField,
     updateEmployeeAllowance,
     updateEmployeeDeduction,
+    updateEmployeeAdditionalIncome, // Add this
     calculateAllPayroll
   } = usePayrollData();
 
@@ -68,39 +74,81 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     console.log('🔧 Starting final payroll calculation with MTD integration');
     
     try {
-      // Calculate payroll entries first
-      const entries = await calculateAllPayroll(useEnhancedEpfForBonus);
-      
-      // Integrate MTD results with payroll entries
-      const entriesWithMTD = entries.map(entry => {
-        const mtdResult = mtdResults.find(r => r.employee_id === entry.employee_id);
-        if (mtdResult) {
-          console.log(`🔄 Integrating MTD for ${entry.employee_name}: RM ${mtdResult.total_mtd}`);
-          return {
-            ...entry,
-            statutory_deductions: {
-              ...entry.statutory_deductions,
-              mtd: mtdResult.total_mtd || 0
-            },
-            // Recalculate net pay with updated MTD
-            net_pay: entry.gross_pay - (
-              entry.statutory_deductions.epf + 
-              entry.statutory_deductions.socso + 
-              entry.statutory_deductions.eis + 
-              (mtdResult.total_mtd || 0) +
-              Object.values(entry.deductions || {}).reduce((sum, val) => sum + (Number(val) || 0), 0)
-            )
-          };
+      // Calculate payroll entries first (this already includes Python MTD calculation)
+      console.log(`📅 Payroll run for: ${selectedPayrollMonth}/${selectedPayrollYear}`);
+      console.log(`📅 Months remaining: ${(() => {
+        if (selectedPayrollYear === 2025) {
+          if (selectedPayrollMonth === 8) return 4;      // Aug: Sep, Oct, Nov, Dec
+          if (selectedPayrollMonth === 9) return 3;      // Sep: Oct, Nov, Dec
+          if (selectedPayrollMonth === 10) return 2;     // Oct: Nov, Dec
+          if (selectedPayrollMonth === 11) return 1;     // Nov: Dec
+          if (selectedPayrollMonth === 12) return 0;     // Dec: No months left
         }
-        return entry;
+        return Math.max(0, 12 - selectedPayrollMonth);
+      })()}`);
+      
+      const entries = await calculateAllPayroll(useEnhancedEpfForBonus, selectedPayrollMonth, selectedPayrollYear);
+      
+      console.log('📊 Initial payroll entries calculated:', entries.length);
+      
+      // Process entries to ensure MTD values are correctly set
+      const finalEntries = entries.map(entry => {
+        console.log(`🔍 Processing entry for ${entry.employee_name}:`);
+        console.log(`  - Current MTD: RM ${entry.statutory_deductions.mtd}`);
+        console.log(`  - Python response:`, entry.python_response);
+        
+        // Get the final MTD value from the Python response
+        let finalMtdValue = entry.statutory_deductions.mtd || 0;
+        
+        if (entry.python_response && entry.python_response.final_mtd) {
+          finalMtdValue = entry.python_response.final_mtd;
+          console.log(`  - Using Python final_mtd: RM ${finalMtdValue}`);
+        } else if (entry.python_response && entry.python_response.total_mtd) {
+          finalMtdValue = entry.python_response.total_mtd;
+          console.log(`  - Using Python total_mtd: RM ${finalMtdValue}`);
+        } else {
+          console.log(`  - Using statutory_deductions.mtd: RM ${finalMtdValue}`);
+        }
+        
+        // Recalculate net pay with the correct MTD value
+        const totalOtherDeductions = Object.values(entry.deductions || {}).reduce((sum, val) => sum + (Number(val) || 0), 0);
+        const newNetPay = entry.gross_pay - (
+          entry.statutory_deductions.epf + 
+          entry.statutory_deductions.socso + 
+          entry.statutory_deductions.eis + 
+          entry.statutory_deductions.hrdc +
+          finalMtdValue +
+          totalOtherDeductions
+        );
+        
+        console.log(`  - Final MTD: RM ${finalMtdValue}`);
+        console.log(`  - New Net Pay: RM ${newNetPay}`);
+        
+        return {
+          ...entry,
+          statutory_deductions: {
+            ...entry.statutory_deductions,
+            mtd: finalMtdValue
+          },
+          net_pay: newNetPay,
+          // Ensure Python response is properly set
+          python_response: entry.python_response || null
+        };
       });
 
       console.log('✅ Final payroll calculation completed with MTD integration');
-      onCalculationComplete(entriesWithMTD);
+      console.log('📊 Final entries with MTD:', finalEntries.map(entry => ({
+        employee: entry.employee_name,
+        mtd: entry.statutory_deductions.mtd,
+        net_pay: entry.net_pay,
+        has_python_response: !!entry.python_response
+      })));
+      
+      onCalculationComplete(finalEntries);
       
       toast({
         title: "Payroll Calculation Complete",
-        description: `Successfully calculated payroll for ${entriesWithMTD.length} employees with Python MTD calculations.`,
+        description: `Successfully calculated payroll for ${finalEntries.length} employees with Python MTD calculations.`,
       });
     } catch (error) {
       console.error('❌ Payroll calculation failed:', error);
@@ -125,6 +173,45 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   if (currentStep === 'data-entry') {
     return (
       <div className="space-y-6">
+        
+
+        {/* Payroll Period Display */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Selected Payroll Period
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-4">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium">Month:</span> {(() => {
+                  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                  return monthNames[selectedPayrollMonth - 1];
+                })()}
+              </div>
+              <div className="text-sm text-gray-600">
+                <span className="font-medium">Year:</span> {selectedPayrollYear}
+              </div>
+              <div className="text-sm text-gray-600">
+                <span className="font-medium">Months Remaining:</span> {(() => {
+                  // Calculate months remaining based on selected month
+                  if (selectedPayrollYear === 2025) {
+                    if (selectedPayrollMonth === 8) return 4;      // Aug: Sep, Oct, Nov, Dec
+                    if (selectedPayrollMonth === 9) return 3;      // Sep: Oct, Nov, Dec
+                    if (selectedPayrollMonth === 10) return 2;     // Oct: Nov, Dec
+                    if (selectedPayrollMonth === 11) return 1;     // Nov: Dec
+                    if (selectedPayrollMonth === 12) return 0;     // Dec: No months left
+                  }
+                  // For other years, calculate dynamically
+                  return Math.max(0, 12 - selectedPayrollMonth);
+                })()}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -173,11 +260,13 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
                   overtimeAmount={data.overtime_amount}
                   allowances={data.allowances}
                   deductions={data.deductions}
+                  additionalIncome={data.additional_income}
                   onCommissionChange={(value) => updateEmployeeField(data.employee.id, 'commission', value)}
                   onBonusChange={(value) => updateEmployeeField(data.employee.id, 'bonus', value)}
                   onOvertimeChange={(value) => updateEmployeeField(data.employee.id, 'overtime_amount', value)}
                   onAllowanceChange={(type, value) => updateEmployeeAllowance(data.employee.id, type, value)}
                   onDeductionChange={(type, value) => updateEmployeeDeduction(data.employee.id, type, value)}
+                  onAdditionalIncomeChange={(income) => updateEmployeeAdditionalIncome(data.employee.id, income)}
                 />
               ))}
             </div>

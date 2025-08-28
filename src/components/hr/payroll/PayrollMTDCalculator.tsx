@@ -160,7 +160,7 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           spouse_is_working: employee.spouse_is_working || false,
           
           // Children details for tax reliefs
-          children_u18: employee.number_of_children || employee.children_count || 0,
+          children_u18: employee.children_u18 || employee.number_of_children || employee.children_count || 0,
           children_studying_8k: employee.children_studying_8k || 0,
           disabled_children: employee.disabled_children || 0,
           disabled_children_studying: employee.disabled_children_studying || 0,
@@ -195,6 +195,12 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
 
         const mtdResult = await response.json();
         console.log(`📥 Received MTD result from Python server:`, mtdResult);
+        
+        // Extract the actual result from the Python response
+        // The Python server might wrap the result in a 'result' key
+        const actualResult = mtdResult.result || mtdResult;
+        console.log(`🔍 Actual result extracted:`, actualResult);
+        console.log(`🔍 Actual result keys:`, Object.keys(actualResult));
 
         results.push({
           employee_id: employee.id,
@@ -202,64 +208,64 @@ export const PayrollMTDCalculator: React.FC<PayrollMTDCalculatorProps> = ({
           tax_category: employee.tax_category || 'KA1',
           employee_category: pythonCompatibleCategory, // Store the Python-compatible category
           original_category: employee.employee_category, // Store the original category for reference
-          total_mtd: mtdResult.mtd_final || mtdResult.monthly_mtd || 0,
-          normal_mtd: mtdResult.mtd_current || mtdResult.monthly_mtd || 0,
-          additional_mtd: mtdResult.pcb_C || 0,
-          estimated_annual_income: mtdResult.p_reg_annual || mtdResult.estimated_annual_income || 0,
-          annual_tax_liability: mtdResult.pcb_B || mtdResult.annual_tax_liability || 0,
-          effective_tax_rate: mtdResult.effective_tax_rate || 0,
-          tax_bracket_used: mtdResult.tax_bracket_used || 'Unknown',
+          total_mtd: actualResult.mtd_final || actualResult.monthly_mtd || 0,
+          normal_mtd: actualResult.mtd_current || actualResult.monthly_mtd || 0,
+          additional_mtd: actualResult.pcb_C || 0,
+          estimated_annual_income: actualResult.p_reg_annual || actualResult.estimated_annual_income || 0,
+          annual_tax_liability: actualResult.pcb_B || actualResult.annual_tax_liability || 0,
+          effective_tax_rate: actualResult.effective_tax_rate || 0,
+          tax_bracket_used: actualResult.tax_bracket_used || 'Unknown',
           months_remaining_used: calculatedMonthsRemaining,
           payroll_end_date: payrollEndDate,
           // Store detailed Python calculation results
           python_calculation_details: {
-            p_reg: mtdResult.p_reg || 0,
-            p_reg_annual: mtdResult.p_reg_annual || 0,
-            mtd_current: mtdResult.mtd_current || 0,
-            pcb_A: mtdResult.pcb_A || 0,
-            pcb_B: mtdResult.pcb_B || 0,
-            p_add: mtdResult.p_add || 0,
-            p_add_annual: mtdResult.p_add_annual || 0,
-            pcb_C: mtdResult.pcb_C || 0,
-            mtd_final: mtdResult.mtd_final || 0,
-            K: mtdResult.K || 0,
-            K1: mtdResult.K1 || 0,
-            K2: mtdResult.K2 || 0,
+            p_reg: actualResult.p_reg || 0,
+            p_reg_annual: actualResult.p_reg_annual || 0,
+            mtd_current: actualResult.mtd_current || 0,
+            pcb_A: actualResult.pcb_A || 0,
+            pcb_B: actualResult.pcb_B || 0,
+            p_add: actualResult.p_add || 0,
+            p_add_annual: actualResult.p_add_annual || 0,
+            pcb_C: actualResult.pcb_C || 0,
+            mtd_final: actualResult.mtd_final || 0,
+            K: actualResult.K || 0,
+            K1: actualResult.K1 || 0,
+            K2: actualResult.K2 || 0,
             // Enhanced breakdown data
-            individual_relief: mtdResult.individual_relief || 0,
-            spouse_relief: mtdResult.spouse_relief || 0,
-            children_relief: mtdResult.children_relief || 0,
-            additional_reliefs: mtdResult.additional_reliefs || 0,
-            socso_relief: mtdResult.socso_relief || 0,
-            total_reliefs: mtdResult.total_reliefs || 0,
-            Kt: mtdResult.Kt || 0,
+            individual_relief: actualResult.individual_relief || 0,
+            spouse_relief: actualResult.spouse_relief || 0,
+            children_relief: actualResult.children_relief || 0,
+            additional_reliefs: actualResult.additional_reliefs || 0,
+            socso_relief: actualResult.socso_relief || 0,
+            total_reliefs: actualResult.total_reliefs || 0,
+            Kt: actualResult.Kt || 0,
             months_remaining: calculatedMonthsRemaining, // Include in detailed results
           },
           python_response: {
-            ...mtdResult,
+            ...actualResult,
             // Enhanced breakdown structure
             breakdown: {
-              individual_relief: mtdResult.individual_relief || 0,
-              spouse_relief: mtdResult.spouse_relief || 0,
-              children_relief: mtdResult.children_relief || 0,
-              additional_reliefs: mtdResult.additional_reliefs || 0,
-              socso_relief: mtdResult.socso_relief || 0,
-              total_reliefs: mtdResult.total_reliefs || 0,
-              p_reg: mtdResult.p_reg || 0,
-              p_reg_annual: mtdResult.p_reg_annual || 0,
-              pcb_A: mtdResult.pcb_A || 0,
-              pcb_B: mtdResult.pcb_B || 0,
-              pcb_C: mtdResult.pcb_C || 0,
-              K: mtdResult.K || 0,
-              K1: mtdResult.K1 || 0,
-              K2: mtdResult.K2 || 0,
-              Kt: mtdResult.Kt || 0,
+              individual_relief: actualResult.individual_relief || 0,
+              spouse_relief: actualResult.spouse_relief || 0,
+              children_relief: actualResult.children_relief || 0,
+              additional_reliefs: actualResult.additional_reliefs || 0,
+              socso_relief: actualResult.socso_relief || 0,
+              total_reliefs: actualResult.total_reliefs || 0,
+              p_reg: actualResult.p_reg || 0,
+              p_reg_annual: actualResult.p_reg_annual || 0,
+              pcb_A: actualResult.pcb_A || 0,
+              pcb_B: actualResult.pcb_B || 0,
+              pcb_C: actualResult.pcb_C || 0,
+              K: actualResult.K || 0,
+              K1: actualResult.K1 || 0,
+              K2: actualResult.K2 || 0,
+              Kt: actualResult.Kt || 0,
               months_remaining: calculatedMonthsRemaining, // Include in breakdown
             }
           }
         });
 
-        console.log(`✅ Done: ${employee.full_name} → RM ${(mtdResult.mtd_final || mtdResult.monthly_mtd || 0).toFixed(2)} (category: ${pythonCompatibleCategory}, months_remaining: ${calculatedMonthsRemaining})`);
+        console.log(`✅ Done: ${employee.full_name} → RM ${(actualResult.mtd_final || actualResult.monthly_mtd || 0).toFixed(2)} (category: ${pythonCompatibleCategory}, months_remaining: ${calculatedMonthsRemaining})`);
       }
 
       setMtdResults(results);

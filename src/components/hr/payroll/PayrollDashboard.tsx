@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell } from "recharts";
+import { AdditionalIncomeDemo } from "./AdditionalIncomeDemo";
 
 interface User {
   id: string;
@@ -350,6 +351,22 @@ export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Additional Income Management Demo */}
+      <Card className="col-span-full">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="h-5 w-5" />
+            Additional Income Management
+          </CardTitle>
+          <CardDescription>
+            New system for managing bonus, commission, director's fees, and other additional income types with automatic MTD integration
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AdditionalIncomeDemo />
+        </CardContent>
+      </Card>
     </div>
   );
 };

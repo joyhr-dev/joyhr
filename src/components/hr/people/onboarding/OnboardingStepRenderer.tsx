@@ -1,11 +1,12 @@
 
 import React from "react";
-import { PersonalInformationStep } from "../steps/PersonalInformationStep";
+import { BasicInformationStep } from "../steps/BasicInformationStep";
 import { EmploymentDetailsStep } from "../steps/EmploymentDetailsStep";
-import { ContactEmergencyStep } from "../steps/ContactEmergencyStep";
-import { StatutoryRequirementsStep } from "../steps/StatutoryRequirementsStep";
-import { BankingSalaryStep } from "../steps/BankingSalaryStep";
-import { DocumentsStep } from "../steps/DocumentsStep";
+import { PersonalStatusStep } from "../steps/PersonalStatusStep";
+import { StatutoryInformationStep } from "../steps/StatutoryInformationStep";
+import { BankingInformationStep } from "../steps/BankingInformationStep";
+import { AddressInformationStep } from "../steps/AddressInformationStep";
+import { EmergencyContactStep } from "../steps/EmergencyContactStep";
 import { ReviewSubmitStep } from "../steps/ReviewSubmitStep";
 import { type EmployeeFormData } from "@/hooks/useEmployees";
 
@@ -24,20 +25,22 @@ export const OnboardingStepRenderer = ({
 }: OnboardingStepRendererProps) => {
   switch (currentStep) {
     case 1:
-      return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
+      return <BasicInformationStep formData={formData} updateFormData={updateFormData} />;
     case 2:
       return <EmploymentDetailsStep formData={formData} updateFormData={updateFormData} />;
     case 3:
-      return <ContactEmergencyStep formData={formData} updateFormData={updateFormData} />;
+      return <PersonalStatusStep formData={formData} updateFormData={updateFormData} />;
     case 4:
-      return <StatutoryRequirementsStep formData={formData} updateFormData={updateFormData} />;
+      return <StatutoryInformationStep formData={formData} updateFormData={updateFormData} />;
     case 5:
-      return <BankingSalaryStep formData={formData} updateFormData={updateFormData} />;
+      return <BankingInformationStep formData={formData} updateFormData={updateFormData} />;
     case 6:
-      return <DocumentsStep formData={formData} updateFormData={updateFormData} />;
+      return <AddressInformationStep formData={formData} updateFormData={updateFormData} />;
     case 7:
+      return <EmergencyContactStep formData={formData} updateFormData={updateFormData} />;
+    case 8:
       return <ReviewSubmitStep formData={formData} onEmailChange={onEmailChange} />;
     default:
-      return <PersonalInformationStep formData={formData} updateFormData={updateFormData} />;
+      return <BasicInformationStep formData={formData} updateFormData={updateFormData} />;
   }
 };

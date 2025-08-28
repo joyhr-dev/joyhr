@@ -42,22 +42,51 @@ export const EmployeeSelectionGrid = ({
 
   const fetchEmployees = async () => {
     try {
+      console.log('🔍 Fetching employees for company:', companyId);
+      
+      // First check if we have a valid user session
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error('❌ Authentication error:', authError);
+        throw new Error('User not authenticated. Please sign in again.');
+      }
+      
+      console.log('✅ User authenticated:', user.id);
+      
+      // Test basic database connection
+      const { data: testData, error: testError } = await supabase
+        .from('employees')
+        .select('count')
+        .limit(1);
+        
+      if (testError) {
+        console.error('❌ Database connection test failed:', testError);
+        throw new Error(`Database connection failed: ${testError.message}`);
+      }
+      
+      console.log('✅ Database connection test passed');
+      
+      // Now fetch employees
       const { data, error } = await supabase
         .from('employees')
         .select('*')
         .eq('company_id', companyId)
         .order('full_name');
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error fetching employees:', error);
+        throw error;
+      }
 
+      console.log('✅ Employees fetched successfully:', data?.length || 0, 'employees');
       setEmployees(data || []);
       setFilteredEmployees(data || []);
       onEmployeesLoaded(data || []);
     } catch (error) {
-      console.error('Error fetching employees:', error);
+      console.error('❌ Error in fetchEmployees:', error);
       toast({
-        title: "Error",
-        description: "Failed to load employees. Please try again.",
+        title: "Database Connection Error",
+        description: error instanceof Error ? error.message : "Failed to load employees. Please try again.",
         variant: "destructive"
       });
     } finally {

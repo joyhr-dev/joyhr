@@ -8,7 +8,6 @@ import { CircularMetricsGrid } from "./CircularMetricsGrid";
 import { ChartsGrid } from "./ChartsGrid";
 import { DepartmentGrowthProgress } from "./DepartmentGrowthProgress";
 import { RecentEmployees } from "./RecentEmployees";
-import { PendingApplications } from "./PendingApplications";
 import { EmployeeRegistrationApplications } from "./EmployeeRegistrationApplications";
 
 interface User {
@@ -79,12 +78,7 @@ export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) =
 
       {/* Employee Registration Applications (Only for Admins) */}
       {isAdmin && (
-        <EmployeeRegistrationApplications onApplicationProcessed={refreshEmployees} />
-      )}
-
-      {/* Pending Applications (Only for Admins) */}
-      {isAdmin && (
-        <PendingApplications onApplicationApproved={refreshEmployees} />
+        <EmployeeRegistrationApplications onApplicationApproved={refreshEmployees} />
       )}
 
       {/* Circular Metrics */}

@@ -40,7 +40,10 @@ export const SidebarSubMenu = ({
           { id: "directory", label: "Employee Directory", icon: Users, color: "text-teal-600" },
         ];
         if (isAdmin) {
-          peopleItems.push({ id: "onboarding", label: "Add Employee", icon: UserPlus, color: "text-green-600" });
+          peopleItems.push(
+            { id: "onboarding", label: "Add Employee", icon: UserPlus, color: "text-green-600" },
+            { id: "groups", label: "Groups", icon: ClipboardList, color: "text-blue-600" }
+          );
         }
         return peopleItems;
       case "leave":

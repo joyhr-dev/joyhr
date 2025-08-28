@@ -23,11 +23,22 @@ export const PayrollPreviewTable = ({
   employees = []
 }: PayrollPreviewTableProps) => {
   console.log('🔍 PayrollPreviewTable rendered with:', entries.length, 'entries');
+  console.log('🔍 Sample entry MTD values:', entries.slice(0, 3).map(entry => ({
+    employee: entry.employee_name,
+    mtd: entry.statutory_deductions.mtd,
+    has_python_response: !!entry.python_response,
+            python_mtd_final: entry.python_response?.final_mtd
+  })));
   console.log('🔒 Editing disabled during preview stage for data integrity');
 
   // Calculate totals
   const totalGrossPay = entries.reduce((sum, entry) => sum + entry.gross_pay, 0);
   const totalNetPay = entries.reduce((sum, entry) => sum + entry.net_pay, 0);
+  const totalAdditionalIncome = entries.reduce((sum, entry) => {
+    const newAdditionalIncome = entry.additional_income?.reduce((itemSum, item) => itemSum + item.amount, 0) || 0;
+    const legacyAdditionalIncome = (entry.bonus || 0) + (entry.commission || 0);
+    return sum + newAdditionalIncome + legacyAdditionalIncome;
+  }, 0);
   const totalEPFEmployee = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employee || 0), 0);
   const totalEPFEmployer = entries.reduce((sum, entry) => sum + (entry.statutory_deductions.epf_employer || 0), 0);
   const totalEPF = entries.reduce((sum, entry) => sum + entry.statutory_deductions.epf, 0);
@@ -70,8 +81,7 @@ export const PayrollPreviewTable = ({
               <TableRow>
                 <TableHead>Employee</TableHead>
                 <TableHead>Basic Salary</TableHead>
-                <TableHead>Commission</TableHead>
-                <TableHead>Bonus</TableHead>
+                <TableHead>Additional Income</TableHead>
                 <TableHead>Overtime</TableHead>
                 <TableHead>Gross Pay</TableHead>
                 <TableHead className="text-center">
@@ -101,6 +111,11 @@ export const PayrollPreviewTable = ({
               {entries.map((entry) => {
                 const employeeData = employees.find(emp => emp.id === entry.employee_id);
                 
+                // Calculate total additional income
+                const totalAdditionalIncome = entry.additional_income?.reduce((sum, item) => sum + item.amount, 0) || 0;
+                const legacyAdditionalIncome = (entry.bonus || 0) + (entry.commission || 0);
+                const combinedAdditionalIncome = totalAdditionalIncome + legacyAdditionalIncome;
+                
                 return (
                   <TableRow key={entry.employee_id}>
                     <TableCell className="font-medium">
@@ -115,8 +130,26 @@ export const PayrollPreviewTable = ({
                       </div>
                     </TableCell>
                     <TableCell>RM {entry.basic_salary.toLocaleString()}</TableCell>
-                    <TableCell>RM {entry.commission.toLocaleString()}</TableCell>
-                    <TableCell>RM {entry.bonus.toLocaleString()}</TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-medium">RM {combinedAdditionalIncome.toLocaleString()}</div>
+                        {entry.additional_income && entry.additional_income.length > 0 && (
+                          <div className="text-xs space-y-1">
+                            {entry.additional_income.map((item, index) => (
+                              <div key={index} className="flex justify-between">
+                                <span className="text-gray-600">{item.type}:</span>
+                                <span className="font-medium">RM {item.amount.toFixed(2)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {(entry.bonus > 0 || entry.commission > 0) && (
+                          <div className="text-xs text-yellow-600 border-t pt-1">
+                            Legacy: RM {legacyAdditionalIncome.toFixed(2)}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>RM {entry.overtime_amount.toLocaleString()}</TableCell>
                     <TableCell className="font-semibold">RM {entry.gross_pay.toLocaleString()}</TableCell>
                     
@@ -282,7 +315,7 @@ export const PayrollPreviewTable = ({
           </div>
 
           {/* Other Summary Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div className="bg-blue-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total Employees</p>
               <p className="text-lg font-semibold">{entries.length}</p>
@@ -290,6 +323,10 @@ export const PayrollPreviewTable = ({
             <div className="bg-green-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total Gross Pay</p>
               <p className="text-lg font-semibold">RM {totalGrossPay.toLocaleString()}</p>
+            </div>
+            <div className="bg-yellow-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-600">Additional Income</p>
+              <p className="text-lg font-semibold">RM {totalAdditionalIncome.toLocaleString()}</p>
             </div>
             <div className="bg-purple-50 p-3 rounded-lg">
               <p className="text-sm text-gray-600">Total MTD</p>
