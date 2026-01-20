@@ -7,17 +7,30 @@ import { GroupModal } from "./GroupModal";
 import { GroupsTable } from "./GroupsTable";
 import type { AppUser } from "@/types/user";
 import type { Employee } from "@/types/employee";
+import type { Company } from "@/types/company";
 
 interface EmployeeGroupsProps {
   user: AppUser;
+  currentCompany: Company;
   employees: Employee[];
   onGroupsUpdated: () => void;
 }
 
-export const EmployeeGroups = ({ user, employees, onGroupsUpdated }: EmployeeGroupsProps) => {
+export const EmployeeGroups = ({ user, currentCompany, employees, onGroupsUpdated }: EmployeeGroupsProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<any>(null);
-  const { groups, stats, isLoading, error, refreshGroups } = useEmployeeGroups();
+  
+  // Safety check for currentCompany
+  if (!currentCompany) {
+    return (
+      <div className="text-center py-8">
+        <div className="text-red-600 mb-4">Company context not available</div>
+        <p className="text-gray-600">Please ensure you have selected a company.</p>
+      </div>
+    );
+  }
+  
+  const { groups, stats, isLoading, error, refreshGroups, createGroup, updateGroup, deleteGroup } = useEmployeeGroups(currentCompany.id);
 
   const handleCreateGroup = () => {
     setEditingGroup(null);

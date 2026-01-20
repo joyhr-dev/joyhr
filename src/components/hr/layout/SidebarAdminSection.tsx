@@ -32,8 +32,8 @@ export const SidebarAdminSection = ({
   children 
 }: SidebarAdminSectionProps) => {
   const { t } = useLanguage();
-  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
-  const isCompanyAdmin = user.role === 'company_admin';
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
+  const isCompanyAdmin = user.role === 'company_admin' || user.role === 'system_admin';
 
   if (!isAdmin) return null;
 
@@ -56,6 +56,28 @@ export const SidebarAdminSection = ({
     }
   ];
 
+  // Add system admin specific items
+  if (user.role === 'system_admin') {
+    adminItems.push(
+      { 
+        id: "system-management", 
+        label: "System Management", 
+        icon: Shield, 
+        gradient: "from-red-500 to-pink-500",
+        hoverGradient: "from-red-600 to-pink-600",
+        shadowColor: "shadow-red-500/20"
+      },
+      { 
+        id: "company-management", 
+        label: "Company Management", 
+        icon: Building2, 
+        gradient: "from-orange-500 to-red-500",
+        hoverGradient: "from-orange-600 to-red-600",
+        shadowColor: "shadow-orange-500/20"
+      }
+    );
+  }
+
   const handleAdminNavClick = (itemId: string) => {
     onTabChange(itemId);
     
@@ -77,13 +99,13 @@ export const SidebarAdminSection = ({
           </Badge>
         </div>
 
-        {/* Admin App Navigation - Only for Company Admins */}
+        {/* Admin Dashboard moved to Settings - Only show for Company Admins */}
         {isCompanyAdmin && (
           <div className="mb-4">
-            <Link to="/admin">
-              <button className="w-full text-left p-3 rounded-xl transition-all duration-300 group relative overflow-hidden bg-gradient-to-r from-red-500 to-pink-500 shadow-lg shadow-red-500/20 hover:shadow-xl hover:scale-[1.02] transform">
+            <Link to="/settings">
+              <button className="w-full text-left p-3 rounded-xl transition-all duration-300 group relative overflow-hidden bg-gradient-to-r from-blue-500 to-cyan-500 shadow-lg shadow-blue-500/20 hover:shadow-xl hover:scale-[1.02] transform">
                 {/* Hover glow effect */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-30 transition-opacity duration-300 bg-gradient-to-r from-red-400 to-pink-400 rounded-xl"></div>
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-30 transition-opacity duration-300 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-xl"></div>
                 
                 <div className="relative z-10 flex items-center space-x-3">
                   <div className="p-2 bg-white/20 rounded-lg shadow-lg backdrop-blur-sm">
@@ -94,7 +116,7 @@ export const SidebarAdminSection = ({
                       Admin Dashboard
                     </span>
                     <span className="text-xs text-white/80">
-                      System Management
+                      Access via Settings
                     </span>
                   </div>
                 </div>

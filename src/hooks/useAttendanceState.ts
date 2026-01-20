@@ -1,5 +1,4 @@
-
-import { Company } from '@/types/company';
+﻿import { Company } from '@/types/company';
 import { useCurrentUserAttendance } from './useCurrentUserAttendance';
 import { useLocationService } from './useLocationService';
 import { useBiometricAuth } from './useBiometricAuth';
@@ -15,7 +14,7 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
   const geofenceLocations = currentCompany?.settings?.geofence_locations || [];
 
   const { currentRecord, isLoading, fetchCurrentAttendance, setCurrentRecord } = useCurrentUserAttendance(user, currentCompany);
-  const { location, locationName, isLocationAllowed } = useLocationService(attendanceSettings?.geofencingEnabled, geofenceLocations);
+  const { location, locationName, isLocationAllowed } = useLocationService(attendanceSettings?.geofencingEnabled, geofenceLocations, currentCompany);
   const { handleBiometricAuth } = useBiometricAuth(attendanceSettings?.biometricEnabled);
   const { validateClockIn, validateBreakAction } = useAttendanceValidation(attendanceSettings, isLocationAllowed);
 
@@ -24,7 +23,7 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
     handleClockIn: baseHandleClockIn,
     handleClockOut: baseHandleClockOut,
     handleBreakToggle: baseHandleBreakToggle,
-  } = useAttendanceActions(user, currentCompany, location, locationName, handleBiometricAuth);
+  } = useAttendanceActions(user, currentCompany, location, locationName, handleBiometricAuth, currentRecord);
 
   const handleClockIn = async (activity: string, forUserId?: string) => {
     if (!validateClockIn(forUserId)) return;
@@ -55,6 +54,7 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
     isLoading,
     isSubmitting,
     currentRecord,
+    location,
     locationName,
     isLocationAllowed,
     attendanceSettings,

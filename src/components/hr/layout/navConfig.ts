@@ -5,7 +5,8 @@ import {
   DollarSign, 
   Calendar, 
   ClipboardList,
-  FileText
+  FileText,
+  UserCheck
 } from "lucide-react";
 
 export const navItemConfig = [
@@ -50,8 +51,16 @@ export const navItemConfig = [
     shadowColor: "shadow-rose-500/20"
   },
   { 
-    id: "reporting", 
-    labelKey: 'nav.reporting', 
+    id: "groups", 
+    labelKey: 'nav.groups', 
+    icon: UserCheck, 
+    gradient: "from-green-500 to-emerald-500",
+    hoverGradient: "from-green-600 to-emerald-600",
+    shadowColor: "shadow-green-500/20"
+  },
+  { 
+    id: "reports-assistant", 
+    labelKey: 'nav.reports-assistant', 
     icon: FileText, 
     gradient: "from-indigo-500 to-blue-500",
     hoverGradient: "from-indigo-600 to-blue-600",

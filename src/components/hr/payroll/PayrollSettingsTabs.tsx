@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PayrollScheduleSettings } from './PayrollScheduleSettings';
-import { PaySlipDesignSettings } from './PaySlipDesignSettings';
 import { AllowanceTypesSettings } from './AllowanceTypesSettings';
 import { PayrollGeneralSettings } from './PayrollGeneralSettings';
 import { PayrollSettings } from './PayrollSettings';
@@ -31,9 +30,8 @@ export const PayrollSettingsTabs = ({ user }: PayrollSettingsTabsProps) => {
       </div>
 
       <Tabs value={activeSettingsTab} onValueChange={setActiveSettingsTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
           <TabsTrigger value="schedule" className="text-xs md:text-sm">Schedule</TabsTrigger>
-          <TabsTrigger value="payslip-design" className="text-xs md:text-sm">Pay Slip</TabsTrigger>
           <TabsTrigger value="allowance-types" className="text-xs md:text-sm">Allowances</TabsTrigger>
           <TabsTrigger value="general" className="text-xs md:text-sm">General</TabsTrigger>
           <TabsTrigger value="system" className="text-xs md:text-sm">System</TabsTrigger>
@@ -42,10 +40,6 @@ export const PayrollSettingsTabs = ({ user }: PayrollSettingsTabsProps) => {
 
         <TabsContent value="schedule" className="mt-6">
           <PayrollScheduleSettings />
-        </TabsContent>
-
-        <TabsContent value="payslip-design" className="mt-6">
-          <PaySlipDesignSettings />
         </TabsContent>
 
         <TabsContent value="allowance-types" className="mt-6">

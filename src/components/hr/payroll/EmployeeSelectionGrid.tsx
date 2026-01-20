@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useUnifiedAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, Search, Filter, CheckSquare } from "lucide-react";
 
@@ -34,6 +35,7 @@ export const EmployeeSelectionGrid = ({
   onEmployeesLoaded 
 }: EmployeeSelectionGridProps) => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -44,10 +46,9 @@ export const EmployeeSelectionGrid = ({
     try {
       console.log('🔍 Fetching employees for company:', companyId);
       
-      // First check if we have a valid user session
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        console.error('❌ Authentication error:', authError);
+      // Check if we have a valid user session
+      if (!user) {
+        console.error('❌ User not authenticated');
         throw new Error('User not authenticated. Please sign in again.');
       }
       

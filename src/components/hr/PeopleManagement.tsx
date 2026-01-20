@@ -4,9 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PeopleDashboard } from "./people/PeopleDashboard";
 import { EmployeeOnboarding } from "./people/EmployeeOnboarding";
 import { PeopleTable } from "./people/PeopleTable";
-import { EmployeeGroups } from "./people/EmployeeGroups";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
+import { Company } from "@/types/company";
 
 interface User {
   id: string;
@@ -19,12 +19,14 @@ interface User {
 
 interface PeopleManagementProps {
   user: User;
+  currentCompany: Company | null;
   initialSubTab?: string;
   onSubTabChange?: (tab: string) => void;
 }
 
 export const PeopleManagement = ({ 
   user, 
+  currentCompany,
   initialSubTab = "overview",
   onSubTabChange 
 }: PeopleManagementProps) => {
@@ -59,8 +61,6 @@ export const PeopleManagement = ({
         return "Employee Directory";
       case "onboarding":
         return "Add New Employee";
-      case "groups":
-        return "Employee Groups";
       default:
         return "People Management";
     }
@@ -74,8 +74,6 @@ export const PeopleManagement = ({
         return "Complete list of all employees with search and filter capabilities";
       case "onboarding":
         return "Complete the onboarding process for new team members";
-      case "groups":
-        return "Manage employee groups with custom policies and settings";
       default:
         return t('nav.people');
     }
@@ -114,16 +112,6 @@ export const PeopleManagement = ({
             />
           )}
 
-          {activeSubTab === "groups" && (
-            <EmployeeGroups 
-              user={user}
-              employees={employees}
-              onGroupsUpdated={() => {
-                // Refresh data if needed
-                setRefreshKey(prev => prev + 1);
-              }}
-            />
-          )}
         </CardContent>
       </Card>
     </div>

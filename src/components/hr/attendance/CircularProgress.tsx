@@ -38,7 +38,7 @@ export const CircularProgress = ({ value, max, color, label }: CircularProgressP
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{value}</span>
+        <span className="text-lg font-bold text-gray-900 dark:text-gray-100">{value.toFixed(1)}</span>
         <span className="text-xs text-gray-500 dark:text-gray-400">{label}</span>
       </div>
     </div>

@@ -87,7 +87,7 @@ export const AdminSidebar = ({ user, activeTab, onTabChange }: AdminSidebarProps
           <div className="flex flex-col">
             <Badge className="bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border-white/30">
               <Sparkles className="w-3 h-3 mr-1" />
-              {user.role === 'company_admin' ? 'Company Admin' : 'HR Admin'}
+              {user.role === 'system_admin' ? 'System Admin' : user.role === 'company_admin' ? 'Company Admin' : 'HR Admin'}
             </Badge>
             <span className="text-white/80 text-xs mt-1">Administrative Access</span>
           </div>

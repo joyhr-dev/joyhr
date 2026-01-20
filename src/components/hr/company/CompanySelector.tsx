@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Building2, ChevronDown, Plus } from "lucide-react";
+import { Building2, ChevronDown, Plus, Shield } from "lucide-react";
 import { Company, UserCompanyAccess } from "@/types/company";
 
 interface CompanySelectorProps {
@@ -39,6 +39,8 @@ export const CompanySelector = ({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
 
+
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'company_admin':
@@ -56,6 +58,8 @@ export const CompanySelector = ({
         return 'Admin';
       case 'hr_admin':
         return 'HR';
+      case 'system_admin':
+        return 'System Admin';
       default:
         return 'Employee';
     }
@@ -63,9 +67,12 @@ export const CompanySelector = ({
 
   const handleCompanyClick = (company: Company) => {
     if (currentCompany && company.id !== currentCompany.id) {
-      setSelectedCompany(company);
-      setShowConfirmDialog(true);
+      // For now, switch directly without confirmation
+      onCompanySwitch(company);
+    } else if (!currentCompany) {
+      onCompanySwitch(company);
     }
+    // If same company clicked, do nothing
   };
 
   const confirmCompanySwitch = () => {
@@ -80,6 +87,64 @@ export const CompanySelector = ({
     setShowConfirmDialog(false);
     setSelectedCompany(null);
   };
+
+  // For system_admin users, show a special selector that allows them to choose any company
+  const isSystemAdmin = userCompanies.some(uc => uc.role === 'system_admin');
+  
+  if (isSystemAdmin) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="flex items-center space-x-2">
+            <Building2 className="w-4 h-4" />
+            <span className="max-w-32 truncate">
+              {currentCompany ? currentCompany.name : "Select Company"}
+            </span>
+            <ChevronDown className="w-4 h-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuLabel className="flex items-center space-x-2">
+            <Shield className="w-4 h-4 text-red-600" />
+            <span>System Administration</span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          
+          {userCompanies.map((userCompany) => {
+            if (!userCompany.company) return null;
+            
+            const isActive = currentCompany?.id === userCompany.company.id;
+            
+            return (
+              <DropdownMenuItem
+                key={userCompany.company.id}
+                className={`flex items-center justify-between ${isActive ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
+                onClick={() => handleCompanyClick(userCompany.company!)}
+              >
+                <div className="flex flex-col">
+                  <span className="font-medium">{userCompany.company.name}</span>
+                  <span className="text-xs text-gray-500">{userCompany.company.code}</span>
+                </div>
+                <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">
+                  Global Access
+                </Badge>
+              </DropdownMenuItem>
+            );
+          })}
+          
+          {onCreateCompany && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onCreateCompany}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Company
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   if (!currentCompany) {
     return (

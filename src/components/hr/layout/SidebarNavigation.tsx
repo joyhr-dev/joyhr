@@ -34,7 +34,7 @@ export const SidebarNavigation = ({
   onPayrollSubTabChange,
 }: SidebarNavigationProps) => {
   const { t } = useLanguage();
-  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
 
   const navItems = navItemConfig.map(item => ({
     ...item,

@@ -191,7 +191,7 @@ export const CompanyManagement = ({ userCompanies, onRefresh, onCompanySelect }:
   };
 
   const canManageCompany = (role: string) => {
-    return role === 'company_admin' || role === 'hr_admin';
+    return role === 'company_admin' || role === 'hr_admin' || role === 'system_admin';
   };
 
   return (

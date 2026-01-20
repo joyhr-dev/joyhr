@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,9 +31,11 @@ import {
   User,
   FileText,
   CheckCircle,
-  XCircle
+  XCircle,
+  Inbox
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -66,6 +68,14 @@ interface TimesheetEntry {
   processingOfficer?: string;
 }
 
+const NoDataState = ({ title, description, icon: Icon }: { title: string; description: string; icon: any }) => (
+  <div className="flex flex-col items-center justify-center h-64 text-center">
+    <Icon className="w-12 h-12 text-gray-400 mb-4" />
+    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">{title}</h3>
+    <p className="text-sm text-gray-500 dark:text-gray-400">{description}</p>
+  </div>
+);
+
 export const Timesheets = ({ user }: TimesheetsProps) => {
   const { toast } = useToast();
   
@@ -78,57 +88,70 @@ export const Timesheets = ({ user }: TimesheetsProps) => {
   const [processingOfficer, setProcessingOfficer] = useState("");
   const [activeTab, setActiveTab] = useState("timesheet");
 
-  // Mock timesheet data
-  const timesheetEntries: TimesheetEntry[] = [
-    {
-      id: "1",
-      employeeName: "John Doe",
-      date: "2025-06-01",
-      clockIn: "09:00",
-      clockOut: "17:30",
-      breakStart: "12:00",
-      breakEnd: "13:00",
-      totalHours: 7.5,
-      overtime: 0,
-      location: "Office - Main Building",
-      activity: "Development Work",
-      status: "approved",
-      approvingOfficer: "Sarah Manager",
-      processingOfficer: "HR Admin"
-    },
-    {
-      id: "2",
-      employeeName: "Jane Smith",
-      date: "2025-06-01",
-      clockIn: "08:45",
-      clockOut: "18:00",
-      breakStart: "12:30",
-      breakEnd: "13:30",
-      totalHours: 8.25,
-      overtime: 0.25,
-      location: "Remote Work",
-      activity: "Client Meeting",
-      status: "pending",
-    },
-    {
-      id: "3",
-      employeeName: "Mike Chen",
-      date: "2025-06-01",
-      clockIn: "09:15",
-      clockOut: "17:45",
-      totalHours: 8.5,
-      overtime: 0.5,
-      location: "Office - Floor 2",
-      activity: "Project Planning",
-      status: "approved",
-      approvingOfficer: "David Lead",
-      processingOfficer: "HR Admin"
-    }
-  ];
+  // Real data state
+  const [timesheetEntries, setTimesheetEntries] = useState<TimesheetEntry[]>([]);
+  const [employees, setEmployees] = useState<string[]>(["All Employees"]);
+  const [periods, setPeriods] = useState<string[]>(["Current Month", "Previous Month", "Custom"]);
+  const [locations, setLocations] = useState<string[]>(["All Locations"]);
+  const [loading, setLoading] = useState(true);
 
-  const employees = ["All Employees", "John Doe", "Jane Smith", "Mike Chen", "Sarah Wilson"];
-  const periods = ["Jun 2025", "May 2025", "Apr 2025", "Custom"];
-  const locations = ["All Locations", "Office - Main Building", "Office - Floor 2", "Remote Work", "Client Site"];
+  useEffect(() => {
+    const fetchTimesheetData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch attendance records for timesheet data
+        const { data: attendanceRecords, error: attendanceError } = await supabase
+          .from('attendance_records')
+          .select('*')
+          .order('date', { ascending: false })
+          .limit(50);
+
+        if (attendanceError) {
+          console.error('Error fetching attendance records:', attendanceError);
+        }
+
+        // Convert attendance records to timesheet entries
+        const entries = attendanceRecords?.map(record => ({
+          id: record.id,
+          employeeName: record.employee_name || 'Unknown Employee',
+          date: record.date,
+          clockIn: record.clock_in_time || 'N/A',
+          clockOut: record.clock_out_time || 'N/A',
+          breakStart: record.break_start_time || 'N/A',
+          breakEnd: record.break_end_time || 'N/A',
+          totalHours: record.total_hours || 0,
+          overtime: record.overtime_hours || 0,
+          location: record.location || 'Office',
+          activity: record.activity || 'Work',
+          status: record.status || 'pending',
+          approvingOfficer: record.approved_by || 'N/A',
+          processingOfficer: record.processed_by || 'N/A'
+        })) || [];
+
+        setTimesheetEntries(entries);
+
+        // Fetch employees for filter
+        const { data: employeeData, error: employeeError } = await supabase
+          .from('employees')
+          .select('full_name');
+
+        if (employeeError) {
+          console.error('Error fetching employees:', employeeError);
+        }
+
+        const employeeNames = employeeData?.map(emp => emp.full_name).filter(Boolean) || [];
+        setEmployees(["All Employees", ...employeeNames]);
+
+      } catch (error) {
+        console.error('Error fetching timesheet data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTimesheetData();
+  }, []);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -163,6 +186,18 @@ export const Timesheets = ({ user }: TimesheetsProps) => {
       description: `The timesheet entry has been ${action}d successfully.`,
     });
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Timesheets</h2>
+          <p className="text-gray-600 dark:text-gray-400">View and manage employee timesheets</p>
+        </div>
+        <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

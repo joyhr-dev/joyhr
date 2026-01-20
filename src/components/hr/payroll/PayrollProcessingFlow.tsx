@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ArrowRight, Users, Calculator, FileText, CheckCircle } from 'lucide-react';
-import { PayrollRunCreation } from './PayrollRunCreation';
+import { PayrollRunCreation, PayrollRunOptions } from './PayrollRunCreation';
 import { EmployeeSelectionGrid } from './EmployeeSelectionGrid';
 import { PayrollCalculationEngine } from './PayrollCalculationEngine';
 import { PayrollPreviewTable } from './PayrollPreviewTable';
+import { PayrollProgressBar } from './PayrollProgressBar';
 import { useCompanyData } from '@/hooks/useCompanyData';
 import { useEmployeeData } from '@/hooks/useEmployeeData';
 import { Employee, PayrollEntry } from '@/types/payroll';
@@ -43,6 +44,18 @@ export const PayrollProcessingFlow = ({
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([]);
   const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
   const [availableEmployees, setAvailableEmployees] = useState<Employee[]>([]);
+  // All options now default to true
+  const [payrollOptions, setPayrollOptions] = useState<PayrollRunOptions>({
+    includeIncentives: true,
+    includeOvertime: true,
+    includeAdditionalSalary: true,
+    includeBonus: true,
+    includeClaims: true,
+    includeAllowances: true,
+    includeLeave: true, // Combined paid & unpaid
+    includeDeductions: true
+  });
+  const [additionalPaymentsData, setAdditionalPaymentsData] = useState<Record<string, any>>({});
   
   const { currentCompany } = useCompanyData();
   const { employees } = useEmployeeData();
@@ -71,11 +84,13 @@ export const PayrollProcessingFlow = ({
     }
   ];
 
-  const handleRunCreated = (runId: string, selectedMonth: number, selectedYear: number) => {
+  const handleRunCreated = (runId: string, selectedMonth: number, selectedYear: number, options: PayrollRunOptions) => {
     console.log('📋 Payroll run created:', runId);
+    console.log('💰 Payment options:', options);
     setPayrollRunId(runId);
     setSelectedPayrollMonth(selectedMonth);
     setSelectedPayrollYear(selectedYear);
+    setPayrollOptions(options);
     
     // Calculate pay period end date for display purposes
     const payPeriodEnd = new Date(selectedYear, selectedMonth, 0).toISOString().split('T')[0];
@@ -97,6 +112,11 @@ export const PayrollProcessingFlow = ({
       return;
     }
     console.log('👥 Employee selection completed:', selectedEmployees.length, 'employees');
+    console.log('📋 Available employees:', availableEmployees.length);
+    console.log('🔍 Selected employee IDs:', selectedEmployees);
+    console.log('🎯 Payroll options:', payrollOptions);
+    
+    // Always go to calculation step - additional payments are now integrated there
     setCurrentStep('calculation');
   };
 
@@ -154,40 +174,48 @@ export const PayrollProcessingFlow = ({
   if (currentStep === 'employee-selection') {
     return (
       <div className="space-y-6">
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={2}
+          totalSteps={4}
+          stepLabels={['Create Run', 'Select Employees', 'Calculate Payroll', 'Review & Submit']}
+        />
+        
+        {/* Standardized Navigation Header */}
         <Card>
-          <CardHeader>
-            <CardTitle>Step 2: Select Employees</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Choose which employees to include in this payroll run
-            </p>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={() => setCurrentStep('run-creation')}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Run Creation
-              </Button>
-              <div className="flex items-center gap-2">
-                <div className="text-sm text-muted-foreground">
+              <div className="flex items-center gap-3">
+                <Button variant="outline" onClick={() => setCurrentStep('run-creation')}>
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
+                </Button>
+                <Badge variant="secondary">Step 2 of 4</Badge>
+                <span className="text-sm font-medium">Select Employees</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge variant="outline">
                   {selectedEmployees.length} employee{selectedEmployees.length !== 1 ? 's' : ''} selected
-                </div>
+                </Badge>
                 <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => setCurrentStep('connection-test')}
+                  onClick={handleEmployeeSelectionComplete}
+                  disabled={selectedEmployees.length === 0}
                 >
-                  Test Connection
+                  Continue to Calculation
+                  <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </div>
-              <Button 
-                onClick={handleEmployeeSelectionComplete}
-                disabled={selectedEmployees.length === 0}
-              >
-                Continue to Calculation
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
             </div>
           </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Choose Employees</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Select which employees to include in this payroll run
+            </p>
+          </CardHeader>
         </Card>
         
         <EmployeeSelectionGrid
@@ -226,32 +254,12 @@ export const PayrollProcessingFlow = ({
   if (currentStep === 'calculation') {
     return (
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Step 3: Calculate Payroll</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Enter payroll details and calculate statutory deductions for selected employees using payroll period-based months remaining.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={handleBackToEmployeeSelection}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Employee Selection
-              </Button>
-              <div className="flex items-center gap-4">
-                <div className="text-sm text-muted-foreground">
-                  Processing {selectedEmployeeObjects.length} employee{selectedEmployeeObjects.length !== 1 ? 's' : ''}
-                </div>
-                {payrollEndDate && (
-                  <Badge variant="outline" className="text-xs">
-                    Period ends: {payrollEndDate}
-                  </Badge>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={3}
+          totalSteps={4}
+          stepLabels={['Create Run', 'Select Employees', 'Calculate Payroll', 'Review & Submit']}
+        />
 
         <PayrollCalculationEngine
           employees={selectedEmployeeObjects}
@@ -259,6 +267,7 @@ export const PayrollProcessingFlow = ({
           payrollEndDate={payrollEndDate}
           selectedPayrollMonth={selectedPayrollMonth}
           selectedPayrollYear={selectedPayrollYear}
+          payrollOptions={payrollOptions}
           onCalculationComplete={handleCalculationComplete}
         />
       </div>
@@ -268,27 +277,22 @@ export const PayrollProcessingFlow = ({
   if (currentStep === 'preview') {
     return (
       <div className="space-y-6">
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={4}
+          totalSteps={4}
+          stepLabels={['Create Run', 'Select Employees', 'Calculate Payroll', 'Review & Submit']}
+        />
+        
+        {/* Content */}
+        
         <Card>
           <CardHeader>
-            <CardTitle>Step 4: Review & Complete Payroll</CardTitle>
+            <CardTitle>Payroll Summary</CardTitle>
             <p className="text-sm text-muted-foreground">
               Review calculated payroll entries and make final adjustments before completion
             </p>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={handleBackToCalculation}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Calculation
-              </Button>
-              <div className="text-sm text-muted-foreground">
-                {payrollEntries.length} payroll entr{payrollEntries.length !== 1 ? 'ies' : 'y'} ready for review
-              </div>
-              <Button onClick={handleFinalComplete}>
-                Complete Payroll
-              </Button>
-            </div>
-          </CardContent>
         </Card>
         
         <PayrollPreviewTable

@@ -24,7 +24,7 @@ export const LeaveHeader = ({
   viewMode, 
   onViewModeChange 
 }: LeaveHeaderProps) => {
-  const canViewCompany = user.role === 'company_admin' || user.role === 'hr_admin';
+  const canViewCompany = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
 
   const getPageTitle = () => {
     switch (activeSubTab) {

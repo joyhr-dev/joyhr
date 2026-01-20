@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useUnifiedAuth';
 
 interface Notification {
   id: string;
@@ -15,11 +15,37 @@ interface Notification {
   expires_at?: string;
 }
 
+interface NotificationsContextType {
+  notifications: Notification[];
+  unreadCount: number;
+  isLoading: boolean;
+  markAsRead: (notificationId: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  deleteNotification: (notificationId: string) => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+}
+
+const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
+
 export const useNotifications = () => {
+  const context = useContext(NotificationsContext);
+  if (context === undefined) {
+    throw new Error('useNotifications must be used within a NotificationsProvider');
+  }
+  return context;
+};
+
+interface NotificationsProviderProps {
+  children: React.ReactNode;
+}
+
+export const NotificationsProvider: React.FC<NotificationsProviderProps> = ({ children }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
+  const subscriptionRef = useRef<any>(null);
+  const isInitializedRef = useRef(false);
 
   const fetchNotifications = async () => {
     if (!user) return;
@@ -125,9 +151,25 @@ export const useNotifications = () => {
       return;
     }
 
+    // Prevent multiple initializations
+    if (isInitializedRef.current) {
+      return;
+    }
+
+    isInitializedRef.current = true;
     fetchNotifications();
 
-    // Use a stable channel name for the user. Using `Date.now()` created a new channel on every render.
+    // Clean up existing subscription if it exists
+    if (subscriptionRef.current) {
+      try {
+        supabase.removeChannel(subscriptionRef.current);
+      } catch (error) {
+        console.log('Error removing existing channel:', error);
+      }
+      subscriptionRef.current = null;
+    }
+
+    // Use a stable channel name for the user
     const channelName = `notifications-user-${user.id}`;
     
     const channel = supabase
@@ -146,30 +188,79 @@ export const useNotifications = () => {
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
         }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('Notification updated:', payload);
+          const updatedNotification = payload.new as Notification;
+          setNotifications(prev => 
+            prev.map(n => n.id === updatedNotification.id ? updatedNotification : n)
+          );
+          setUnreadCount(prev => 
+            prev + (updatedNotification.is_read ? -1 : 1)
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('Notification deleted:', payload);
+          const deletedNotification = payload.old as Notification;
+          setNotifications(prev => prev.filter(n => n.id !== deletedNotification.id));
+          if (!deletedNotification.is_read) {
+            setUnreadCount(prev => Math.max(0, prev - 1));
+          }
+        }
       );
 
-    // In React's Strict Mode, this effect can run twice, causing a "multiple-subscribe" error.
-    // We wrap the subscribe() call in a try/catch block to safely ignore this specific error,
-    // as the original subscription will still be active.
+    // Store the channel reference
+    subscriptionRef.current = channel;
+
+    // Subscribe to the channel
     try {
       channel.subscribe((status, error) => {
         if (error) {
-          console.error('Notification subscription async error:', error);
+          console.error('Notification subscription error:', error);
+        } else {
+          console.log('Notification subscription status:', status);
         }
       });
     } catch (error: any) {
-      if (error.message !== "tried to subscribe multiple times. 'subscribe' can only be called a single time per channel instance") {
-        console.error('Error subscribing to notifications channel:', error);
+      if (error.message?.includes('tried to subscribe multiple times')) {
+        console.log('Subscription already exists, skipping...');
+      } else {
+        console.error('Error subscribing to notifications:', error);
       }
     }
 
     return () => {
       console.log('Cleaning up notification subscription');
-      supabase.removeChannel(channel);
+      if (subscriptionRef.current) {
+        try {
+          supabase.removeChannel(subscriptionRef.current);
+        } catch (error) {
+          console.log('Error removing channel during cleanup:', error);
+        }
+        subscriptionRef.current = null;
+      }
+      isInitializedRef.current = false;
     };
   }, [user?.id]); // Only depend on user.id to prevent unnecessary re-subscriptions
 
-  return {
+  const value = {
     notifications,
     unreadCount,
     isLoading,
@@ -178,4 +269,17 @@ export const useNotifications = () => {
     deleteNotification,
     refreshNotifications: fetchNotifications
   };
+
+  return (
+    <NotificationsContext.Provider value={value}>
+      {children}
+    </NotificationsContext.Provider>
+  );
 };
+
+
+
+
+
+
+

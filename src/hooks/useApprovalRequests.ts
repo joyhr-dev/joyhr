@@ -26,10 +26,12 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
       const { data, error } = await supabase
         .from('attendance_approval_requests')
         .select('*')
-        .eq('company_id', currentCompany.id)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Fetch approval requests error:', error);
+        throw error;
+      }
       
       // Type assertion to ensure proper typing
       const typedData = data?.map(item => ({
@@ -151,9 +153,11 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
   };
 
   useEffect(() => {
-    fetchRequests();
-    fetchActions();
-  }, [user, currentCompany]);
+    if (user && currentCompany) {
+      fetchRequests();
+      fetchActions();
+    }
+  }, [user?.id, currentCompany?.id]);
 
   return {
     requests,

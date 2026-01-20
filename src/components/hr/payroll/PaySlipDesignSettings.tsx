@@ -1,36 +1,94 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Save, Eye } from "lucide-react";
+import { Save } from "lucide-react";
+import { PayslipPreviewTemplate } from "./PayslipPreviewTemplate";
+import { Employee, PayrollEntry } from "@/types/payroll";
+
+// Mock data for preview - replace with actual data from props or context
+const mockEmployee: Employee = {
+  id: "emp-001",
+  employee_id: "EMP001",
+  full_name: "John Doe",
+  department: "Engineering",
+  position: "Software Developer",
+  basic_salary: 5000,
+  email: "john.doe@company.com",
+  phone: "+60123456789",
+  date_of_birth: "1990-01-01",
+  hire_date: "2020-01-01",
+  employee_category: "Regular",
+  tax_category: "Standard",
+  allowance_ids: [],
+  created_at: "2020-01-01",
+  updated_at: "2020-01-01"
+};
+
+const mockPayrollEntry: PayrollEntry = {
+  id: "pay-001",
+  employee_id: "emp-001",
+  employee_name: "John Doe",
+  basic_salary: 5000,
+  overtime: 200,
+  bonus: 500,
+  commission: 0,
+  allowances: 300,
+  gross_pay: 6000,
+  statutory_deductions: {
+    epf_employee: 600,
+    epf_employer: 600,
+    epf: 1200,
+    socso_employee: 30,
+    socso_employer: 30,
+    socso: 60,
+    eis_employee: 5,
+    eis_employer: 5,
+    eis: 10,
+    mtd: 200
+  },
+  total_deductions: 870,
+  net_pay: 5130,
+  pay_period_start: "2024-01-01",
+  pay_period_end: "2024-01-31",
+  pay_date: "2024-02-01",
+  created_at: "2024-02-01",
+  updated_at: "2024-02-01"
+};
+
+const mockPreviousMonth: PayrollEntry = {
+  ...mockPayrollEntry,
+  id: "pay-002",
+  basic_salary: 5000,
+  overtime: 150,
+  bonus: 0,
+  gross_pay: 5150,
+  net_pay: 4280
+};
+
+const mockPreviousYear: PayrollEntry = {
+  ...mockPayrollEntry,
+  id: "pay-003",
+  basic_salary: 4500,
+  overtime: 100,
+  bonus: 200,
+  gross_pay: 4800,
+  net_pay: 3930
+};
+
+const mockCompanyData = {
+  name: "JOY HR Solutions",
+  address: "123 Business Street, Kuala Lumpur, Malaysia",
+  phone: "+603-1234-5678",
+  email: "hr@joy-hr.com"
+};
 
 export const PaySlipDesignSettings = () => {
-  const [paySlipSettings, setPaySlipSettings] = useState({
-    companyLogo: "",
-    companyHeader: "",
-    footerText: "",
-    includeBarcode: false,
-    templateStyle: "modern"
-  });
-
   const { toast } = useToast();
 
   const handleSaveSettings = () => {
     toast({
       title: "Settings Saved",
       description: "Pay slip design settings have been updated successfully.",
-    });
-  };
-
-  const handlePreview = () => {
-    toast({
-      title: "Preview",
-      description: "Pay slip preview feature coming soon.",
     });
   };
 
@@ -41,86 +99,6 @@ export const PaySlipDesignSettings = () => {
         <p className="text-green-100">Customize the appearance and content of employee pay slips</p>
       </div>
 
-      {/* Pay Slip Design Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <FileText className="w-5 h-5" />
-            <span>Pay Slip Template Configuration</span>
-          </CardTitle>
-          <CardDescription>Customize the appearance and content of employee pay slips</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="template-style">Template Style</Label>
-            <Select 
-              value={paySlipSettings.templateStyle} 
-              onValueChange={(value) => setPaySlipSettings(prev => ({ ...prev, templateStyle: value }))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="modern">Modern</SelectItem>
-                <SelectItem value="classic">Classic</SelectItem>
-                <SelectItem value="minimal">Minimal</SelectItem>
-                <SelectItem value="corporate">Corporate</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="company-header">Company Header Text</Label>
-            <Input
-              id="company-header"
-              value={paySlipSettings.companyHeader}
-              onChange={(e) => setPaySlipSettings(prev => ({ ...prev, companyHeader: e.target.value }))}
-              placeholder="Company Name and Address"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="footer-text">Footer Text</Label>
-            <Textarea
-              id="footer-text"
-              value={paySlipSettings.footerText}
-              onChange={(e) => setPaySlipSettings(prev => ({ ...prev, footerText: e.target.value }))}
-              placeholder="Additional information or disclaimers"
-              rows={3}
-            />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="include-barcode">Include Security Barcode</Label>
-              <p className="text-sm text-gray-500">Add barcode for document verification</p>
-            </div>
-            <Switch
-              id="include-barcode"
-              checked={paySlipSettings.includeBarcode}
-              onCheckedChange={(checked) => setPaySlipSettings(prev => ({ ...prev, includeBarcode: checked }))}
-            />
-          </div>
-
-          <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800">
-            <h4 className="font-medium text-green-900 dark:text-green-100 mb-2">Current Template</h4>
-            <div className="text-sm text-green-700 dark:text-green-300">
-              <p>• Style: {paySlipSettings.templateStyle.charAt(0).toUpperCase() + paySlipSettings.templateStyle.slice(1)}</p>
-              <p>• Company Header: {paySlipSettings.companyHeader || 'Not set'}</p>
-              <p>• Footer: {paySlipSettings.footerText || 'Not set'}</p>
-              <p>• Security Barcode: {paySlipSettings.includeBarcode ? 'Enabled' : 'Disabled'}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handlePreview} className="flex items-center space-x-2">
-              <Eye className="w-4 h-4" />
-              <span>Preview Template</span>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Save Settings */}
       <div className="flex justify-end">
         <Button onClick={handleSaveSettings} className="flex items-center space-x-2">
@@ -128,6 +106,15 @@ export const PaySlipDesignSettings = () => {
           <span>Save Design Settings</span>
         </Button>
       </div>
+
+      {/* Payslip Preview Template */}
+      <PayslipPreviewTemplate
+        employee={mockEmployee}
+        payrollEntry={mockPayrollEntry}
+        companyData={mockCompanyData}
+        previousMonthData={mockPreviousMonth}
+        previousYearData={mockPreviousYear}
+      />
     </div>
   );
 };

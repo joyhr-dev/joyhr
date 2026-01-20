@@ -18,9 +18,16 @@ BEGIN
     NEW.raw_user_meta_data->>'last_name'
   );
   
-  -- Assign default employee role
-  INSERT INTO public.user_roles (user_id, role)
-  VALUES (NEW.id, 'employee');
+  -- Check if this is a system admin user
+  IF NEW.raw_user_meta_data->>'role' = 'system_admin' THEN
+    -- For system admin users, don't create a user_roles entry
+    -- The system_admin_roles table will be handled separately
+    NULL;
+  ELSE
+    -- Assign default employee role (link to sample company)
+    INSERT INTO public.user_roles (user_id, company_id, role)
+    VALUES (NEW.id, (SELECT id FROM public.companies WHERE code = 'SAMPLE001' LIMIT 1), 'employee');
+  END IF;
 
   -- Link user to company if company_code is provided
   company_code_to_link := NEW.raw_user_meta_data->>'company_code';

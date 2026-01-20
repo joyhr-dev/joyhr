@@ -45,7 +45,7 @@ export const Sidebar = ({
   onCompanySwitch
 }: SidebarProps) => {
   const { t } = useLanguage();
-  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin';
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
 
   return (
     <aside className="w-64 bg-gradient-to-b from-slate-50 to-gray-100/50 dark:from-gray-900 dark:to-gray-950 border-r border-gray-200/60 dark:border-gray-700/50 h-screen overflow-y-auto overflow-x-hidden relative backdrop-blur-sm scrollbar-thin scrollbar-track-transparent scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 hover:scrollbar-thumb-gray-400 dark:hover:scrollbar-thumb-gray-500">
@@ -79,7 +79,7 @@ export const Sidebar = ({
                 {user.name}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {user.department}
+                {user.role === 'system_admin' ? 'System Administrator' : user.department}
               </p>
             </div>
           </div>

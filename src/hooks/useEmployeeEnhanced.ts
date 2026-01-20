@@ -1,134 +1,117 @@
-
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { filterValidEmployeeColumns } from '@/utils/employeeSchemaValidator';
+import type { Employee } from './useEmployeeData';
 
+// Type definitions
 export interface EmployeeTraining {
   id: string;
   employee_id: string;
-  course_name: string;
-  institution: string;
-  start_date: string;
-  end_date: string;
-  duration: number;
-  certificate_url?: string;
+  training_name: string;
+  provider?: string | null;
+  completion_date?: string | null;
+  expiry_date?: string | null;
+  certificate_number?: string | null;
+  status: 'completed' | 'in_progress' | 'expired';
+  notes?: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 export interface EmployeeWorkExperience {
   id: string;
   employee_id: string;
-  job_title: string;
   company_name: string;
+  position: string;
   start_date: string;
-  end_date?: string;
-  description: string;
+  end_date?: string | null;
+  is_current_position: boolean;
+  responsibilities?: string | null;
+  achievements?: string | null;
+  reason_for_leaving?: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 export interface EmployeeSkill {
   id: string;
   employee_id: string;
   skill_name: string;
-  proficiency_level: string;
+  proficiency_level: 'beginner' | 'intermediate' | 'advanced' | 'expert';
+  years_of_experience?: number | null;
+  is_certified: boolean;
+  certification_details?: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 export interface EmployeeNote {
   id: string;
   employee_id: string;
-  note_type: string;
+  category: string;
+  title: string;
   content: string;
-  attachments?: Array<{ name: string; url: string }>;
-  created_at: string;
+  is_confidential: boolean;
   created_by: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface EmployeeActivityLog {
   id: string;
   employee_id: string;
-  activity_type: string;
+  action_type: string;
+  table_name: string;
+  field_name?: string | null;
+  old_value?: string | null;
+  new_value?: string | null;
   description: string;
-  user_name?: string;
-  created_at: string;
-}
-
-export interface EnhancedEmployee {
-  id: string;
-  employee_id: string;
-  full_name: string;
-  email: string;
-  phone: string;
-  ic_number?: string;
-  passport_number?: string;
-  date_of_birth?: string;
-  gender?: string;
-  nationality?: string;
-  marital_status?: string;
-  race?: string;
-  religion?: string;
-  job_title?: string;
-  department?: string;
-  hire_date?: string;
-  employment_status?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  postcode?: string;
-  emergency_contact_name?: string;
-  emergency_contact_relation?: string;
-  emergency_contact_phone?: string;
-  spouse_working?: boolean;
-  number_of_children?: number;
-  children_in_higher_education?: number;
-  has_disabled_children?: boolean;
-  disabled_children_in_higher_education?: number;
-  epf_number?: string;
-  socso_number?: string;
-  income_tax_number?: string;
-  is_disabled?: boolean;
-  bank_name?: string;
-  bank_account_number?: string;
-  created_at: string;
-  updated_at: string;
+  performed_by: string;
+  performed_at: string;
 }
 
 export const useEmployeeEnhanced = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const updateEmployee = useCallback(async (employeeId: string, updates: Partial<EnhancedEmployee>) => {
+  // Update employee
+  const updateEmployee = async (employeeId: string, data: Partial<Employee>) => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
+      // Filter out invalid columns
+      const validData = filterValidEmployeeColumns(data);
+      
+      const { error } = await supabase
         .from('employees')
-        .update(updates)
-        .eq('id', employeeId)
-        .select()
-        .single();
+        .update({
+          ...validData,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', employeeId);
 
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Employee updated successfully",
+        title: 'Success',
+        description: 'Employee updated successfully',
       });
 
-      return { success: true, data };
-    } catch (error) {
-      console.error('Error updating employee:', error);
+      return { success: true };
+    } catch (error: any) {
       toast({
-        title: "Error",
-        description: "Failed to update employee",
-        variant: "destructive",
+        title: 'Error',
+        description: error.message || 'Failed to update employee',
+        variant: 'destructive',
       });
       return { success: false, error };
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  };
 
-  const deleteEmployee = useCallback(async (employeeId: string) => {
+  // Delete employee
+  const deleteEmployee = async (employeeId: string) => {
     setIsLoading(true);
     try {
       const { error } = await supabase
@@ -139,149 +122,80 @@ export const useEmployeeEnhanced = () => {
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Employee deleted successfully",
+        title: 'Success',
+        description: 'Employee deleted successfully',
       });
 
       return { success: true };
-    } catch (error) {
-      console.error('Error deleting employee:', error);
+    } catch (error: any) {
       toast({
-        title: "Error",
-        description: "Failed to delete employee",
-        variant: "destructive",
+        title: 'Error',
+        description: error.message || 'Failed to delete employee',
+        variant: 'destructive',
       });
       return { success: false, error };
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  };
 
-  const addTraining = useCallback(async (training: Omit<EmployeeTraining, 'id' | 'created_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('employee_training')
-        .insert([training])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Training record added successfully",
-      });
-
-      return { success: true, data };
-    } catch (error) {
-      console.error('Error adding training:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add training record",
-        variant: "destructive",
-      });
-      return { success: false, error };
-    }
-  }, [toast]);
-
-  const addWorkExperience = useCallback(async (experience: Omit<EmployeeWorkExperience, 'id' | 'created_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('employee_work_experience')
-        .insert([experience])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Work experience added successfully",
-      });
-
-      return { success: true, data };
-    } catch (error) {
-      console.error('Error adding work experience:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add work experience",
-        variant: "destructive",
-      });
-      return { success: false, error };
-    }
-  }, [toast]);
-
-  const addSkill = useCallback(async (skill: Omit<EmployeeSkill, 'id' | 'created_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('employee_skills')
-        .insert([skill])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Skill added successfully",
-      });
-
-      return { success: true, data };
-    } catch (error) {
-      console.error('Error adding skill:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add skill",
-        variant: "destructive",
-      });
-      return { success: false, error };
-    }
-  }, [toast]);
-
-  const addNote = useCallback(async (note: Omit<EmployeeNote, 'id' | 'created_at'>) => {
-    try {
-      const { data, error } = await supabase
-        .from('employee_notes')
-        .insert([note])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Note added successfully",
-      });
-
-      return { success: true, data };
-    } catch (error) {
-      console.error('Error adding note:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add note",
-        variant: "destructive",
-      });
-      return { success: false, error };
-    }
-  }, [toast]);
-
-  const fetchEmployeeTraining = useCallback(async (employeeId: string): Promise<EmployeeTraining[]> => {
+  // Training functions
+  const fetchEmployeeTraining = async (employeeId: string): Promise<EmployeeTraining[]> => {
     try {
       const { data, error } = await supabase
         .from('employee_training')
         .select('*')
         .eq('employee_id', employeeId)
-        .order('start_date', { ascending: false });
+        .order('completion_date', { ascending: false });
 
       if (error) throw error;
       return data || [];
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching training:', error);
       return [];
     }
-  }, []);
+  };
 
-  const fetchEmployeeWorkExperience = useCallback(async (employeeId: string): Promise<EmployeeWorkExperience[]> => {
+  const addTraining = async (employeeId: string, training: Partial<EmployeeTraining>) => {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('employee_training')
+        .insert({
+          employee_id: employeeId,
+          training_name: training.training_name || '',
+          provider: training.provider || null,
+          completion_date: training.completion_date || null,
+          expiry_date: training.expiry_date || null,
+          certificate_number: training.certificate_number || null,
+          status: training.status || 'completed',
+          notes: training.notes || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Training record added successfully',
+      });
+
+      return { success: true, data };
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add training record',
+        variant: 'destructive',
+      });
+      return { success: false, error };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Work Experience functions
+  const fetchEmployeeWorkExperience = async (employeeId: string): Promise<EmployeeWorkExperience[]> => {
     try {
       const { data, error } = await supabase
         .from('employee_work_experience')
@@ -291,13 +205,53 @@ export const useEmployeeEnhanced = () => {
 
       if (error) throw error;
       return data || [];
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching work experience:', error);
       return [];
     }
-  }, []);
+  };
 
-  const fetchEmployeeSkills = useCallback(async (employeeId: string): Promise<EmployeeSkill[]> => {
+  const addWorkExperience = async (employeeId: string, experience: Partial<EmployeeWorkExperience>) => {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('employee_work_experience')
+        .insert({
+          employee_id: employeeId,
+          company_name: experience.company_name || '',
+          position: experience.position || '',
+          start_date: experience.start_date || '',
+          end_date: experience.end_date || null,
+          is_current_position: experience.is_current_position || false,
+          responsibilities: experience.responsibilities || null,
+          achievements: experience.achievements || null,
+          reason_for_leaving: experience.reason_for_leaving || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Work experience added successfully',
+      });
+
+      return { success: true, data };
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add work experience',
+        variant: 'destructive',
+      });
+      return { success: false, error };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Skills functions
+  const fetchEmployeeSkills = async (employeeId: string): Promise<EmployeeSkill[]> => {
     try {
       const { data, error } = await supabase
         .from('employee_skills')
@@ -307,13 +261,53 @@ export const useEmployeeEnhanced = () => {
 
       if (error) throw error;
       return data || [];
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching skills:', error);
       return [];
     }
-  }, []);
+  };
 
-  const fetchEmployeeNotes = useCallback(async (employeeId: string): Promise<EmployeeNote[]> => {
+  const addSkill = async (employeeId: string, skill: Partial<EmployeeSkill>) => {
+    setIsLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('employee_skills')
+        .insert({
+          employee_id: employeeId,
+          skill_name: skill.skill_name || '',
+          proficiency_level: skill.proficiency_level || 'intermediate',
+          years_of_experience: skill.years_of_experience || null,
+          is_certified: skill.is_certified || false,
+          certification_details: skill.certification_details || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Skill added successfully',
+      });
+
+      return { success: true, data };
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add skill',
+        variant: 'destructive',
+      });
+      return { success: false, error };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Notes functions
+  const fetchEmployeeNotes = async (employeeId: string): Promise<EmployeeNote[]> => {
     try {
       const { data, error } = await supabase
         .from('employee_notes')
@@ -323,28 +317,68 @@ export const useEmployeeEnhanced = () => {
 
       if (error) throw error;
       return data || [];
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching notes:', error);
       return [];
     }
-  }, []);
+  };
 
-  const fetchEmployeeActivityLog = useCallback(async (employeeId: string): Promise<EmployeeActivityLog[]> => {
+  const addNote = async (employeeId: string, note: Partial<EmployeeNote>) => {
+    setIsLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('employee_notes')
+        .insert({
+          employee_id: employeeId,
+          category: note.category || 'general',
+          title: note.title || '',
+          content: note.content || '',
+          is_confidential: note.is_confidential || false,
+          created_by: user.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Note added successfully',
+      });
+
+      return { success: true, data };
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add note',
+        variant: 'destructive',
+      });
+      return { success: false, error };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Activity Log functions
+  const fetchEmployeeActivityLog = async (employeeId: string): Promise<EmployeeActivityLog[]> => {
     try {
       const { data, error } = await supabase
         .from('employee_activity_log')
         .select('*')
         .eq('employee_id', employeeId)
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .order('performed_at', { ascending: false })
+        .limit(100);
 
       if (error) throw error;
       return data || [];
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching activity log:', error);
       return [];
     }
-  }, []);
+  };
 
   return {
     isLoading,
@@ -361,3 +395,6 @@ export const useEmployeeEnhanced = () => {
     fetchEmployeeActivityLog,
   };
 };
+
+
+

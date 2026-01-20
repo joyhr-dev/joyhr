@@ -10,11 +10,15 @@ import {
   TrendingUp,
   TrendingDown,
   Activity,
-  BarChart3
+  BarChart3,
+  AlertCircle,
+  Inbox
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, AreaChart, Area, BarChart, Bar } from "recharts";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -69,47 +73,96 @@ const CircularProgress = ({ value, max, color, label }: { value: number; max: nu
   );
 };
 
+const NoDataState = ({ title, description, icon: Icon }: { title: string; description: string; icon: any }) => (
+  <div className="flex flex-col items-center justify-center h-64 text-center">
+    <Icon className="w-12 h-12 text-gray-400 mb-4" />
+    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">{title}</h3>
+    <p className="text-sm text-gray-500 dark:text-gray-400">{description}</p>
+  </div>
+);
+
 export const Dashboard = ({ user }: DashboardProps) => {
   const { t } = useLanguage();
+  const [dashboardData, setDashboardData] = useState({
+    pendingLeaves: 0,
+    approvedLeaves: 0,
+    teamMembers: 0,
+    leaveBalance: 0,
+    leaveData: [],
+    departmentData: [],
+    weeklyAttendanceData: [],
+    monthlyMetricsData: [],
+    payrollDistributionData: []
+  });
+  const [loading, setLoading] = useState(true);
 
-  const leaveData = [
-    { name: 'Pending', value: 3, color: '#eab308' },
-    { name: 'Approved', value: 12, color: '#22c55e' },
-    { name: 'Rejected', value: 2, color: '#ef4444' },
-    { name: 'Available', value: 18, color: '#3b82f6' }
-  ];
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch real data from database
+        const { data: leaveRequests, error: leaveError } = await supabase
+          .from('leave_requests')
+          .select('*');
 
-  const departmentData = [
-    { name: 'Engineering', value: 8, color: '#8b5cf6' },
-    { name: 'HR', value: 4, color: '#06b6d4' },
-    { name: 'Marketing', value: 6, color: '#f59e0b' },
-    { name: 'Finance', value: 6, color: '#ef4444' }
-  ];
+        const { data: employees, error: employeesError } = await supabase
+          .from('employees')
+          .select('*');
 
-  // New chart data for enhanced visualization
-  const weeklyAttendanceData = [
-    { day: 'Mon', present: 22, absent: 2, late: 1 },
-    { day: 'Tue', present: 24, absent: 1, late: 0 },
-    { day: 'Wed', present: 23, absent: 1, late: 1 },
-    { day: 'Thu', present: 24, absent: 1, late: 0 },
-    { day: 'Fri', present: 21, absent: 3, late: 1 },
-  ];
+        if (leaveError) console.error('Error fetching leave data:', leaveError);
+        if (employeesError) console.error('Error fetching employees:', employeesError);
 
-  const monthlyMetricsData = [
-    { month: 'Jan', productivity: 85, satisfaction: 78, retention: 92 },
-    { month: 'Feb', productivity: 87, satisfaction: 82, retention: 94 },
-    { month: 'Mar', productivity: 89, satisfaction: 85, retention: 91 },
-    { month: 'Apr', productivity: 92, satisfaction: 88, retention: 96 },
-    { month: 'May', productivity: 88, satisfaction: 86, retention: 93 },
-    { month: 'Jun', productivity: 91, satisfaction: 89, retention: 95 }
-  ];
+        // Process real data
+        const pendingLeaves = leaveRequests?.filter(lr => lr.status === 'pending').length || 0;
+        const approvedLeaves = leaveRequests?.filter(lr => lr.status === 'approved').length || 0;
+        const teamMembers = employees?.length || 0;
+        const leaveBalance = 25; // This would be calculated based on user's leave policy
 
-  const payrollDistributionData = [
-    { range: '< 3k', count: 4, color: '#ef4444' },
-    { range: '3k-5k', count: 8, color: '#f59e0b' },
-    { range: '5k-8k', count: 10, color: '#22c55e' },
-    { range: '8k+', count: 6, color: '#3b82f6' }
-  ];
+        setDashboardData({
+          pendingLeaves,
+          approvedLeaves,
+          teamMembers,
+          leaveBalance,
+          leaveData: [],
+          departmentData: [],
+          weeklyAttendanceData: [],
+          monthlyMetricsData: [],
+          payrollDistributionData: []
+        });
+
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800 rounded-lg p-6 text-white">
+          <h2 className="text-2xl font-bold mb-2">{t('dashboard.title')}</h2>
+          <p className="text-blue-100">{t('dashboard.welcome')}, {user.name}!</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[...Array(4)].map((_, i) => (
+            <Card key={i} className="animate-pulse">
+              <CardHeader className="text-center pb-2">
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24 mx-auto"></div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="w-24 h-24 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto"></div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -127,10 +180,9 @@ export const Dashboard = ({ user }: DashboardProps) => {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <CircularProgress value={3} max={20} color="#eab308" label="pending" />
-            <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-2 flex items-center justify-center">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              +2 {t('dashboard.from.last.week')}
+            <CircularProgress value={dashboardData.pendingLeaves} max={20} color="#eab308" label="pending" />
+            <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-2">
+              {dashboardData.pendingLeaves > 0 ? `${dashboardData.pendingLeaves} requests` : 'No pending requests'}
             </p>
           </CardContent>
         </Card>
@@ -142,9 +194,9 @@ export const Dashboard = ({ user }: DashboardProps) => {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <CircularProgress value={12} max={20} color="#22c55e" label="approved" />
+            <CircularProgress value={dashboardData.approvedLeaves} max={20} color="#22c55e" label="approved" />
             <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-2">
-              {t('dashboard.this.month')}
+              {dashboardData.approvedLeaves > 0 ? `${dashboardData.approvedLeaves} approved` : 'No approved leaves'}
             </p>
           </CardContent>
         </Card>
@@ -156,9 +208,9 @@ export const Dashboard = ({ user }: DashboardProps) => {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <CircularProgress value={24} max={30} color="#3b82f6" label="active" />
+            <CircularProgress value={dashboardData.teamMembers} max={Math.max(dashboardData.teamMembers, 10)} color="#3b82f6" label="active" />
             <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-2">
-              {t('dashboard.active.employees')}
+              {dashboardData.teamMembers > 0 ? `${dashboardData.teamMembers} employees` : 'No employees'}
             </p>
           </CardContent>
         </Card>
@@ -170,7 +222,7 @@ export const Dashboard = ({ user }: DashboardProps) => {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            <CircularProgress value={18} max={25} color="#8b5cf6" label="days left" />
+            <CircularProgress value={dashboardData.leaveBalance} max={25} color="#8b5cf6" label="days left" />
             <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-2">
               {t('dashboard.days.remaining')}
             </p>
@@ -190,235 +242,163 @@ export const Dashboard = ({ user }: DashboardProps) => {
             <CardDescription>Overview of leave requests by status</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer
-              config={{
-                pending: { label: "Pending", color: "#eab308" },
-                approved: { label: "Approved", color: "#22c55e" },
-                rejected: { label: "Rejected", color: "#ef4444" },
-                available: { label: "Available", color: "#3b82f6" }
-              }}
-              className="h-64"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={leaveData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={40}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {leaveData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
+            {dashboardData.leaveData.length > 0 ? (
+              <ChartContainer
+                config={{
+                  pending: { label: "Pending", color: "#eab308" },
+                  approved: { label: "Approved", color: "#22c55e" },
+                  rejected: { label: "Rejected", color: "#ef4444" },
+                  available: { label: "Available", color: "#3b82f6" }
+                }}
+                className="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={dashboardData.leaveData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {dashboardData.leaveData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                                         <ChartTooltip content={<ChartTooltipContent />} />
+                     <ChartLegend content={<ChartLegendContent />} />
+                   </PieChart>
+                 </ResponsiveContainer>
+               </ChartContainer>
+             ) : (
+               <NoDataState 
+                 title="No Leave Data" 
+                 description="No leave requests found. Create some leave requests to see the distribution."
+                 icon={Inbox}
+               />
+             )}
           </CardContent>
         </Card>
 
-        {/* Weekly Attendance - Stacked Bar Chart */}
+        {/* Department Distribution */}
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Calendar className="w-5 h-5 text-green-600 dark:text-green-400" />
-              <span>Weekly Attendance</span>
-            </CardTitle>
-            <CardDescription>Daily attendance breakdown</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={{
-                present: { label: "Present", color: "#22c55e" },
-                absent: { label: "Absent", color: "#ef4444" },
-                late: { label: "Late", color: "#eab308" }
-              }}
-              className="h-64"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weeklyAttendanceData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="day" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="present" stackId="a" fill="#22c55e" />
-                  <Bar dataKey="late" stackId="a" fill="#eab308" />
-                  <Bar dataKey="absent" stackId="a" fill="#ef4444" />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        {/* Department Distribution - Regular Pie Chart */}
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Users className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
               <span>Department Distribution</span>
             </CardTitle>
             <CardDescription>Employee count by department</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer
-              config={{
-                engineering: { label: "Engineering", color: "#8b5cf6" },
-                hr: { label: "HR", color: "#06b6d4" },
-                marketing: { label: "Marketing", color: "#f59e0b" },
-                finance: { label: "Finance", color: "#ef4444" }
-              }}
-              className="h-64"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={departmentData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    dataKey="value"
-                  >
-                    {departmentData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        {/* Monthly Metrics - Area Chart */}
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <span>Monthly Performance Metrics</span>
-            </CardTitle>
-            <CardDescription>Productivity, satisfaction, and retention trends</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={{
-                productivity: { label: "Productivity", color: "#3b82f6" },
-                satisfaction: { label: "Satisfaction", color: "#22c55e" },
-                retention: { label: "Retention", color: "#8b5cf6" }
-              }}
-              className="h-64"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={monthlyMetricsData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Area type="monotone" dataKey="productivity" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
-                  <Area type="monotone" dataKey="satisfaction" stackId="2" stroke="#22c55e" fill="#22c55e" fillOpacity={0.6} />
-                  <Area type="monotone" dataKey="retention" stackId="3" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartContainer>
+            {dashboardData.departmentData.length > 0 ? (
+              <ChartContainer
+                config={{
+                  engineering: { label: "Engineering", color: "#8b5cf6" },
+                  hr: { label: "HR", color: "#06b6d4" },
+                  marketing: { label: "Marketing", color: "#f59e0b" },
+                  finance: { label: "Finance", color: "#ef4444" }
+                }}
+                className="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={dashboardData.departmentData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {dashboardData.departmentData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                                         <ChartTooltip content={<ChartTooltipContent />} />
+                     <ChartLegend content={<ChartLegendContent />} />
+                   </PieChart>
+                 </ResponsiveContainer>
+               </ChartContainer>
+             ) : (
+               <NoDataState 
+                 title="No Department Data" 
+                 description="No employees found. Add employees to see department distribution."
+                 icon={Users}
+               />
+             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Payroll Distribution - Horizontal Progress */}
-      <Card className="hover:shadow-lg transition-shadow">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <BarChart3 className="w-5 h-5 text-green-600 dark:text-green-400" />
-            <span>Payroll Distribution by Salary Range</span>
-          </CardTitle>
-          <CardDescription>Employee distribution across salary brackets</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-            {payrollDistributionData.map((range, index) => {
-              const total = payrollDistributionData.reduce((sum, item) => sum + item.count, 0);
-              const percentage = (range.count / total) * 100;
-              return (
-                <div key={index}>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="font-medium">{range.range}</span>
-                    <span className="text-sm text-gray-600">
-                      {range.count} employees ({percentage.toFixed(1)}%)
-                    </span>
-                  </div>
-                  <Progress value={percentage} className="h-3" style={{
-                    ['--progress-background' as any]: range.color
-                  }} />
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Additional Charts */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Weekly Attendance */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <span>Weekly Attendance</span>
+            </CardTitle>
+            <CardDescription>Attendance trends for the current week</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {dashboardData.weeklyAttendanceData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={dashboardData.weeklyAttendanceData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="day" />
+                  <YAxis />
+                  <ChartTooltip />
+                  <Bar dataKey="present" fill="#22c55e" name="Present" />
+                  <Bar dataKey="absent" fill="#ef4444" name="Absent" />
+                  <Bar dataKey="late" fill="#f59e0b" name="Late" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <NoDataState 
+                title="No Attendance Data" 
+                description="No attendance records found. Attendance data will appear here once employees start clocking in."
+                icon={Clock}
+              />
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Recent Activity */}
-      <Card className="hover:shadow-lg transition-shadow">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Activity className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <span>{t('dashboard.recent.activity')}</span>
-          </CardTitle>
-          <CardDescription>{t('dashboard.latest.updates')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center space-x-4 p-3 bg-green-50 dark:bg-green-950 rounded-lg">
-              <CheckCircle className="w-5 h-5 text-green-500" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {t('dashboard.leave.approved')}
-                </p>
-                <p className="text-xs text-gray-600 dark:text-gray-400">
-                  Sarah Johnson's annual leave for next week
-                </p>
-              </div>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                2 {t('dashboard.hours.ago')}
-              </span>
-            </div>
-            <div className="flex items-center space-x-4 p-3 bg-yellow-50 dark:bg-yellow-950 rounded-lg">
-              <Clock className="w-5 h-5 text-yellow-500" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {t('dashboard.new.request')}
-                </p>
-                <p className="text-xs text-gray-600 dark:text-gray-400">
-                  Mike Chen submitted sick leave request
-                </p>
-              </div>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                4 {t('dashboard.hours.ago')}
-              </span>
-            </div>
-            <div className="flex items-center space-x-4 p-3 bg-red-50 dark:bg-red-950 rounded-lg">
-              <XCircle className="w-5 h-5 text-red-500" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {t('dashboard.leave.declined')}
-                </p>
-                <p className="text-xs text-gray-600 dark:text-gray-400">
-                  Insufficient leave balance
-                </p>
-              </div>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                1 {t('dashboard.day.ago')}
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        {/* Monthly Metrics */}
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <BarChart3 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <span>Monthly Metrics</span>
+            </CardTitle>
+            <CardDescription>Productivity and satisfaction trends</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {dashboardData.monthlyMetricsData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={dashboardData.monthlyMetricsData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <ChartTooltip />
+                  <Line type="monotone" dataKey="productivity" stroke="#3b82f6" name="Productivity" />
+                  <Line type="monotone" dataKey="satisfaction" stroke="#22c55e" name="Satisfaction" />
+                  <Line type="monotone" dataKey="retention" stroke="#8b5cf6" name="Retention" />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <NoDataState 
+                title="No Metrics Data" 
+                description="No metrics data available. Metrics will be calculated as the system collects more data."
+                icon={BarChart3}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

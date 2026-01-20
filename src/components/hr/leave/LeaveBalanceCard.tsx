@@ -34,7 +34,7 @@ export const LeaveBalanceCard = ({ leaveTypes }: LeaveBalanceCardProps) => {
                 label={leaveType.name}
               />
               <div className="text-center mt-2">
-                <p className="text-xs text-gray-500">{leaveType.used}/{leaveType.total} days used</p>
+                <p className="text-xs text-gray-500">{leaveType.used.toFixed(1)}/{leaveType.total.toFixed(1)} days used</p>
               </div>
             </div>
           ))}

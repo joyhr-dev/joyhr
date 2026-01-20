@@ -7,7 +7,7 @@ import { AdminSidebar } from "@/components/hr/layout/AdminSidebar";
 import { AdminDashboard } from "@/components/hr/layout/AdminDashboard";
 import { CompanyManagementSettings } from "@/components/hr/settings/sections/CompanyManagementSettings";
 import { AdminManagement } from "@/components/hr/admin/AdminManagement";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useUnifiedAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Company } from "@/types/company";
 
@@ -53,8 +53,8 @@ const AdminApp = () => {
     email: profile?.email || "",
     role: userRole?.role || "employee",
     avatar: profile?.avatar_url || "",
-    department: profile?.department || "General",
-    position: profile?.position || "Employee",
+    department: userRole?.role === 'system_admin' ? "System Administration" : (profile?.department || "General"),
+    position: userRole?.role === 'system_admin' ? "System Administrator" : (profile?.position || "Employee"),
     status: profile?.status || "active",
     lastLogin: "Recently",
     companyId: selectedCompany?.id || null

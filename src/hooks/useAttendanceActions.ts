@@ -19,7 +19,8 @@ export const useAttendanceActions = (
   currentCompany: Company | null,
   location: Location | null,
   locationName: string,
-  handleBiometricAuth: () => Promise<boolean>
+  handleBiometricAuth: () => Promise<boolean>,
+  currentRecord?: AttendanceRecord | null
 ) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,9 +28,8 @@ export const useAttendanceActions = (
   const handleClockIn = async (activity: string, forUserId?: string) => {
     const userIdToClockIn = forUserId || user?.id;
     if (!userIdToClockIn || !currentCompany) return;
-
-    setIsSubmitting(true);
     
+    setIsSubmitting(true);
     const authSuccess = await handleBiometricAuth();
     if (!authSuccess && !forUserId) {
       setIsSubmitting(false);
@@ -63,6 +63,7 @@ export const useAttendanceActions = (
     let recordToClockOut: AttendanceRecord | null = null;
 
     if (forUserId) {
+      // Admin action: fetch the user's current attendance
       const { data, error } = await supabase
         .from('attendance_records')
         .select('*')
@@ -79,16 +80,14 @@ export const useAttendanceActions = (
         return;
       }
       recordToClockOut = data;
+    } else {
+      // Regular user action: use the currentRecord from state
+      recordToClockOut = currentRecord || null;
     }
 
-    if (!recordToClockOut && !forUserId) {
-      toast({ title: 'Action Failed', description: 'Not clocked in.', variant: 'destructive' });
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (forUserId && !recordToClockOut) {
-      toast({ title: 'Action Failed', description: 'User is not clocked in.', variant: 'destructive' });
+    if (!recordToClockOut) {
+      const message = forUserId ? 'User is not clocked in.' : 'Not clocked in.';
+      toast({ title: 'Action Failed', description: message, variant: 'destructive' });
       setIsSubmitting(false);
       return;
     }
@@ -102,7 +101,7 @@ export const useAttendanceActions = (
     const { error } = await supabase
       .from('attendance_records')
       .update({ clock_out_time: new Date().toISOString(), notes: forUserId ? "Clocked out by admin" : recordToClockOut?.notes })
-      .eq('id', recordToClockOut!.id);
+      .eq('id', recordToClockOut.id);
     
     if (error) {
       toast({ title: 'Clock Out Failed', description: error.message, variant: 'destructive' });
@@ -120,6 +119,7 @@ export const useAttendanceActions = (
     let recordToUpdate: AttendanceRecord | null = null;
 
     if (forUserId) {
+      // Admin action: fetch the user's current attendance
       const { data, error } = await supabase
         .from('attendance_records')
         .select('*')
@@ -136,21 +136,19 @@ export const useAttendanceActions = (
         return;
       }
       recordToUpdate = data;
+    } else {
+      // Regular user action: use the currentRecord from state
+      recordToUpdate = currentRecord || null;
     }
     
-    if (!recordToUpdate && !forUserId) {
-      toast({ title: 'Action Failed', description: 'Not clocked in.', variant: 'destructive' });
+    if (!recordToUpdate) {
+      const message = forUserId ? 'User is not clocked in.' : 'Not clocked in.';
+      toast({ title: 'Action Failed', description: message, variant: 'destructive' });
       setIsSubmitting(false);
       return;
     }
 
-    if (forUserId && !recordToUpdate) {
-      toast({ title: 'Action Failed', description: 'User is not clocked in.', variant: 'destructive' });
-      setIsSubmitting(false);
-      return;
-    }
-
-    const isOnBreak = !!(recordToUpdate!.break_start_time && !recordToUpdate!.break_end_time);
+    const isOnBreak = !!(recordToUpdate.break_start_time && !recordToUpdate.break_end_time);
 
     const updateData = isOnBreak 
       ? { break_end_time: new Date().toISOString() }
@@ -159,7 +157,7 @@ export const useAttendanceActions = (
     const { data, error } = await supabase
       .from('attendance_records')
       .update(updateData)
-      .eq('id', recordToUpdate!.id)
+      .eq('id', recordToUpdate.id)
       .select()
       .single();
 

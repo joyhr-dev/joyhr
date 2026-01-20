@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useUnifiedAuth";
+import { DEV_MODE } from "@/config/dev.config";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 
@@ -18,6 +20,7 @@ const Auth = () => {
   const [lastName, setLastName] = useState("");
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { signIn } = useAuth();
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,12 +46,20 @@ const Auth = () => {
           description: "Please check your email to verify your account.",
         });
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        // In dev mode, use unified auth which supports dev login
+        if (DEV_MODE) {
+          const result = await signIn(email, password);
+          if (result && result.error) {
+            throw new Error(result.error.message || 'Sign in failed');
+          }
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
 
-        if (error) throw error;
+          if (error) throw error;
+        }
 
         navigate('/app');
       }
@@ -72,7 +83,7 @@ const Auth = () => {
               {isSignUp ? "Create Account" : "Welcome Back"}
             </CardTitle>
             <CardDescription className="text-center">
-              {isSignUp ? "Sign up to get started" : "Sign in to your account"}
+              {isSignUp ? "Sign up to get started" : DEV_MODE ? "Dev Mode: Use any email/password" : "Sign in to your account"}
             </CardDescription>
           </CardHeader>
           <CardContent>

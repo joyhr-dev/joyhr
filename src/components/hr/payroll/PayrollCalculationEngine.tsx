@@ -1,15 +1,28 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle, ArrowLeft, Calendar } from 'lucide-react';
+import { Calculator, Users, TrendingUp, AlertCircle, CheckCircle, ArrowLeft, ArrowRight, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePayrollData } from '@/hooks/usePayrollData';
 import { Employee, AllowanceType, PayrollEntry } from '@/types/payroll';
 import { EmployeePayrollForm } from './components/EmployeePayrollForm';
 import { PayrollMTDCalculator } from './PayrollMTDCalculator';
+import { UnifiedPayrollInput } from './UnifiedPayrollInput';
+import { MasterDetailPayrollInput } from './MasterDetailPayrollInput';
+import { PayrollProgressBar } from './PayrollProgressBar';
+
+export interface AdditionalPaymentsData {
+  [employeeId: string]: {
+    incentives?: number;
+    overtime?: number;
+    overtimeEntries?: Array<{ id: string; hours: number; factor: number; amount: number }>;
+    additionalSalary?: number;
+    bonus?: number;
+  };
+}
 
 interface PayrollCalculationEngineProps {
   employees: Employee[];
@@ -17,6 +30,12 @@ interface PayrollCalculationEngineProps {
   payrollEndDate?: string;
   selectedPayrollMonth: number;
   selectedPayrollYear: number;
+  payrollOptions?: {
+    includeIncentives: boolean;
+    includeOvertime: boolean;
+    includeAdditionalSalary: boolean;
+    includeBonus: boolean;
+  };
   onCalculationComplete: (entries: PayrollEntry[]) => void;
 }
 
@@ -26,12 +45,14 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
   payrollEndDate,
   selectedPayrollMonth,
   selectedPayrollYear,
+  payrollOptions,
   onCalculationComplete
 }) => {
-  const [currentStep, setCurrentStep] = useState<'data-entry' | 'mtd-calculation' | 'final-calculation'>('data-entry');
+  const [currentStep, setCurrentStep] = useState<'unified-input' | 'mtd-calculation' | 'final-calculation'>('unified-input');
   const [useEnhancedEpfForBonus, setUseEnhancedEpfForBonus] = useState(false);
 
   const [mtdResults, setMtdResults] = useState<any[]>([]);
+  const [unifiedPayrollData, setUnifiedPayrollData] = useState<AdditionalPaymentsData>({});
   const [isDataEntryComplete, setIsDataEntryComplete] = useState(false);
   const [isMtdCalculationComplete, setIsMtdCalculationComplete] = useState(false);
   
@@ -57,11 +78,34 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     }
   }, [employees, employeeData.length, initializeEmployeeData]);
 
-  const handleDataEntryComplete = useCallback(() => {
-    console.log('📋 Data entry completed, moving to MTD calculation');
+  const handleUnifiedInputComplete = (paymentsData: AdditionalPaymentsData) => {
+    console.log('💰 Unified payroll input completed:', paymentsData);
+    setUnifiedPayrollData(paymentsData);
+    
+    // Apply all data to employeeData
+    Object.entries(paymentsData).forEach(([empId, data]) => {
+      if (data.bonus) updateEmployeeField(empId, 'bonus', data.bonus);
+      if (data.overtime) updateEmployeeField(empId, 'overtime_amount', data.overtime);
+      if (data.incentives) updateEmployeeField(empId, 'commission', data.incentives); // Map incentives to commission
+      
+      // Apply allowances
+      if (data.allowances) {
+        Object.entries(data.allowances).forEach(([type, value]) => {
+          updateEmployeeAllowance(empId, type, value as number);
+        });
+      }
+      
+      // Apply deductions
+      if (data.deductions) {
+        Object.entries(data.deductions).forEach(([type, value]) => {
+          updateEmployeeDeduction(empId, type, value as number);
+        });
+      }
+    });
+    
     setIsDataEntryComplete(true);
     setCurrentStep('mtd-calculation');
-  }, []);
+  };
 
   const handleMTDCalculationComplete = useCallback((results: any[]) => {
     console.log('💰 MTD calculation completed with', results.length, 'results');
@@ -160,8 +204,8 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     }
   };
 
-  const handleBackToDataEntry = () => {
-    setCurrentStep('data-entry');
+  const handleBackToUnifiedInput = () => {
+    setCurrentStep('unified-input');
     setIsDataEntryComplete(false);
   };
 
@@ -170,141 +214,73 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     setIsMtdCalculationComplete(false);
   };
 
-  if (currentStep === 'data-entry') {
+  // Get current step number for progress bar
+  const getCurrentStepNumber = () => {
+    switch (currentStep) {
+      case 'unified-input': return 1;
+      case 'mtd-calculation': return 2;
+      case 'final-calculation': return 3;
+      default: return 1;
+    }
+  };
+
+  // Step 1: Unified Input (Additional Payments + Allowances + Deductions)
+  if (currentStep === 'unified-input') {
     return (
       <div className="space-y-6">
-        
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={1}
+          totalSteps={3}
+          stepLabels={['Payroll Input', 'MTD Calculation', 'Final Review']}
+        />
 
-        {/* Payroll Period Display */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Selected Payroll Period
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-gray-600">
-                <span className="font-medium">Month:</span> {(() => {
-                  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-                  return monthNames[selectedPayrollMonth - 1];
-                })()}
-              </div>
-              <div className="text-sm text-gray-600">
-                <span className="font-medium">Year:</span> {selectedPayrollYear}
-              </div>
-              <div className="text-sm text-gray-600">
-                <span className="font-medium">Months Remaining:</span> {(() => {
-                  // Calculate months remaining based on selected month
-                  if (selectedPayrollYear === 2025) {
-                    if (selectedPayrollMonth === 8) return 4;      // Aug: Sep, Oct, Nov, Dec
-                    if (selectedPayrollMonth === 9) return 3;      // Sep: Oct, Nov, Dec
-                    if (selectedPayrollMonth === 10) return 2;     // Oct: Nov, Dec
-                    if (selectedPayrollMonth === 11) return 1;     // Nov: Dec
-                    if (selectedPayrollMonth === 12) return 0;     // Dec: No months left
-                  }
-                  // For other years, calculate dynamically
-                  return Math.max(0, 12 - selectedPayrollMonth);
-                })()}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calculator className="h-5 w-5" />
-              Payroll Data Entry
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Enter payroll details for each employee. Tax settings are automatically loaded from permanent employee records.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
-                    {employees.length} employees
-                  </span>
-                </div>
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" />
-                  Tax settings from employee records
-                </Badge>
-                {payrollEndDate && (
-                  <Badge variant="outline" className="text-xs">
-                    Period ends: {payrollEndDate}
-                  </Badge>
-                )}
-              </div>
-              <Button 
-                onClick={handleDataEntryComplete}
-                disabled={employeeData.length === 0}
-              >
-                Continue to MTD Calculation
-              </Button>
-            </div>
-            
-            <div className="space-y-4">
-              {employeeData.map((data) => (
-                <EmployeePayrollForm
-                  key={data.employee.id}
-                  employee={data.employee}
-                  allowanceTypes={allowanceTypes}
-                  commission={data.commission}
-                  bonus={data.bonus}
-                  overtimeAmount={data.overtime_amount}
-                  allowances={data.allowances}
-                  deductions={data.deductions}
-                  additionalIncome={data.additional_income}
-                  onCommissionChange={(value) => updateEmployeeField(data.employee.id, 'commission', value)}
-                  onBonusChange={(value) => updateEmployeeField(data.employee.id, 'bonus', value)}
-                  onOvertimeChange={(value) => updateEmployeeField(data.employee.id, 'overtime_amount', value)}
-                  onAllowanceChange={(type, value) => updateEmployeeAllowance(data.employee.id, type, value)}
-                  onDeductionChange={(type, value) => updateEmployeeDeduction(data.employee.id, type, value)}
-                  onAdditionalIncomeChange={(income) => updateEmployeeAdditionalIncome(data.employee.id, income)}
-                />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <MasterDetailPayrollInput
+          employees={employees}
+          payrollOptions={payrollOptions || {
+            includeIncentives: true,
+            includeOvertime: true,
+            includeAdditionalSalary: true,
+            includeBonus: true,
+            includeClaims: true,
+            includeAllowances: true,
+            includeLeave: true,
+            includeDeductions: true
+          }}
+          allowanceTypes={allowanceTypes}
+          payrollMonth={selectedPayrollMonth}
+          payrollYear={selectedPayrollYear}
+          onComplete={handleUnifiedInputComplete}
+          onBack={() => {}} // Handled by parent
+        />
       </div>
     );
   }
 
+  // Old data-entry step removed - now using unified input
+
+  // Step 2: MTD Calculation
   if (currentStep === 'mtd-calculation') {
     return (
       <div className="space-y-6">
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={2}
+          totalSteps={3}
+          stepLabels={['Payroll Input', 'MTD Calculation', 'Final Review']}
+        />
+
+        {/* MTD Calculation Content */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calculator className="h-5 w-5" />
-              Enhanced MTD Calculation
+              <Calculator className="h-5 w-5 text-blue-600" />
+              Monthly Tax Deduction (MTD)
             </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Calculate comprehensive MTD using payroll period-based months remaining and employee tax settings.
-            </p>
+            <CardDescription>
+              Calculate MTD using the enhanced Python calculation engine
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between mb-4">
-              <Button variant="outline" onClick={handleBackToDataEntry}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Data Entry
-              </Button>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-sm">
-                  Period ends: {payrollEndDate}
-                </Badge>
-                <div className="text-sm text-muted-foreground">
-                  Using payroll period for accurate calculation
-                </div>
-              </div>
-            </div>
-          </CardContent>
         </Card>
 
         <PayrollMTDCalculator
@@ -316,34 +292,28 @@ export const PayrollCalculationEngine: React.FC<PayrollCalculationEngineProps> =
     );
   }
 
+  // Step 3: Final Calculation
   if (currentStep === 'final-calculation') {
     return (
       <div className="space-y-6">
+        {/* Progress Bar */}
+        <PayrollProgressBar
+          currentStep={3}
+          totalSteps={3}
+          stepLabels={['Payroll Input', 'MTD Calculation', 'Final Review']}
+        />
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Calculator className="h-5 w-5" />
-              Final Payroll Calculation
+              Complete Payroll Processing
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Complete the payroll calculation with MTD results from Python server integrated.
+              Finalize payroll with all calculations and MTD results integrated.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={handleBackToMTD}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to MTD Calculation
-              </Button>
-              <div className="flex items-center gap-4">
-                <Badge variant="secondary">
-                  {employees.length} employees
-                </Badge>
-                <Badge variant="secondary">
-                  {mtdResults.length} MTD calculations
-                </Badge>
-              </div>
-            </div>
 
             <Separator />
 

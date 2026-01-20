@@ -31,12 +31,21 @@ export const useCurrentUserAttendance = (user: User | null, currentCompany: Comp
             .maybeSingle();
 
         if (error) {
-            toast({ title: 'Error', description: "Failed to fetch attendance status.", variant: 'destructive' });
             console.error("Fetch attendance error:", error);
+            console.error("Error details:", { 
+                message: error.message, 
+                details: error.details, 
+                hint: error.hint,
+                code: error.code 
+            });
+            // Only show toast for non-404 errors (404 means no active attendance, which is normal)
+            if (error.code !== 'PGRST116') {
+                toast({ title: 'Error', description: `Failed to fetch attendance status: ${error.message}`, variant: 'destructive' });
+            }
         }
         setCurrentRecord(data);
         setIsLoading(false);
-    }, [user, currentCompany, toast]);
+    }, [user?.id, currentCompany?.id]);
 
     useEffect(() => {
         fetchCurrentAttendance();

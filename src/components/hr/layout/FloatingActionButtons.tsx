@@ -47,7 +47,7 @@ export const FloatingActionButtons = ({
       label: "Add Employee",
       action: onAddEmployee,
       color: "bg-blue-500 hover:bg-blue-600",
-      show: user.role === 'company_admin' || user.role === 'hr_admin'
+      show: user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin'
     },
     {
       icon: Calendar,
@@ -68,7 +68,7 @@ export const FloatingActionButtons = ({
       label: "Quick Payroll",
       action: onQuickPayroll,
       color: "bg-orange-500 hover:bg-orange-600",
-      show: user.role === 'company_admin' || user.role === 'hr_admin'
+      show: user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin'
     }
   ];
 

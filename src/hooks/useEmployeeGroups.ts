@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useUnifiedAuth";
 
 export interface EmployeeGroup {
   id: string;
@@ -22,7 +23,7 @@ export interface GroupStats {
   recentlyUpdated: number;
 }
 
-export const useEmployeeGroups = () => {
+export const useEmployeeGroups = (companyId: string) => {
   const [groups, setGroups] = useState<EmployeeGroup[]>([]);
   const [stats, setStats] = useState<GroupStats>({
     totalGroups: 0,
@@ -33,45 +34,65 @@ export const useEmployeeGroups = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth(); // Use unified auth hook instead of supabase.auth
+
+  // Early return if no company ID
+  if (!companyId) {
+    return {
+      groups: [],
+      stats: { totalGroups: 0, totalMembers: 0, groupsWithCustomPolicies: 0, recentlyUpdated: 0 },
+      isLoading: false,
+      error: "Company ID is required",
+      refreshGroups: () => {},
+      createGroup: async () => { throw new Error("Company ID is required"); },
+      updateGroup: async () => { throw new Error("Company ID is required"); },
+      deleteGroup: async () => { throw new Error("Company ID is required"); }
+    };
+  }
 
   const fetchGroups = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
 
-      // Check user authentication
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      // Check if user exists (from dev or prod auth)
       if (!user) {
-        throw new Error("User not authenticated");
+        setIsLoading(false);
+        setError("User not authenticated");
+        return;
       }
 
-      // Get user's company
-      const { data: userCompanies, error: companiesError } = await supabase
-        .from('company_users')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .single();
-
-      if (companiesError || !userCompanies) {
-        throw new Error("Company not found");
+      // Use the provided company ID instead of fetching it
+      if (!companyId) {
+        throw new Error("Company ID is required");
       }
 
-      // Fetch groups with member count and policy information
+      // Check if the employee_groups table exists by trying a simple query
       const { data: groupsData, error: groupsError } = await supabase
         .from('employee_groups')
-        .select(`
-          *,
-          employee_group_members!inner(count),
-          employee_group_policies!inner(policy_type, policy_inheritance)
-        `)
-        .eq('company_id', userCompanies.company_id);
+        .select('*')
+        .eq('company_id', companyId)
+        .limit(1);
 
       if (groupsError) {
+        // If table doesn't exist, return empty results
+        if (groupsError.code === '42P01') { // undefined_table
+          console.warn('employee_groups table does not exist yet');
+          return {
+            groups: [],
+            stats: { totalGroups: 0, totalMembers: 0, groupsWithCustomPolicies: 0, recentlyUpdated: 0 },
+            isLoading: false,
+            error: null,
+            refreshGroups: () => {},
+            createGroup: async () => { throw new Error("Groups feature not yet available"); },
+            updateGroup: async () => { throw new Error("Groups feature not yet available"); },
+            deleteGroup: async () => { throw new Error("Groups feature not yet available"); }
+          };
+        }
         throw groupsError;
       }
 
-      // Process groups data
+      // For now, return basic groups without complex joins
       const processedGroups: EmployeeGroup[] = (groupsData || []).map((group: any) => ({
         id: group.id,
         company_id: group.company_id,
@@ -81,8 +102,8 @@ export const useEmployeeGroups = () => {
         created_by: group.created_by,
         created_at: group.created_at,
         updated_at: group.updated_at,
-        member_count: group.employee_group_members?.[0]?.count || 0,
-        policy_types: group.employee_group_policies?.map((p: any) => p.policy_type) || []
+        member_count: 0, // Will implement later
+        policy_types: [] // Will implement later
       }));
 
       setGroups(processedGroups);
@@ -111,31 +132,25 @@ export const useEmployeeGroups = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [companyId]);
 
   const createGroup = useCallback(async (groupData: any) => {
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      // Check if user exists (from unified auth)
       if (!user) {
         throw new Error("User not authenticated");
       }
 
-      const { data: userCompanies, error: companiesError } = await supabase
-        .from('company_users')
-        .select('company_id')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .single();
-
-      if (companiesError || !userCompanies) {
-        throw new Error("Company not found");
+      // Use the provided company ID instead of fetching it
+      if (!companyId) {
+        throw new Error("Company ID is required");
       }
 
       // Create the group
       const { data: newGroup, error: groupError } = await supabase
         .from('employee_groups')
         .insert([{
-          company_id: userCompanies.company_id,
+          company_id: companyId,
           name: groupData.name,
           description: groupData.description,
           category: groupData.category,
@@ -184,6 +199,23 @@ export const useEmployeeGroups = () => {
         }
       }
 
+      // Add shift assignment if specified
+      if (groupData.assignedShiftId) {
+        const { error: shiftError } = await supabase
+          .from('employee_group_shifts')
+          .insert({
+            employee_group_id: newGroup.id,
+            shift_id: groupData.assignedShiftId,
+            effective_from: new Date().toISOString().split('T')[0],
+            is_primary: true
+          });
+
+        if (shiftError) {
+          console.error('Error assigning shift:', shiftError);
+          // Don't fail the entire operation if shift assignment fails
+        }
+      }
+
       toast({
         title: "Group Created Successfully",
         description: `${groupData.name} has been created with ${groupData.members?.length || 0} members.`,
@@ -199,7 +231,7 @@ export const useEmployeeGroups = () => {
       });
       throw err;
     }
-  }, [toast]);
+  }, [toast, companyId]);
 
   const updateGroup = useCallback(async (groupId: string, groupData: any) => {
     try {
@@ -287,7 +319,7 @@ export const useEmployeeGroups = () => {
       });
       throw err;
     }
-  }, [toast]);
+  }, [toast, companyId]);
 
   const deleteGroup = useCallback(async (groupId: string) => {
     try {
@@ -336,11 +368,13 @@ export const useEmployeeGroups = () => {
       });
       throw err;
     }
-  }, [toast]);
+  }, [toast, companyId]);
 
   useEffect(() => {
-    fetchGroups();
-  }, [fetchGroups]);
+    if (user && companyId) {
+      fetchGroups();
+    }
+  }, [fetchGroups, companyId, user]);
 
   return {
     groups,

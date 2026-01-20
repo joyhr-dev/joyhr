@@ -1,73 +1,155 @@
-# Welcome to your Lovable project
+# Joy HR - Hybrid Hub
 
-## Project info
+A comprehensive HR management system built with React/TypeScript frontend and Python backend services.
 
-**URL**: https://lovable.dev/projects/17c04cec-5eab-45d6-81e6-22ee98932a85
+## 🏗️ Project Structure
 
-## How can I edit this code?
+```
+joy-hr-hybrid-hub/
+├── frontend/              # React/TypeScript frontend (current codebase)
+│   ├── src/
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── backend/               # Python backend services
+│   ├── payroll/          # Payroll calculation service
+│   └── ocr/              # OCR service for onboarding
+│
+├── shared/               # Shared types and contracts
+│   ├── types/
+│   └── contracts/
+│
+└── supabase/             # Database migrations and functions
+```
 
-There are several ways of editing your application.
+## 🚀 Quick Start
 
-**Use Lovable**
+### Frontend Development
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/17c04cec-5eab-45d6-81e6-22ee98932a85) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+cd frontend  # (or root directory for now)
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The frontend will be available at `http://localhost:8080`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Backend Services (Coming Soon)
 
-**Use GitHub Codespaces**
+**Payroll Service:**
+```bash
+cd backend/payroll
+python -m venv venv
+venv\Scripts\activate  # Windows
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+**OCR Service:**
+```bash
+cd backend/ocr
+python -m venv venv
+venv\Scripts\activate  # Windows
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8001
+```
 
-## What technologies are used for this project?
+## 📋 Features
 
-This project is built with:
+### Current Features
+- ✅ Employee Management
+- ✅ Attendance Tracking
+- ✅ Leave Management
+- ✅ Payroll Processing
+- ✅ Reports & Analytics
+- ✅ Company Settings
+- ✅ Multi-tenant Support
+- ✅ Development Mode
 
-- Vite
+### Planned Features
+- 🔄 Python Payroll Calculation Service
+- 🔄 OCR Document Processing for Onboarding
+- 🔄 Advanced Reporting
+- 🔄 Mobile App
+
+## 🛠️ Technology Stack
+
+**Frontend:**
+- React 18
 - TypeScript
-- React
-- shadcn-ui
+- Vite
 - Tailwind CSS
+- Shadcn UI
+- React Query
+- Supabase Client
 
-## How can I deploy this project?
+**Backend:**
+- Python (FastAPI)
+- Supabase (PostgreSQL)
 
-Simply open [Lovable](https://lovable.dev/projects/17c04cec-5eab-45d6-81e6-22ee98932a85) and click on Share -> Publish.
+**DevOps:**
+- Git/GitHub
+- Docker (planned)
+- CI/CD (planned)
 
-## Can I connect a custom domain to my Lovable project?
+## 📝 Development
 
-Yes, you can!
+### Git Workflow
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```bash
+# Create feature branch
+git checkout -b feature/your-feature-name
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+# Make changes and commit
+git add .
+git commit -m "feat: your feature description"
+
+# Push to remote
+git push origin feature/your-feature-name
+```
+
+### Commit Message Format
+
+- `feat:` - New feature
+- `fix:` - Bug fix
+- `docs:` - Documentation
+- `refactor:` - Code refactoring
+- `chore:` - Maintenance tasks
+
+## 🔐 Environment Variables
+
+Create `.env` file in root:
+
+```env
+VITE_PAYROLL_API_URL=http://localhost:8000
+VITE_OCR_API_URL=http://localhost:8001
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_key
+```
+
+## 📚 Documentation
+
+- [Development Mode Guide](./DEV_MODE_QUICK_START.md)
+- [Complete Implementation Summary](./COMPLETE_IMPLEMENTATION_SUMMARY.md)
+- [Leave Management](./LEAVE_MANAGEMENT_README.md)
+- [Shifts & Holidays](./SHIFTS_AND_HOLIDAYS_COMPLETE.md)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'feat: Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is proprietary software.
+
+## 👥 Team
+
+- **joyhr-dev** - Development Team
+
+---
+
+**Repository:** [https://github.com/joyhr-dev/joyhr](https://github.com/joyhr-dev/joyhr)

@@ -65,6 +65,7 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [approverEmployees, setApproverEmployees] = useState<any[]>([]);
   const [newUser, setNewUser] = useState({
     first_name: "",
     last_name: "",
@@ -133,6 +134,96 @@ export const UserManagement = ({ user }: UserManagementProps) => {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  // Fetch employees for approver management
+  const fetchApproverEmployees = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('employees')
+        .select('id, full_name, email, department, position, manager_id, is_approver, approver_level')
+        .order('full_name');
+
+      if (error) {
+        console.error('Error fetching employees for approvers:', error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch employees for approver management",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setApproverEmployees(data || []);
+    } catch (err) {
+      console.error('Error in fetchApproverEmployees:', err);
+      toast({
+        title: "Error",
+        description: "Failed to fetch employees for approver management",
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchApproverEmployees();
+  }, []);
+
+  const handleApproverToggle = async (empId: string, isApprover: boolean) => {
+    const { error } = await supabase
+      .from('employees')
+      .update({ is_approver: isApprover })
+      .eq('id', empId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update approver flag",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setApproverEmployees(prev => prev.map(emp => emp.id === empId ? { ...emp, is_approver: isApprover } : emp));
+    toast({ title: "Updated", description: "Approver flag saved." });
+  };
+
+  const handleApproverLevelChange = async (empId: string, level: string) => {
+    const { error } = await supabase
+      .from('employees')
+      .update({ approver_level: level })
+      .eq('id', empId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update approver level",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setApproverEmployees(prev => prev.map(emp => emp.id === empId ? { ...emp, approver_level: level } : emp));
+    toast({ title: "Updated", description: "Approver level saved." });
+  };
+
+  const handleManagerChange = async (empId: string, managerId: string | null) => {
+    const { error } = await supabase
+      .from('employees')
+      .update({ manager_id: managerId })
+      .eq('id', empId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update manager",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setApproverEmployees(prev => prev.map(emp => emp.id === empId ? { ...emp, manager_id: managerId } : emp));
+    toast({ title: "Updated", description: "Manager saved." });
+  };
 
   const getRoleIcon = (role: string) => {
     switch (role) {
@@ -708,6 +799,84 @@ export const UserManagement = ({ user }: UserManagementProps) => {
                     </CardContent>
                   </Card>
                 </div>
+
+                {/* Approver Management */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Approver Management (Hybrid)</CardTitle>
+                    <CardDescription>Set managers, approver flags, and levels</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <div className="grid grid-cols-6 gap-4 text-sm font-medium text-gray-600 px-2 pb-3">
+                        <div>Name</div>
+                        <div>Department</div>
+                        <div>Manager</div>
+                        <div>Approver</div>
+                        <div>Level</div>
+                        <div>Position</div>
+                      </div>
+                      <div className="divide-y">
+                        {approverEmployees.map(emp => (
+                          <div key={emp.id} className="grid grid-cols-6 gap-4 items-center py-3 px-2">
+                            <div className="flex flex-col">
+                              <span className="font-medium">{emp.full_name || 'Unknown'}</span>
+                              <span className="text-xs text-gray-500">{emp.email}</span>
+                            </div>
+                            <div className="text-sm text-gray-700">{emp.department || '—'}</div>
+                            <div>
+                              <Select
+                                value={emp.manager_id || ''}
+                                onValueChange={(value) => handleManagerChange(emp.id, value || null)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select manager" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="">None</SelectItem>
+                                  {approverEmployees
+                                    .filter(m => m.id !== emp.id)
+                                    .map(m => (
+                                      <SelectItem key={m.id} value={m.id}>
+                                        {m.full_name}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={!!emp.is_approver}
+                                onCheckedChange={(checked) => handleApproverToggle(emp.id, checked)}
+                              />
+                              <span className="text-sm">{emp.is_approver ? 'Yes' : 'No'}</span>
+                            </div>
+                            <div>
+                              <Select
+                                value={emp.approver_level || 'none'}
+                                onValueChange={(value) => handleApproverLevelChange(emp.id, value)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select level" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">None</SelectItem>
+                                  <SelectItem value="team">Team</SelectItem>
+                                  <SelectItem value="department">Department</SelectItem>
+                                  <SelectItem value="company">Company</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="text-sm text-gray-700">{emp.position || '—'}</div>
+                          </div>
+                        ))}
+                        {approverEmployees.length === 0 && (
+                          <div className="text-sm text-gray-500 py-4 px-2">No employees found.</div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </TabsContent>
 

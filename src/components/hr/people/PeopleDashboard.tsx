@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { useEmployeeData } from "@/hooks/useEmployeeData";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useUnifiedAuth";
 import { QuickActions } from "./QuickActions";
 import { CircularMetricsGrid } from "./CircularMetricsGrid";
 import { ChartsGrid } from "./ChartsGrid";
@@ -24,22 +24,15 @@ interface PeopleDashboardProps {
   onAddEmployee: () => void;
 }
 
-// Enhanced chart data (kept as mock for now since these require historical data)
-const hiringTrendData = [
-  { month: 'Jan', hires: 3, departures: 1, net: 2 },
-  { month: 'Feb', hires: 2, departures: 0, net: 2 },
-  { month: 'Mar', hires: 4, departures: 1, net: 3 },
-  { month: 'Apr', hires: 1, departures: 2, net: -1 },
-  { month: 'May', hires: 3, departures: 0, net: 3 },
-  { month: 'Jun', hires: 2, departures: 1, net: 1 }
-];
+// Empty hiring trend data - will be populated when we have historical data
+const hiringTrendData: any[] = [];
 
 export const PeopleDashboard = ({ user, onAddEmployee }: PeopleDashboardProps) => {
   const { employees, stats, isLoading, error, refreshEmployees } = useEmployeeData();
   const { userRole } = useAuth();
 
   // Check if user is admin
-  const isAdmin = userRole?.role === 'company_admin' || userRole?.role === 'hr_admin';
+  const isAdmin = userRole?.role === 'company_admin' || userRole?.role === 'hr_admin' || userRole?.role === 'system_admin';
 
   // Generate department growth data from real data
   const departmentGrowthData = stats.departmentData.map(dept => ({

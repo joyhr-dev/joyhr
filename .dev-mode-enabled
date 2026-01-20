@@ -1,0 +1,22 @@
+🚀 DEVELOPMENT MODE IS ACTIVE
+
+This file indicates that the Joy HR app is currently running in Development Mode.
+
+Current Status:
+- DEV_MODE: ENABLED
+- Auto-login: Active
+- User Switching: Available
+- Mock Data: Active
+
+To disable: Set DEV_MODE = false in src/config/dev.config.ts
+
+Quick Reference:
+- Quick Start: DEV_MODE_QUICK_START.md
+- Full Guide: DEVELOPMENT_MODE_GUIDE.md
+- Implementation: DEV_MODE_IMPLEMENTATION_SUMMARY.md
+
+
+
+
+
+

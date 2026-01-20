@@ -9,7 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, Plus, X, Users, Settings, Clock, Calendar, DollarSign } from "lucide-react";
+import { useCompanyData } from "@/hooks/useCompanyData";
+import { supabase } from "@/integrations/supabase/client";
+import { Search, Plus, X, Users, Settings, Clock, Calendar, DollarSign, Repeat } from "lucide-react";
 import type { Employee } from "@/types/employee";
 
 interface Group {
@@ -24,6 +26,7 @@ interface Group {
     workingHours: PolicyConfig;
     payroll: PolicyConfig;
   };
+  assignedShiftId?: string;
 }
 
 interface PolicyConfig {
@@ -53,6 +56,17 @@ const POLICY_TYPES = [
   { key: 'payroll', label: 'Payroll Policy', icon: DollarSign, description: 'Salary structure, allowances, and deductions' }
 ];
 
+interface WorkShift {
+  id: string;
+  name: string;
+  shift_type: string;
+  start_time: string;
+  end_time: string;
+  hours_per_week: number;
+  color: string;
+  is_active: boolean;
+}
+
 export const GroupModal = ({ group, employees, onSave, onClose }: GroupModalProps) => {
   const [formData, setFormData] = useState<Group>({
     name: '',
@@ -64,17 +78,43 @@ export const GroupModal = ({ group, employees, onSave, onClose }: GroupModalProp
       attendance: { inheritance: 'global' },
       workingHours: { inheritance: 'global' },
       payroll: { inheritance: 'global' }
-    }
+    },
+    assignedShiftId: undefined,
   });
 
   const [searchTerm, setSearchTerm] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [availableShifts, setAvailableShifts] = useState<WorkShift[]>([]);
+  const { currentCompany } = useCompanyData();
 
   useEffect(() => {
     if (group) {
       setFormData(group);
     }
   }, [group]);
+
+  useEffect(() => {
+    if (currentCompany) {
+      fetchAvailableShifts();
+    }
+  }, [currentCompany]);
+
+  const fetchAvailableShifts = async () => {
+    if (!currentCompany) return;
+    try {
+      const { data, error } = await supabase
+        .from('work_shifts')
+        .select('*')
+        .eq('company_id', currentCompany.id)
+        .eq('is_active', true)
+        .order('name');
+      
+      if (error) throw error;
+      setAvailableShifts(data || []);
+    } catch (error) {
+      console.error('Error fetching shifts:', error);
+    }
+  };
 
   const handleSave = async () => {
     if (!formData.name.trim()) {
@@ -385,6 +425,76 @@ export const GroupModal = ({ group, employees, onSave, onClose }: GroupModalProp
                       </div>
                     );
                   })}
+
+                  {/* Work Shift Assignment - Added to Policies Tab */}
+                  <div className="border-t pt-6 mt-6">
+                    <div className="flex items-center space-x-2 mb-3">
+                      <Repeat className="w-5 h-5 text-blue-600" />
+                      <Label className="text-base font-semibold">Work Shift Assignment</Label>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-4">
+                      Assign a work shift to all members of this group. Shifts determine working hours and days.
+                    </p>
+                    
+                    <div className="space-y-3">
+                      <Label htmlFor="shift">Assigned Shift</Label>
+                      <Select
+                        value={formData.assignedShiftId || 'none'}
+                        onValueChange={(value) => setFormData({ ...formData, assignedShiftId: value === 'none' ? undefined : value })}
+                      >
+                        <SelectTrigger id="shift">
+                          <SelectValue placeholder="No shift assigned" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No Shift (Use default)</SelectItem>
+                          {availableShifts.map(shift => (
+                            <SelectItem key={shift.id} value={shift.id}>
+                              <div className="flex items-center space-x-2">
+                                <div 
+                                  className="w-3 h-3 rounded" 
+                                  style={{ backgroundColor: shift.color }}
+                                ></div>
+                                <span>{shift.name}</span>
+                                <span className="text-gray-500 text-xs">
+                                  ({shift.start_time.substring(0,5)}-{shift.end_time.substring(0,5)}, {shift.hours_per_week}h/week)
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      
+                      {formData.assignedShiftId && availableShifts.find(s => s.id === formData.assignedShiftId) && (
+                        <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                          {(() => {
+                            const selectedShift = availableShifts.find(s => s.id === formData.assignedShiftId);
+                            return selectedShift ? (
+                              <div className="space-y-1 text-sm">
+                                <p className="font-medium text-blue-900 dark:text-blue-100">
+                                  {selectedShift.name}
+                                </p>
+                                <p className="text-blue-700 dark:text-blue-300">
+                                  Hours: {selectedShift.start_time.substring(0,5)} - {selectedShift.end_time.substring(0,5)}
+                                </p>
+                                <p className="text-blue-700 dark:text-blue-300">
+                                  Weekly Hours: {selectedShift.hours_per_week}h
+                                </p>
+                                <p className="text-blue-700 dark:text-blue-300">
+                                  Type: {selectedShift.shift_type}
+                                </p>
+                              </div>
+                            ) : null;
+                          })()}
+                        </div>
+                      )}
+                      
+                      {availableShifts.length === 0 && (
+                        <p className="text-sm text-gray-500 italic">
+                          No shifts available. Create shifts in Company Settings → Shifts first.
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -395,7 +505,7 @@ export const GroupModal = ({ group, employees, onSave, onClose }: GroupModalProp
                 <CardHeader>
                   <CardTitle>Group Settings</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
                       <Label className="text-sm font-medium">Auto-assign New Employees</Label>

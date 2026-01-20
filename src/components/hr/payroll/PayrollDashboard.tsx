@@ -10,11 +10,14 @@ import {
   Clock,
   CheckCircle,
   AlertTriangle,
-  FileText
+  FileText,
+  Inbox
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell } from "recharts";
 import { AdditionalIncomeDemo } from "./AdditionalIncomeDemo";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
@@ -28,6 +31,14 @@ interface User {
 interface PayrollDashboardProps {
   user: User;
 }
+
+const NoDataState = ({ title, description, icon: Icon }: { title: string; description: string; icon: any }) => (
+  <div className="flex flex-col items-center justify-center h-64 text-center">
+    <Icon className="w-12 h-12 text-gray-400 mb-4" />
+    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">{title}</h3>
+    <p className="text-sm text-gray-500 dark:text-gray-400">{description}</p>
+  </div>
+);
 
 const CircularMetric = ({ value, total, label, color, prefix = "" }: { 
   value: number; 
@@ -79,38 +90,78 @@ const CircularMetric = ({ value, total, label, color, prefix = "" }: {
 };
 
 export const PayrollDashboard = ({ user }: PayrollDashboardProps) => {
-  const canManagePayroll = user.role === 'company_admin' || user.role === 'hr_admin';
+  const canManagePayroll = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
 
-  // Mock payroll data
-  const payrollStats = {
-    totalSalary: 850000,
-    processedPayrolls: 45,
-    pendingPayrolls: 8,
-    totalEmployees: 53,
-    averageSalary: 16037
-  };
+  // Real data state
+  const [payrollStats, setPayrollStats] = useState({
+    totalSalary: 0,
+    processedPayrolls: 0,
+    pendingPayrolls: 0,
+    totalEmployees: 0,
+    averageSalary: 0
+  });
+  const [salaryDistribution, setSalaryDistribution] = useState([]);
+  const [departmentPayroll, setDepartmentPayroll] = useState([]);
+  const [recentPayrolls, setRecentPayrolls] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const salaryDistribution = [
-    { name: 'Below 10k', value: 12, color: '#ef4444' },
-    { name: '10k - 20k', value: 25, color: '#f59e0b' },
-    { name: '20k - 30k', value: 10, color: '#22c55e' },
-    { name: 'Above 30k', value: 6, color: '#3b82f6' }
-  ];
+  useEffect(() => {
+    const fetchPayrollData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch employees for basic stats
+        const { data: employees, error: employeesError } = await supabase
+          .from('employees')
+          .select('*');
 
-  const departmentPayroll = [
-    { name: 'Engineering', value: 320000, color: '#8b5cf6' },
-    { name: 'Sales', value: 180000, color: '#06b6d4' },
-    { name: 'Marketing', value: 140000, color: '#f59e0b' },
-    { name: 'HR', value: 110000, color: '#ef4444' },
-    { name: 'Finance', value: 100000, color: '#22c55e' }
-  ];
+        if (employeesError) {
+          console.error('Error fetching employees:', employeesError);
+        }
 
-  const recentPayrolls = [
-    { id: 1, employee: "John Doe", amount: 15000, status: "processed", date: "2024-03-15" },
-    { id: 2, employee: "Jane Smith", amount: 18500, status: "pending", date: "2024-03-15" },
-    { id: 3, employee: "Mike Chen", amount: 22000, status: "processed", date: "2024-03-14" },
-    { id: 4, employee: "Sarah Wilson", amount: 16800, status: "processed", date: "2024-03-14" }
-  ];
+        // For now, set basic stats from employees
+        const totalEmployees = employees?.length || 0;
+        
+        setPayrollStats({
+          totalSalary: 0, // Will be calculated from payroll data
+          processedPayrolls: 0, // Will be calculated from payroll runs
+          pendingPayrolls: 0,
+          totalEmployees,
+          averageSalary: 0
+        });
+
+        // Empty arrays for now - will be populated when payroll data is available
+        setSalaryDistribution([]);
+        setDepartmentPayroll([]);
+        setRecentPayrolls([]);
+
+      } catch (error) {
+        console.error('Error fetching payroll dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPayrollData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {[...Array(5)].map((_, i) => (
+            <Card key={i} className="p-4 animate-pulse">
+              <div className="w-24 h-24 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto"></div>
+            </Card>
+          ))}
+        </div>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"></div>
+          <div className="h-64 bg-gray-200 dark:bg-gray-700 rounded-lg animate-pulse"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

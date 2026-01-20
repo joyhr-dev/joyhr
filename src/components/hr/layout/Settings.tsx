@@ -14,11 +14,16 @@ import {
   Palette, 
   Globe,
   Save,
-  Camera
+  Camera,
+  LayoutDashboard,
+  ArrowLeft
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useToast } from "@/hooks/use-toast";
+import { AdminDashboard } from "./AdminDashboard";
+import { RoleManagement } from "./RoleManagement";
+import { useNavigate } from "react-router-dom";
 
 interface User {
   id: string;
@@ -28,6 +33,7 @@ interface User {
   avatar: string;
   department: string;
   position: string;
+  companyId: string | null;
 }
 
 interface SettingsProps {
@@ -38,6 +44,10 @@ export const Settings = ({ user }: SettingsProps) => {
   const { t, language, setLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  
+  // Check if user is admin
+  const isAdmin = user.role === 'company_admin' || user.role === 'hr_admin' || user.role === 'system_admin';
   
   const [profileData, setProfileData] = useState({
     name: user.name,
@@ -72,16 +82,40 @@ export const Settings = ({ user }: SettingsProps) => {
   return (
     <div className="space-y-6">
       <div className="bg-gradient-to-r from-gray-600 to-gray-800 dark:from-gray-800 dark:to-gray-900 rounded-lg p-6 text-white">
-        <h2 className="text-2xl font-bold text-white mb-2">{t('settings.title')}</h2>
-        <p className="text-gray-200">{t('settings.description')}</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-white mb-2">{t('settings.title')}</h2>
+            <p className="text-gray-200">{t('settings.description')}</p>
+          </div>
+          <Button 
+            variant="outline" 
+            onClick={() => navigate('/app')}
+            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to App
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className={`grid w-full ${user.role === 'system_admin' ? 'grid-cols-6' : isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
+          {isAdmin && (
+            <TabsTrigger value="admin-dashboard" className="flex items-center space-x-2">
+              <LayoutDashboard className="w-4 h-4" />
+              <span>Admin Dashboard</span>
+            </TabsTrigger>
+          )}
+          {user.role === 'system_admin' && (
+            <TabsTrigger value="role-management" className="flex items-center space-x-2">
+              <Shield className="w-4 h-4" />
+              <span>Role Management</span>
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="profile" className="space-y-6">
@@ -385,6 +419,36 @@ export const Settings = ({ user }: SettingsProps) => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isAdmin && (
+          <TabsContent value="admin-dashboard" className="space-y-6">
+            {/* Admin Dashboard */}
+            <Card className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <LayoutDashboard className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <span>Admin Dashboard</span>
+                </CardTitle>
+                <CardDescription>System administration and management tools</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AdminDashboard 
+                  user={user} 
+                  companies={[]} 
+                  selectedCompany={null} 
+                  onSelectCompany={() => {}} 
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {user.role === 'system_admin' && (
+          <TabsContent value="role-management" className="space-y-6">
+            {/* Role Management */}
+            <RoleManagement user={user} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

@@ -3,6 +3,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LeaveManagement } from "@/components/hr/LeaveManagement";
 import { UserManagement } from "@/components/hr/UserManagement";
 import { PeopleManagement } from "@/components/hr/PeopleManagement";
+import { GroupManagement } from "@/components/hr/GroupManagement";
 import { Dashboard } from "@/components/hr/layout/Dashboard";
 import { CompanySettings } from "@/components/hr/settings/CompanySettings";
 import { AttendanceDashboard } from "@/components/hr/attendance/AttendanceDashboard";
@@ -15,6 +16,9 @@ import { Payslips } from "@/components/hr/payroll/Payslips";
 import { PayrollReports } from "@/components/hr/payroll/PayrollReports";
 import { PayrollSettings } from "@/components/hr/payroll/PayrollSettings";
 import { PayrollSettingsTabs } from "@/components/hr/payroll/PayrollSettingsTabs";
+import { AdminDashboard } from "@/components/hr/layout/AdminDashboard";
+import { SystemAdminDashboard } from "@/components/hr/SystemAdminDashboard";
+import { ReportsAssistant } from "@/components/hr/reports/ReportsAssistant";
 import { AppUser } from "@/types/user";
 import { Company } from "@/types/company";
 
@@ -31,7 +35,8 @@ interface HRAppMainContentProps {
   setLeaveSubTab: (subTab: string) => void;
   companySettingsSubTab: string;
   setCompanySettingsSubTab: (subTab: string) => void;
-  currentCompany: Company;
+  currentCompany: Company | null;
+  isSystemAdmin?: boolean;
 }
 
 export const HRAppMainContent = ({
@@ -47,7 +52,8 @@ export const HRAppMainContent = ({
   setLeaveSubTab,
   companySettingsSubTab,
   setCompanySettingsSubTab,
-  currentCompany
+  currentCompany,
+  isSystemAdmin = false
 }: HRAppMainContentProps) => {
   return (
     <main className="flex-1 p-6">
@@ -59,6 +65,7 @@ export const HRAppMainContent = ({
         <TabsContent value="people" className="mt-0">
           <PeopleManagement 
             user={user} 
+            currentCompany={currentCompany}
             initialSubTab={peopleSubTab}
             onSubTabChange={setPeopleSubTab}
           />
@@ -87,6 +94,17 @@ export const HRAppMainContent = ({
           />
         </TabsContent>
 
+        <TabsContent value="groups" className="mt-0">
+          <GroupManagement 
+            user={user} 
+            currentCompany={currentCompany}
+          />
+        </TabsContent>
+
+        <TabsContent value="reports-assistant" className="mt-0">
+          <ReportsAssistant user={user} />
+        </TabsContent>
+
         {isAdmin && (
           <TabsContent value="users" className="mt-0">
             <UserManagement user={user} />
@@ -99,6 +117,30 @@ export const HRAppMainContent = ({
               user={user} 
               initialSubTab={companySettingsSubTab}
               onSubTabChange={setCompanySettingsSubTab}
+            />
+          </TabsContent>
+        )}
+
+        {/* System Admin specific tabs */}
+        {user.role === 'system_admin' && (
+          <TabsContent value="system-management" className="mt-0">
+            <AdminDashboard 
+              user={user} 
+              companies={[]} 
+              selectedCompany={currentCompany}
+              onSelectCompany={() => {}}
+            />
+          </TabsContent>
+        )}
+
+        {user.role === 'system_admin' && (
+          <TabsContent value="company-management" className="mt-0">
+            <SystemAdminDashboard 
+              user={user} 
+              onCompanyCreated={() => {
+                // This will be handled by the parent component
+                window.location.reload();
+              }}
             />
           </TabsContent>
         )}
