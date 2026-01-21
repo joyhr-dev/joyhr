@@ -5,6 +5,7 @@ import { useEmployees, type EmployeeFormData } from "@/hooks/useEmployees";
 import { useToast } from "@/hooks/use-toast";
 import { useCompanyData } from "@/hooks/useCompanyData";
 import { saveOnboardingApplication, sendInvitationEmail } from "./onboardingService";
+import { AllowanceService } from "@/services/allowance-service";
 
 interface User {
   id: string;
@@ -61,12 +62,41 @@ export const useOnboardingSubmission = ({ user, onEmployeeAdded }: UseOnboarding
         const employeeData = await createEmployee(formData);
         
         if (employeeData && employeeData[0]) {
+          const employeeId = employeeData[0].id;
+          
+          // Save allowances if any are specified
+          if (formData.allowanceEntries && formData.allowanceEntries.length > 0 && currentCompany?.id) {
+            try {
+              const today = new Date().toISOString().split('T')[0];
+              for (const allowance of formData.allowanceEntries) {
+                if (allowance.allowance_type_id && allowance.amount > 0) {
+                  await AllowanceService.addEmployeeAllowance({
+                    employee_id: employeeId,
+                    company_id: currentCompany.id,
+                    allowance_type_id: allowance.allowance_type_id,
+                    amount: allowance.amount,
+                    effective_date: allowance.effective_date || today,
+                    is_active: true
+                  });
+                }
+              }
+            } catch (error) {
+              console.error('Error saving allowances:', error);
+              // Don't fail the entire onboarding if allowances fail
+              toast({
+                title: "Warning",
+                description: "Employee created but some allowances may not have been saved. Please check and add manually if needed.",
+                variant: "destructive",
+              });
+            }
+          }
+          
           // Use the created employee's ID for the invitation
           await sendInvitationEmail(
             formData.email,
             formData.fullName,
             currentCompany.code,
-            employeeData[0].id // Pass the actual employee ID
+            employeeId // Pass the actual employee ID
           );
         } else {
           // Fallback if no employee ID is returned

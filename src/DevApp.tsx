@@ -6,9 +6,10 @@ import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
-import { DevAuthProvider, useDevAuth } from '@/contexts/DevAuthContext';
+import { DevAuthProvider } from '@/contexts/DevAuthContext';
 import { DevCompanyProvider } from '@/contexts/DevCompanyContext';
 import { NotificationsProvider } from '@/contexts/NotificationsContext';
+import { useUnifiedAuth } from '@/hooks/useUnifiedAuth';
 import Index from '@/pages/Index';
 import Auth from '@/pages/Auth';
 import HRApp from '@/pages/HRApp';
@@ -23,7 +24,7 @@ import { DEV_CONFIG } from '@/config/dev.config';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 const DevProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useDevAuth();
+  const { user, loading } = useUnifiedAuth();
   
   // Don't block UI with loading screen - show app immediately if user exists
   // Loading state is only for initial checks, not for blocking the app
@@ -48,7 +49,7 @@ const DevProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const DevRootRoute = () => {
-  const { user } = useDevAuth();
+  const { user } = useUnifiedAuth();
   if (user) return <Navigate to="/app" replace />;
   return <Index />;
 };
@@ -96,4 +97,3 @@ function DevApp() {
 }
 
 export default DevApp;
-

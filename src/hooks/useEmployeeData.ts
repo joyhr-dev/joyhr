@@ -17,7 +17,9 @@ export interface Employee {
   job_title: string;
   department: string;
   start_date: string;
+  end_date?: string | null;
   employment_type: string | null;
+  employment_status?: string | null;
   probation_period: number | null;
   reporting_manager: string | null;
   work_location: string | null;

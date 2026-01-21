@@ -57,19 +57,50 @@ export const PersonalStatusStep = ({ formData, updateFormData }: PersonalStatusS
           </div>
           
           {formData.maritalStatus === 'Married' && (
-            <div>
-              <Label htmlFor="spouseWorking">Spouse Working Status</Label>
-              <div className="flex items-center space-x-2 mt-2">
-                <Switch
-                  id="spouseWorking"
-                  checked={formData.spouseWorking || false}
-                  onCheckedChange={(checked) => updateFormData({ spouseWorking: checked })}
-                />
-                <Label htmlFor="spouseWorking">Spouse is working</Label>
+            <>
+              <div>
+                <Label htmlFor="spouseWorking">Spouse Working Status</Label>
+                <div className="flex items-center space-x-2 mt-2">
+                  <Switch
+                    id="spouseWorking"
+                    checked={formData.spouseWorking || false}
+                    onCheckedChange={(checked) => updateFormData({ spouseWorking: checked })}
+                  />
+                  <Label htmlFor="spouseWorking">Spouse is working</Label>
+                </div>
               </div>
-            </div>
+              
+              <div>
+                <Label htmlFor="spouseDisabled">Spouse Disability Status</Label>
+                <div className="flex items-center space-x-2 mt-2">
+                  <Switch
+                    id="spouseDisabled"
+                    checked={formData.spouseDisabled || false}
+                    onCheckedChange={(checked) => updateFormData({ spouseDisabled: checked })}
+                  />
+                  <Label htmlFor="spouseDisabled">Is your spouse disabled?</Label>
+                </div>
+              </div>
+            </>
           )}
         </div>
+      </div>
+
+      {/* Disability Status Section */}
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Disability Status</h3>
+        
+        <div className="flex items-center space-x-2">
+          <Switch
+            id="isDisabled"
+            checked={formData.isDisabled}
+            onCheckedChange={(checked) => updateFormData({ isDisabled: checked })}
+          />
+          <Label htmlFor="isDisabled">Are you a disabled individual?</Label>
+        </div>
+        <p className="text-xs text-gray-500 ml-8">
+          This information is used for tax relief calculations
+        </p>
       </div>
 
       {/* Children Information Section */}

@@ -33,43 +33,52 @@ const HRApp = () => {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-900">
-      <Sidebar
-        user={user}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        peopleSubTab={peopleSubTab}
-        onPeopleSubTabChange={setPeopleSubTab}
-        companySettingsSubTab={companySettingsSubTab}
-        onCompanySettingsSubTabChange={setCompanySettingsSubTab}
-        leaveSubTab={leaveSubTab}
-        onLeaveSubTabChange={setLeaveSubTab}
-        attendanceSubTab={attendanceSubTab}
-        onAttendanceSubTabChange={setAttendanceSubTab}
-        payrollSubTab={payrollSubTab}
-        onPayrollSubTabChange={setPayrollSubTab}
+    <div className="flex flex-col h-screen overflow-hidden bg-gray-50 dark:bg-gray-900">
+      {/* Header - Full width, spans over sidebar */}
+      <Header 
+        user={user} 
         currentCompany={currentCompany}
         userCompanies={userCompanies}
         onCompanySwitch={handleCompanySwitch}
       />
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Header user={user} />
-        <HRAppMainContent
+      {/* Main container with Sidebar and Content */}
+      <div className="flex flex-1 overflow-hidden">
+        <Sidebar
           user={user}
-          isAdmin={isAdmin}
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          onTabChange={setActiveTab}
           peopleSubTab={peopleSubTab}
-          setPeopleSubTab={setPeopleSubTab}
-          payrollSubTab={payrollSubTab}
-          attendanceSubTab={attendanceSubTab}
-          leaveSubTab={leaveSubTab}
-          setLeaveSubTab={setLeaveSubTab}
+          onPeopleSubTabChange={setPeopleSubTab}
           companySettingsSubTab={companySettingsSubTab}
-          setCompanySettingsSubTab={setCompanySettingsSubTab}
+          onCompanySettingsSubTabChange={setCompanySettingsSubTab}
+          leaveSubTab={leaveSubTab}
+          onLeaveSubTabChange={setLeaveSubTab}
+          attendanceSubTab={attendanceSubTab}
+          onAttendanceSubTabChange={setAttendanceSubTab}
+          payrollSubTab={payrollSubTab}
+          onPayrollSubTabChange={setPayrollSubTab}
           currentCompany={currentCompany}
-          isSystemAdmin={isSystemAdmin}
+          userCompanies={userCompanies}
+          onCompanySwitch={handleCompanySwitch}
         />
+        <div className="flex flex-col flex-1 overflow-y-auto">
+          <HRAppMainContent
+            user={user}
+            isAdmin={isAdmin}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            peopleSubTab={peopleSubTab}
+            setPeopleSubTab={setPeopleSubTab}
+            payrollSubTab={payrollSubTab}
+            attendanceSubTab={attendanceSubTab}
+            leaveSubTab={leaveSubTab}
+            setLeaveSubTab={setLeaveSubTab}
+            companySettingsSubTab={companySettingsSubTab}
+            setCompanySettingsSubTab={setCompanySettingsSubTab}
+            currentCompany={currentCompany}
+            isSystemAdmin={isSystemAdmin}
+          />
+        </div>
       </div>
     </div>
   );

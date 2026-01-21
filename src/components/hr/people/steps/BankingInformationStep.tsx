@@ -40,7 +40,13 @@ export const BankingInformationStep = ({ formData, updateFormData }: BankingInfo
             <Input
               id="bankAccountNumber"
               value={formData.bankAccountNumber}
-              onChange={(e) => updateFormData({ bankAccountNumber: e.target.value })}
+              onChange={(e) => {
+                const value = e.target.value;
+                updateFormData({ 
+                  bankAccountNumber: value,
+                  accountNumber: value // Keep accountNumber in sync for database mapping
+                });
+              }}
               placeholder="Enter bank account number"
             />
           </div>

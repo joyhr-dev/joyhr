@@ -20,6 +20,8 @@ const VALID_EMPLOYEE_COLUMNS = [
   'department',
   'start_date',
   'employment_type',
+  'employment_status',
+  'end_date',
   'probation_period',
   'reporting_manager',
   'work_location',

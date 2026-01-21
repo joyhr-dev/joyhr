@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Company } from '@/types/company';
 import { AttendanceRecord } from '@/types/attendance';
+import { isValidUserIdForDB } from '@/utils/uuid';
 
 interface User {
   id: string;
@@ -19,6 +20,15 @@ export const useCurrentUserAttendance = (user: User | null, currentCompany: Comp
             setIsLoading(false);
             return;
         }
+
+        // Skip database query if user ID is not a valid UUID (e.g., dev mode user IDs)
+        if (!isValidUserIdForDB(user.id)) {
+            console.log('Skipping attendance fetch for non-UUID user ID:', user.id);
+            setCurrentRecord(null);
+            setIsLoading(false);
+            return;
+        }
+
         setIsLoading(true);
         const { data, error } = await supabase
             .from('attendance_records')

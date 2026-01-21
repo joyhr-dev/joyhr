@@ -34,12 +34,14 @@ const initialFormData: EmployeeFormData = {
   epfNumber: "",
   socsoNumber: "",
   incomeTaxNumber: "",
+  taxNumber: "",
   zakatNumber: "",
   isDisabled: false,
   
   // Banking Information
   bankName: "",
   bankAccountNumber: "",
+  accountNumber: "",
   
   // Address Information
   address: "",
@@ -55,12 +57,15 @@ const initialFormData: EmployeeFormData = {
   // HR-only fields (not editable by employee)
   employeeId: "",
   startDate: "",
+  endDate: "",
   employmentType: "Permanent",
+  employmentStatus: "active",
   probationPeriod: "3",
   reportingManager: "",
   workLocation: "",
   basicSalary: "",
-  allowances: ""
+  allowances: "", // Legacy field
+  allowanceEntries: [] // New structured allowance entries
 };
 
 export const useOnboardingForm = () => {

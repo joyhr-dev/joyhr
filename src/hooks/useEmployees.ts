@@ -35,12 +35,14 @@ export interface EmployeeFormData {
   epfNumber: string;
   socsoNumber: string;
   incomeTaxNumber: string;
+  taxNumber?: string; // Alias for incomeTaxNumber for database mapping
   zakatNumber?: string;
   isDisabled: boolean;
   
   // Banking Information
   bankName: string;
   bankAccountNumber: string;
+  accountNumber?: string; // Alias for bankAccountNumber for database mapping
   
   // Address Information
   address?: string;
@@ -56,12 +58,19 @@ export interface EmployeeFormData {
   // HR-only fields (not editable by employee)
   employeeId?: string;
   startDate?: string;
+  endDate?: string;
   employmentType?: string;
+  employmentStatus?: string;
   probationPeriod?: string;
   reportingManager?: string;
   workLocation?: string;
   basicSalary?: string;
-  allowances?: string;
+  allowances?: string; // Legacy field for backward compatibility
+  allowanceEntries?: Array<{
+    allowance_type_id: string;
+    amount: number;
+    effective_date: string;
+  }>; // New field for structured allowance entries
 }
 
 export const useEmployees = () => {
@@ -126,14 +135,16 @@ export const useEmployees = () => {
         job_title: formData.jobTitle,
         department: formData.department,
         start_date: formData.startDate,
+        end_date: formData.endDate || null,
         employment_type: formData.employmentType || 'Permanent',
+        employment_status: formData.employmentStatus || 'active',
         probation_period: formData.probationPeriod ? parseInt(formData.probationPeriod) : 3,
         reporting_manager: formData.reportingManager || null,
         work_location: formData.workLocation || null,
         epf_number: formData.epfNumber || null,
         socso_number: formData.socsoNumber || null,
-        eis_number: formData.eisNumber || null,
-        tax_number: formData.taxNumber || null,
+        eis_number: formData.socsoNumber || null, // EIS is the same as SOCSO
+        tax_number: formData.taxNumber || formData.incomeTaxNumber || null,
         address: formData.address || null,
         city: formData.city || null,
         state: formData.state || null,
@@ -144,17 +155,17 @@ export const useEmployees = () => {
         emergency_contact_relation: formData.emergencyContactRelation || null,
         emergency_contact_phone: formData.emergencyContactPhone || null,
         bank_name: formData.bankName || null,
-        account_number: formData.accountNumber || null,
+        account_number: formData.accountNumber || formData.bankAccountNumber || null,
         basic_salary: formData.basicSalary ? parseFloat(formData.basicSalary) : null,
         allowances: formData.allowances ? parseFloat(formData.allowances) : null,
         created_by: user.id,
         company_id: currentCompany.company_id,
         // Enhanced MTD fields using database column names
         is_married: formData.isMarried || false,
-        spouse_is_working: formData.spouseIsWorking || false,
+        spouse_is_working: formData.spouseIsWorking || formData.spouseWorking || false,
         number_of_children: formData.numberOfChildren || 0,
         is_disabled: formData.isDisabled || false,
-        spouse_is_disabled: formData.spouseIsDisabled || false,
+        spouse_is_disabled: formData.spouseIsDisabled || formData.spouseDisabled || false,
         // Initialize YTD fields
         epf_current_month: 0,
         epf_accumulated_ytd: 0,

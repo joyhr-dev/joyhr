@@ -6,6 +6,7 @@ import { RecentActivityCard } from "./RecentActivityCard";
 import { CurrentStatusOverview } from "./CurrentStatusOverview";
 import { AttendanceClockIn } from "./AttendanceClockIn";
 import { AttendanceHistory } from "./AttendanceHistory";
+import { AttendanceCalendar } from "./AttendanceCalendar";
 import { Company } from "@/types/company";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, TrendingUp, Calendar, BarChart3 } from "lucide-react";
@@ -38,57 +39,100 @@ export const AttendanceDashboard = ({ user, currentCompany }: AttendanceDashboar
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("clock");
 
-  useEffect(() => {
-    const fetchAttendanceData = async () => {
-      if (!currentCompany) {
-        setLoading(false);
-        return;
+  const fetchAttendanceData = async () => {
+    if (!currentCompany) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayStart = today.toISOString();
+      const todayEnd = new Date(today);
+      todayEnd.setHours(23, 59, 59, 999);
+      const todayEndISO = todayEnd.toISOString();
+      
+      // Fetch attendance records for today - includes both user_id and employee_id
+      const { data: attendanceRecords, error: attendanceError } = await supabase
+        .from('attendance_records')
+        .select('*')
+        .eq('company_id', currentCompany.id)
+        .gte('clock_in_time', todayStart)
+        .lte('clock_in_time', todayEndISO);
+
+      if (attendanceError) {
+        console.error('Error fetching attendance records:', attendanceError);
       }
 
-      try {
-        setLoading(true);
-        
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const todayStart = today.toISOString();
-        const todayEnd = new Date(today);
-        todayEnd.setHours(23, 59, 59, 999);
-        const todayEndISO = todayEnd.toISOString();
-        
-        const { data: attendanceRecords, error: attendanceError } = await supabase
-          .from('attendance_records')
-          .select('*')
-          .eq('company_id', currentCompany.id)
-          .gte('clock_in_time', todayStart)
-          .lte('clock_in_time', todayEndISO);
-
-        if (attendanceError) {
-          console.error('Error fetching attendance records:', attendanceError);
+      console.log('Fetched attendance records:', attendanceRecords);
+      
+      // Count unique employees who are present (clocked in today and haven't clocked out)
+      const presentEmployeeIds = new Set<string>();
+      attendanceRecords?.forEach(ar => {
+        if (!ar.clock_out_time) {
+          // Add both user_id and employee_id to the set
+          if (ar.user_id) presentEmployeeIds.add(`user_${ar.user_id}`);
+          if (ar.employee_id) presentEmployeeIds.add(`emp_${ar.employee_id}`);
         }
+      });
+      
+      const present = presentEmployeeIds.size;
+      console.log('Present employees (unique):', present);
+      
+      // Get total number of eligible employees for today
+      const { data: allEmployees } = await supabase
+        .from('employees')
+        .select('id')
+        .eq('company_id', currentCompany.id)
+        .in('employment_status', ['no_user_account', 'probation', 'active', 'permanent']);
 
-        const present = attendanceRecords?.filter(ar => ar.status === 'present').length || 0;
-        const absent = attendanceRecords?.filter(ar => ar.status === 'absent').length || 0;
-        const late = attendanceRecords?.filter(ar => ar.status === 'late').length || 0;
-        const onBreak = attendanceRecords?.filter(ar => ar.status === 'break').length || 0;
+      const totalEmployees = allEmployees?.length || 0;
+      console.log('Total eligible employees:', totalEmployees);
+      const absent = Math.max(0, totalEmployees - present);
+      console.log('Absent employees:', absent);
+      
+      // Calculate late (assuming standard work hours start at 9 AM)
+      const late = attendanceRecords?.filter(ar => {
+        if (ar.clock_out_time) return false;
+        const clockInTime = new Date(ar.clock_in_time);
+        return clockInTime.getHours() > 9 || (clockInTime.getHours() === 9 && clockInTime.getMinutes() > 0);
+      }).length || 0;
+      
+      // Count those on break (have break_start_time but no break_end_time)
+      const onBreak = attendanceRecords?.filter(ar => ar.break_start_time && !ar.break_end_time && !ar.clock_out_time).length || 0;
 
-        setAttendanceStats({
-          present,
-          absent,
-          late,
-          onBreak
-        });
+      setAttendanceStats({
+        present,
+        absent,
+        late,
+        onBreak
+      });
 
-        setRecentActivity([]);
-        setLocations([]);
+      setRecentActivity([]);
+      setLocations([]);
 
-      } catch (error) {
-        console.error('Error fetching attendance dashboard data:', error);
-      } finally {
-        setLoading(false);
-      }
+    } catch (error) {
+      console.error('Error fetching attendance dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAttendanceData();
+
+    // Listen for attendance updates
+    const handleAttendanceUpdate = () => {
+      fetchAttendanceData();
     };
 
-    fetchAttendanceData();
+    window.addEventListener('attendance-updated', handleAttendanceUpdate);
+    return () => {
+      window.removeEventListener('attendance-updated', handleAttendanceUpdate);
+    };
   }, [currentCompany]);
 
   if (loading) {
@@ -161,6 +205,11 @@ export const AttendanceDashboard = ({ user, currentCompany }: AttendanceDashboar
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Monthly Calendar at the bottom */}
+      {currentCompany && (
+        <AttendanceCalendar companyId={currentCompany.id} />
+      )}
     </div>
   );
 };

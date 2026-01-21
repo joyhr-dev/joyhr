@@ -33,6 +33,7 @@ import { NotificationCenter } from "@/components/notifications/NotificationCente
 import { useNotifications } from "@/contexts/NotificationsContext";
 import { useNavigate } from "react-router-dom";
 import { Company, UserCompanyAccess } from "@/types/company";
+import { CompanySelector } from "@/components/hr/company/CompanySelector";
 
 interface User {
   id: string;
@@ -107,78 +108,21 @@ export const Header = ({ user, currentCompany, userCompanies, onCompanySwitch }:
 
   return (
     <>
-      <header className="bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700/50 shadow-sm backdrop-blur-sm relative z-40">
-        <div className="flex items-center justify-between px-6 py-4">
+      <header className="w-full bg-white dark:bg-gray-900 border-b border-gray-200/60 dark:border-gray-700/50 shadow-sm backdrop-blur-sm relative z-40">
+        <div className="w-full grid grid-cols-3 items-center px-6 py-4">
           {/* Left - Company Selection */}
-          {currentCompany && userCompanies && onCompanySwitch && (
-            <div className="flex items-center space-x-3">
-              {currentCompany.logo_url ? (
-                <img 
-                  src={currentCompany.logo_url} 
-                  alt={`${currentCompany.name} logo`}
-                  className="w-8 h-8 rounded-lg object-cover"
-                />
-              ) : (
-                <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                </div>
-              )}
-              
-              {/* Clickable Company Name with Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center space-x-2 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                    <div className="text-left">
-                      <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                        {currentCompany.name}
-                      </h2>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {currentCompany.code}
-                      </p>
-                    </div>
-                    <ChevronDown className="w-4 h-4 text-gray-500" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-2">
-                      <p className="text-sm font-medium leading-none">{currentCompany.name}</p>
-                      <p className="text-xs leading-none text-gray-500 dark:text-gray-400">
-                        {currentCompany.code}
-                      </p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  
-                  {/* Company List */}
-                  {userCompanies.map((userCompany) => {
-                    if (!userCompany.company) return null;
-                    
-                    const isActive = currentCompany.id === userCompany.company.id;
-                    
-                    return (
-                      <DropdownMenuItem
-                        key={userCompany.company.id}
-                        className={`flex items-center justify-between ${isActive ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
-                        onClick={() => onCompanySwitch(userCompany.company!)}
-                      >
-                        <div className="flex flex-col">
-                          <span className="font-medium">{userCompany.company.name}</span>
-                          <span className="text-xs text-gray-500">{userCompany.company.code}</span>
-                        </div>
-                        <Badge className={getRoleBadgeColor(userCompany.role)}>
-                          {formatRoleName(userCompany.role)}
-                        </Badge>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
+          <div className="flex items-center justify-start">
+            {currentCompany && userCompanies && onCompanySwitch && (
+              <CompanySelector
+                currentCompany={currentCompany}
+                userCompanies={userCompanies}
+                onCompanySwitch={onCompanySwitch}
+              />
+            )}
+          </div>
 
           {/* Center - Branding (Clickable to go home) */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-center">
             <Button 
               variant="ghost" 
               className="flex items-center space-x-4 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
@@ -189,7 +133,7 @@ export const Header = ({ user, currentCompany, userCompanies, onCompanySwitch }:
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent">
-                  HR Management
+                  HR MANAGEMENT
                 </h1>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Workforce Solutions
@@ -199,7 +143,7 @@ export const Header = ({ user, currentCompany, userCompanies, onCompanySwitch }:
           </div>
 
           {/* Right Side Controls - Clean Profile Menu Only */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-end space-x-4">
             {/* User Menu with Notification Badge */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

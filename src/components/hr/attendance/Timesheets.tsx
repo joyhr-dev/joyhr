@@ -101,10 +101,15 @@ export const Timesheets = ({ user }: TimesheetsProps) => {
         setLoading(true);
         
         // Fetch attendance records for timesheet data
+        // Join with employees to get employee names
         const { data: attendanceRecords, error: attendanceError } = await supabase
           .from('attendance_records')
-          .select('*')
-          .order('date', { ascending: false })
+          .select(`
+            *,
+            employees:employee_id(full_name, employee_id),
+            profiles:user_id(first_name, last_name, email)
+          `)
+          .order('clock_in_time', { ascending: false })
           .limit(50);
 
         if (attendanceError) {
@@ -112,22 +117,65 @@ export const Timesheets = ({ user }: TimesheetsProps) => {
         }
 
         // Convert attendance records to timesheet entries
-        const entries = attendanceRecords?.map(record => ({
-          id: record.id,
-          employeeName: record.employee_name || 'Unknown Employee',
-          date: record.date,
-          clockIn: record.clock_in_time || 'N/A',
-          clockOut: record.clock_out_time || 'N/A',
-          breakStart: record.break_start_time || 'N/A',
-          breakEnd: record.break_end_time || 'N/A',
-          totalHours: record.total_hours || 0,
-          overtime: record.overtime_hours || 0,
-          location: record.location || 'Office',
-          activity: record.activity || 'Work',
-          status: record.status || 'pending',
-          approvingOfficer: record.approved_by || 'N/A',
-          processingOfficer: record.processed_by || 'N/A'
-        })) || [];
+        const entries = await Promise.all(
+          (attendanceRecords || []).map(async (record) => {
+            let employeeName = 'Unknown Employee';
+            
+            // Get employee name from employees table if employee_id is set
+            if (record.employee_id) {
+              const { data: empData } = await supabase
+                .from('employees')
+                .select('full_name, employee_id')
+                .eq('id', record.employee_id)
+                .single();
+              
+              if (empData) {
+                employeeName = empData.full_name || 'Unknown Employee';
+              }
+            } 
+            // Get employee name from profiles if user_id is set
+            else if (record.user_id) {
+              const { data: profileData } = await supabase
+                .from('profiles')
+                .select('first_name, last_name, email')
+                .eq('id', record.user_id)
+                .single();
+              
+              if (profileData) {
+                employeeName = `${profileData.first_name || ''} ${profileData.last_name || ''}`.trim() || profileData.email || 'Unknown Employee';
+              }
+            }
+
+            // Calculate date from clock_in_time
+            const date = record.clock_in_time ? new Date(record.clock_in_time).toISOString().split('T')[0] : 'N/A';
+            
+            // Calculate total hours if both clock in and out times exist
+            let totalHours = 0;
+            if (record.clock_in_time && record.clock_out_time) {
+              const clockIn = new Date(record.clock_in_time);
+              const clockOut = new Date(record.clock_out_time);
+              const diffMs = clockOut.getTime() - clockIn.getTime();
+              totalHours = Math.round((diffMs / (1000 * 60 * 60)) * 100) / 100;
+            }
+
+            return {
+              id: record.id,
+              employeeName,
+              date,
+              clockIn: record.clock_in_time || 'N/A',
+              clockOut: record.clock_out_time || 'N/A',
+              breakStart: record.break_start_time || 'N/A',
+              breakEnd: record.break_end_time || 'N/A',
+              totalHours,
+              overtime: 0, // Calculate overtime if needed
+              location: record.location_address || 'Office',
+              activity: record.activity_type || 'Work',
+              status: record.status || 'pending',
+              approvingOfficer: 'N/A',
+              processingOfficer: 'N/A'
+            };
+          })
+        );
 
         setTimesheetEntries(entries);
 
@@ -151,6 +199,16 @@ export const Timesheets = ({ user }: TimesheetsProps) => {
     };
 
     fetchTimesheetData();
+
+    // Listen for attendance updates
+    const handleAttendanceUpdate = () => {
+      fetchTimesheetData();
+    };
+
+    window.addEventListener('attendance-updated', handleAttendanceUpdate);
+    return () => {
+      window.removeEventListener('attendance-updated', handleAttendanceUpdate);
+    };
   }, []);
 
   const getStatusBadge = (status: string) => {

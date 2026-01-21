@@ -10,6 +10,7 @@ import { AttendanceDashboard } from "@/components/hr/attendance/AttendanceDashbo
 import { Timesheets } from "@/components/hr/attendance/Timesheets";
 import { AttendanceApproval } from "@/components/hr/attendance/AttendanceApproval";
 import { AttendanceReports } from "@/components/hr/attendance/AttendanceReports";
+import { AttendanceSetup } from "@/components/hr/attendance/AttendanceSetup";
 import { PayrollDashboard } from "@/components/hr/payroll/PayrollDashboard";
 import { PayrollProcessing } from "@/components/hr/payroll/PayrollProcessing";
 import { Payslips } from "@/components/hr/payroll/Payslips";
@@ -84,6 +85,7 @@ export const HRAppMainContent = ({
           {attendanceSubTab === 'timesheets' && <Timesheets user={user} />}
           {isAdmin && attendanceSubTab === 'approvals' && <AttendanceApproval user={user} />}
           {attendanceSubTab === 'reports' && <AttendanceReports user={user} />}
+          {isAdmin && attendanceSubTab === 'settings' && <AttendanceSetup user={user} currentCompany={currentCompany} />}
         </TabsContent>
 
         <TabsContent value="leave" className="mt-0">

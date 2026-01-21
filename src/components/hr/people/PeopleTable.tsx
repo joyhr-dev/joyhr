@@ -25,6 +25,12 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
   const [statusFilter, setStatusFilter] = useState("all");
 
   const getEmployeeStatus = (employee: Employee) => {
+    // Use database employment_status if available, otherwise calculate
+    if (employee.employment_status) {
+      return employee.employment_status;
+    }
+    
+    // Fallback to calculated status
     const startDate = new Date(employee.start_date);
     const today = new Date();
     const probationPeriod = employee.probation_period || 3;
@@ -46,8 +52,16 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
         return 'bg-green-50 text-green-700 border-green-200';
       case 'probation':
         return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'pending':
+      case 'permanent':
         return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'resigned':
+        return 'bg-orange-50 text-orange-700 border-orange-200';
+      case 'retrenched':
+        return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      case 'terminated':
+        return 'bg-red-50 text-red-700 border-red-200';
+      case 'pending':
+        return 'bg-gray-50 text-gray-700 border-gray-200';
       default:
         return 'bg-gray-50 text-gray-700 border-gray-200';
     }
@@ -56,9 +70,14 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'active':
+      case 'permanent':
         return <UserCheck className="w-3 h-3" />;
       case 'probation':
         return <AlertCircle className="w-3 h-3" />;
+      case 'resigned':
+      case 'retrenched':
+      case 'terminated':
+        return <Calendar className="w-3 h-3" />;
       case 'pending':
         return <Calendar className="w-3 h-3" />;
       default:
@@ -257,6 +276,7 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                   <TableHead className="font-semibold text-gray-900">Department</TableHead>
                   <TableHead className="font-semibold text-gray-900">Category</TableHead>
                   <TableHead className="font-semibold text-gray-900">Start Date</TableHead>
+                  <TableHead className="font-semibold text-gray-900">End Date</TableHead>
                   <TableHead className="font-semibold text-gray-900">Status</TableHead>
                   <TableHead className="font-semibold text-gray-900 text-center">Actions</TableHead>
                 </TableRow>
@@ -317,6 +337,22 @@ export const PeopleTable = ({ employees, onEmployeeUpdated, onAddEmployee }: Peo
                             })}
                           </span>
                         </div>
+                      </TableCell>
+                      <TableCell className="py-4">
+                        {employee.end_date ? (
+                          <div className="flex items-center space-x-2">
+                            <Calendar className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm text-gray-600">
+                              {new Date(employee.end_date).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400 italic">-</span>
+                        )}
                       </TableCell>
                       <TableCell className="py-4">
                         <Badge className={`${getStatusColor(status)} border flex items-center space-x-1 w-fit`}>

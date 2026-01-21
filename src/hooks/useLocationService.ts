@@ -23,30 +23,91 @@ interface GeofenceLocation {
     radius: number;
 }
 
-export const useLocationService = (geofencingEnabled?: boolean, geofenceLocations: GeofenceLocation[] = []) => {
+export const useLocationService = (geofencingEnabled?: boolean, geofenceLocations: GeofenceLocation[] = [], currentCompany?: any) => {
     const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [locationName, setLocationName] = useState("Detecting location...");
     const [isLocationAllowed, setIsLocationAllowed] = useState(false);
+    const [locationError, setLocationError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
+        if (!navigator.geolocation) {
+            setLocationError("Geolocation is not supported by your browser");
+            setLocationName("Location unavailable");
+            return;
+        }
+
+        // Request location with high accuracy
+        const options: PositionOptions = {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0,
+        };
+
+        let watchId: number | null = null;
+
+        // Request location immediately when component mounts
+        navigator.geolocation.getCurrentPosition(
             (position) => {
-              const newLocation = {
-                lat: position.coords.latitude,
-                lng: position.coords.longitude
-              };
-              setLocation(newLocation);
-              // This is a placeholder, a real implementation would use a reverse geocoding service
-              setLocationName("User's Current Location");
+                const newLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+                setLocation(newLocation);
+                setLocationError(null);
+                // This is a placeholder, a real implementation would use a reverse geocoding service
+                setLocationName("Location detected");
+                
+                // Update location periodically when geofencing is enabled
+                if (geofencingEnabled) {
+                    watchId = navigator.geolocation.watchPosition(
+                        (pos) => {
+                            setLocation({
+                                lat: pos.coords.latitude,
+                                lng: pos.coords.longitude
+                            });
+                        },
+                        (err) => {
+                            console.error("Error watching location:", err);
+                        },
+                        options
+                    );
+                }
             },
             (error) => {
-              console.error("Error getting location:", error);
-              setLocationName("Location unavailable");
+                console.error("Error getting location:", error);
+                let errorMessage = "Location unavailable";
+                
+                switch (error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMessage = "Location permission denied. Please enable location access in your browser settings.";
+                        setLocationError("Permission denied");
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMessage = "Location information is unavailable.";
+                        setLocationError("Position unavailable");
+                        break;
+                    case error.TIMEOUT:
+                        errorMessage = "Location request timed out.";
+                        setLocationError("Request timeout");
+                        break;
+                    default:
+                        errorMessage = "An unknown error occurred.";
+                        setLocationError("Unknown error");
+                        break;
+                }
+                
+                setLocationName(errorMessage);
+                setLocation(null);
+            },
+            options
+        );
+
+        return () => {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
             }
-          );
-        }
-    }, []);
+        };
+    }, [geofencingEnabled]);
 
     useEffect(() => {
         if (!geofencingEnabled) {
@@ -71,5 +132,5 @@ export const useLocationService = (geofencingEnabled?: boolean, geofenceLocation
     }, [location, geofencingEnabled, geofenceLocations]);
 
 
-    return { location, locationName, isLocationAllowed };
+    return { location, locationName, isLocationAllowed, locationError };
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,12 +33,6 @@ export const AttendanceApproval = ({ user }: AttendanceApprovalProps) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [action, setAction] = useState<'approved' | 'rejected' | null>(null);
   const [comments, setComments] = useState('');
-
-  useEffect(() => {
-    if (currentCompany) {
-      fetchRequests();
-    }
-  }, [currentCompany, fetchRequests]);
 
   const handleApprove = (request: AttendanceApprovalRequest) => {
     setSelectedRequest(request);

@@ -59,6 +59,24 @@ export const NotificationsProvider: React.FC<NotificationsProviderProps> = ({ ch
 
       if (error) {
         console.error('Error fetching notifications:', error);
+        // Fallback: fetch without order and sort manually
+        if (error.code === '400' || error.message?.includes('order')) {
+          const { data: fallbackData, error: fallbackError } = await supabase
+            .from('notifications')
+            .select('*')
+            .eq('user_id', user.id);
+          
+          if (!fallbackError && fallbackData) {
+            // Sort by created_at descending manually
+            const sorted = [...fallbackData].sort((a, b) => 
+              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            );
+            setNotifications(sorted);
+            setUnreadCount(sorted.filter(n => !n.is_read).length);
+            setIsLoading(false);
+            return;
+          }
+        }
         return;
       }
 

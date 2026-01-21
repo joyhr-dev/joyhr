@@ -25,27 +25,27 @@ export const useAttendanceState = (user: User | null, currentCompany: Company | 
     handleBreakToggle: baseHandleBreakToggle,
   } = useAttendanceActions(user, currentCompany, location, locationName, handleBiometricAuth, currentRecord);
 
-  const handleClockIn = async (activity: string, forUserId?: string) => {
-    if (!validateClockIn(forUserId)) return;
+  const handleClockIn = async (activity: string, forUserId?: string, forEmployeeId?: string, reason?: string, customTime?: string) => {
+    if (!forUserId && !forEmployeeId && !validateClockIn(forUserId)) return;
     
-    await baseHandleClockIn(activity, forUserId);
-    if (!forUserId) {
+    await baseHandleClockIn(activity, forUserId, forEmployeeId, reason, customTime);
+    if (!forUserId && !forEmployeeId) {
       await fetchCurrentAttendance();
     }
   };
 
-  const handleClockOut = async (forUserId?: string) => {
-    await baseHandleClockOut(forUserId);
-    if (!forUserId) {
+  const handleClockOut = async (forUserId?: string, forEmployeeId?: string, reason?: string) => {
+    await baseHandleClockOut(forUserId, forEmployeeId, reason);
+    if (!forUserId && !forEmployeeId) {
       setCurrentRecord(null);
     }
   };
 
-  const handleBreakToggle = async (forUserId?: string) => {
-    if (!forUserId && !validateBreakAction()) return;
+  const handleBreakToggle = async (forUserId?: string, forEmployeeId?: string, reason?: string) => {
+    if (!forUserId && !forEmployeeId && !validateBreakAction()) return;
     
-    const updatedRecord = await baseHandleBreakToggle(forUserId);
-    if (!forUserId && updatedRecord) {
+    const updatedRecord = await baseHandleBreakToggle(forUserId, forEmployeeId, reason);
+    if (!forUserId && !forEmployeeId && updatedRecord) {
       setCurrentRecord(updatedRecord);
     }
   };

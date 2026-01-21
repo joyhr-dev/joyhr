@@ -35,7 +35,7 @@ export const OnboardingProgressIndicator = ({
           const stepNumber = index + 1;
           const isCompleted = stepNumber < currentStep;
           const isCurrent = stepNumber === currentStep;
-          const isClickable = onStepClick && stepNumber <= currentStep;
+          const isClickable = !!onStepClick; // Allow clicking on any step
           
           return (
             <div key={step.id} className="relative flex flex-col items-center">
@@ -48,7 +48,7 @@ export const OnboardingProgressIndicator = ({
                     ? 'bg-white border-blue-600 text-blue-600 shadow-lg' 
                     : 'bg-white border-gray-300 text-gray-400'
                 } ${isClickable ? 'cursor-pointer hover:scale-110 hover:shadow-xl' : 'cursor-default'}`}
-                onClick={() => isClickable && onStepClick(stepNumber)}
+                onClick={() => isClickable && onStepClick?.(stepNumber)}
                 disabled={!isClickable}
               >
                 {isCompleted ? (

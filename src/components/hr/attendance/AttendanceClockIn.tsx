@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AttendanceActionsCard } from './AttendanceActionsCard';
 import { AttendanceStatusCard } from './AttendanceStatusCard';
+import { LocationMap } from './LocationMap';
+import { AdminClockInModal } from './AdminClockInModal';
 import { useAttendanceState } from '@/hooks/useAttendanceState';
 import { Company } from '@/types/company';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface User {
   id: string;
@@ -21,6 +25,7 @@ interface AttendanceClockInProps {
 }
 
 export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInProps) => {
+  const { toast } = useToast();
   const {
     isLoading,
     isSubmitting,
@@ -37,7 +42,11 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     currentCompany
   );
 
+  const geofenceLocations = currentCompany?.settings?.geofence_locations || [];
+
   const [selectedActivity, setSelectedActivity] = useState('work');
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminAction, setAdminAction] = useState<'clockIn' | 'clockOut' | 'break'>('clockIn');
 
   const isCheckedIn = !!currentRecord && !currentRecord.clock_out_time;
   const isOnBreak = !!currentRecord?.break_start_time && !currentRecord?.break_end_time;
@@ -55,20 +64,69 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
     await handleBreakToggle();
   };
 
-  // Admin functions (for future implementation)
-  const onAdminClockIn = async () => {
-    // TODO: Implement admin clock-in for other employees
-    console.log('Admin clock-in not yet implemented');
+  // Admin functions
+  const openAdminModal = (action: 'clockIn' | 'clockOut' | 'break') => {
+    setAdminAction(action);
+    setAdminModalOpen(true);
   };
 
-  const onAdminClockOut = async () => {
-    // TODO: Implement admin clock-out for other employees
-    console.log('Admin clock-out not yet implemented');
+  const onAdminClockIn = () => {
+    openAdminModal('clockIn');
   };
 
-  const onAdminBreakToggle = async () => {
-    // TODO: Implement admin break toggle for other employees
-    console.log('Admin break toggle not yet implemented');
+  const onAdminClockOut = () => {
+    openAdminModal('clockOut');
+  };
+
+  const onAdminBreakToggle = () => {
+    openAdminModal('break');
+  };
+
+  const handleAdminConfirm = async (userId: string | null, employeeRecordId: string, reason: string, customTime?: string) => {
+    try {
+      let result = null;
+      
+      if (adminAction === 'clockIn') {
+        result = await handleClockIn(selectedActivity, userId || undefined, employeeRecordId, reason, customTime);
+        if (result) {
+          toast({
+            title: 'Success',
+            description: 'Employee clocked in successfully.',
+          });
+          // Trigger a page refresh by dispatching a custom event
+          window.dispatchEvent(new CustomEvent('attendance-updated'));
+        } else {
+          // Error already shown by handleClockIn
+          return;
+        }
+      } else if (adminAction === 'clockOut') {
+        await handleClockOut(userId || undefined, employeeRecordId, reason);
+        toast({
+          title: 'Success',
+          description: 'Employee clocked out successfully.',
+        });
+        // Trigger a page refresh by dispatching a custom event
+        window.dispatchEvent(new CustomEvent('attendance-updated'));
+      } else if (adminAction === 'break') {
+        result = await handleBreakToggle(userId || undefined, employeeRecordId, reason);
+        if (result) {
+          toast({
+            title: 'Success',
+            description: 'Employee break status updated successfully.',
+          });
+          // Trigger a page refresh by dispatching a custom event
+          window.dispatchEvent(new CustomEvent('attendance-updated'));
+        }
+      }
+    } catch (error: any) {
+      console.error('Admin action error:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to perform action.',
+        variant: 'destructive',
+      });
+      throw error;
+    }
   };
 
   if (!currentCompany) {
@@ -114,6 +172,9 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
         breakTimeTracking={attendanceSettings?.breakTimeTracking}
         geofencingEnabled={attendanceSettings?.geofencingEnabled}
         isLocationAllowed={isLocationAllowed}
+        location={location}
+        locationName={locationName}
+        geofenceLocations={geofenceLocations}
         onClockIn={onClockIn}
         onClockOut={onClockOut}
         onBreakToggle={onBreakToggle}
@@ -132,14 +193,30 @@ export const AttendanceClockIn = ({ user, currentCompany }: AttendanceClockInPro
         />
       )}
 
-      {attendanceSettings?.geofencingEnabled && !isLocationAllowed && (
-        <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20">
+      {attendanceSettings?.geofencingEnabled && (
+        <Card className={!isLocationAllowed ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20" : "border-blue-500 bg-blue-50 dark:bg-blue-900/20"}>
           <CardContent className="pt-6">
-            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-              ⚠️ You are not within an allowed geofence location. Clock-in may be restricted.
-            </p>
+            {!isLocationAllowed ? (
+              <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                ⚠️ Location access required for geofencing. Please allow location access in your browser settings if prompted.
+              </p>
+            ) : (
+              <p className="text-sm text-blue-800 dark:text-blue-200">
+                ✅ Location access granted. Geofencing is active.
+              </p>
+            )}
           </CardContent>
         </Card>
+      )}
+
+      {isAdmin && currentCompany && (
+        <AdminClockInModal
+          isOpen={adminModalOpen}
+          onClose={() => setAdminModalOpen(false)}
+          onConfirm={handleAdminConfirm}
+          companyId={currentCompany.id}
+          action={adminAction}
+        />
       )}
     </div>
   );

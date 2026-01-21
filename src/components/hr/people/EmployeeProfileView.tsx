@@ -695,12 +695,47 @@ export const EmployeeProfileView = ({ employee, isOpen, onClose, onEmployeeUpdat
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="full-time">Full Time</SelectItem>
-                  <SelectItem value="part-time">Part Time</SelectItem>
-                  <SelectItem value="contract">Contract</SelectItem>
-                  <SelectItem value="intern">Intern</SelectItem>
+                  <SelectItem value="Permanent">Permanent</SelectItem>
+                  <SelectItem value="Contract">Contract</SelectItem>
+                  <SelectItem value="Temporary">Temporary</SelectItem>
+                  <SelectItem value="Part-time">Part-time</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label htmlFor="employment_status">Employment Status</Label>
+              <Select 
+                value={editedEmployee.employment_status || 'active'} 
+                onValueChange={(value) => setEditedEmployee({...editedEmployee, employment_status: value})}
+                disabled={!isEditing}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="probation">Probation</SelectItem>
+                  <SelectItem value="no_user_account">No User Account</SelectItem>
+                  <SelectItem value="permanent">Permanent</SelectItem>
+                  <SelectItem value="retrenched">Retrenched</SelectItem>
+                  <SelectItem value="resigned">Resigned</SelectItem>
+                  <SelectItem value="terminated">Terminated</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="end_date">End Date</Label>
+              <Input
+                id="end_date"
+                type="date"
+                value={editedEmployee.end_date || ''}
+                onChange={(e) => setEditedEmployee({...editedEmployee, end_date: e.target.value || null})}
+                disabled={!isEditing}
+                placeholder="Leave empty for active employees"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Leave empty for active employees. Set when employment ends.
+              </p>
             </div>
           </div>
         </CardContent>

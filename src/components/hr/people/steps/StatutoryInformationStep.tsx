@@ -39,7 +39,7 @@ export const StatutoryInformationStep = ({ formData, updateFormData }: Statutory
               maxLength={12}
             />
             <p className="text-xs text-gray-500 mt-1">
-              Maximum 12 characters
+              Maximum 12 characters (SOCSO includes EIS)
             </p>
           </div>
           
@@ -48,7 +48,10 @@ export const StatutoryInformationStep = ({ formData, updateFormData }: Statutory
             <Input
               id="incomeTaxNumber"
               value={formData.incomeTaxNumber}
-              onChange={(e) => updateFormData({ incomeTaxNumber: e.target.value })}
+              onChange={(e) => updateFormData({ 
+                incomeTaxNumber: e.target.value,
+                taxNumber: e.target.value // Keep taxNumber in sync
+              })}
               placeholder="Enter Income Tax number"
               maxLength={20}
             />
@@ -70,15 +73,6 @@ export const StatutoryInformationStep = ({ formData, updateFormData }: Statutory
               Maximum 20 characters (optional)
             </p>
           </div>
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="isDisabled"
-            checked={formData.isDisabled}
-            onCheckedChange={(checked) => updateFormData({ isDisabled: checked })}
-          />
-          <Label htmlFor="isDisabled">Are you a disabled individual?</Label>
         </div>
       </div>
     </div>

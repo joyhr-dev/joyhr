@@ -1,8 +1,9 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { AttendanceApprovalRequest, ApprovalAction } from '@/types/approval';
+import { isValidUserIdForDB } from '@/utils/uuid';
 
 interface User {
   id: string;
@@ -18,14 +19,26 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
   const [actions, setActions] = useState<ApprovalAction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchRequests = async () => {
-    if (!user || !currentCompany) return;
+  const fetchRequests = useCallback(async () => {
+    if (!user || !currentCompany) {
+      setIsLoading(false);
+      return;
+    }
+
+    // Skip database query if user ID is not a valid UUID (e.g., dev mode user IDs)
+    if (!isValidUserIdForDB(user.id)) {
+      console.log('Skipping approval requests fetch for non-UUID user ID:', user.id);
+      setRequests([]);
+      setIsLoading(false);
+      return;
+    }
 
     setIsLoading(true);
     try {
       const { data, error } = await supabase
         .from('attendance_approval_requests')
         .select('*')
+        .eq('company_id', currentCompany.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -42,18 +55,26 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
       
       setRequests(typedData);
     } catch (error: any) {
+      console.error('Failed to fetch approval requests:', error);
       toast({
         title: 'Error',
-        description: 'Failed to fetch approval requests.',
+        description: error.message || 'Failed to fetch approval requests.',
         variant: 'destructive',
       });
+      setRequests([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user, currentCompany, toast]);
 
-  const fetchActions = async () => {
+  const fetchActions = useCallback(async () => {
     if (!user || !currentCompany) return;
+
+    // Skip database query if user ID is not a valid UUID (e.g., dev mode user IDs)
+    if (!isValidUserIdForDB(user.id)) {
+      setActions([]);
+      return;
+    }
 
     try {
       const { data, error } = await supabase
@@ -72,8 +93,9 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
       setActions(typedData);
     } catch (error: any) {
       console.error('Failed to fetch approval actions:', error);
+      setActions([]);
     }
-  };
+  }, [user, currentCompany]);
 
   const processApproval = async (requestId: string, action: 'approved' | 'rejected', comments?: string) => {
     if (!user) return;
@@ -157,13 +179,14 @@ export const useApprovalRequests = (user: User | null, currentCompany: Company |
       fetchRequests();
       fetchActions();
     }
-  }, [user?.id, currentCompany?.id]);
+  }, [user?.id, currentCompany?.id, fetchRequests, fetchActions]);
 
   return {
     requests,
     actions,
     isLoading,
     processApproval,
+    fetchRequests,
     refetch: () => {
       fetchRequests();
       fetchActions();

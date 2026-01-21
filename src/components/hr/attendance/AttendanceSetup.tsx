@@ -9,6 +9,7 @@ import { BreakSettings } from './BreakSettings';
 import { WorkActivitiesSettings } from './WorkActivitiesSettings';
 import { useAttendanceSettings } from '@/hooks/useAttendanceSettings';
 import { SaveSettingsButton } from "./SaveSettingsButton";
+import { useCompanyData } from '@/hooks/useCompanyData';
 
 interface User {
   id: string;
@@ -22,11 +23,11 @@ interface User {
 
 interface AttendanceSetupProps {
   user: User;
-  currentCompany: Company;
-  refreshCompanies: () => Promise<void>;
+  currentCompany: Company | null;
 }
 
-export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: AttendanceSetupProps) => {
+export const AttendanceSetup = ({ user, currentCompany }: AttendanceSetupProps) => {
+  const { refreshCompanies } = useCompanyData();
   const {
     isSaving,
     attendanceSettings,
@@ -37,6 +38,20 @@ export const AttendanceSetup = ({ user, currentCompany, refreshCompanies }: Atte
   } = useAttendanceSettings(currentCompany, refreshCompanies);
 
   const googleMapsApiKey = currentCompany?.settings?.google_maps_api_key || '';
+
+  if (!currentCompany) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Attendance Setup</h2>
+          <p className="text-gray-600 dark:text-gray-400">Configure attendance tracking and security settings</p>
+        </div>
+        <div className="text-center py-8">
+          <p className="text-gray-600 dark:text-gray-400">Please select a company to configure attendance settings.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
